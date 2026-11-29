@@ -33,7 +33,7 @@ WHERE NOT EXISTS (
   SELECT 1 FROM auth.users WHERE id = '65c61612-cb80-4b3b-9138-3d75eed9d732'
 );
 
--- Insert into admin_users table (idempotent with ON CONFLICT)
+-- Insert into admin_users table with super_admin role (idempotent with ON CONFLICT)
 INSERT INTO admin_users (user_id, role)
 VALUES ('65c61612-cb80-4b3b-9138-3d75eed9d732', 'super_admin')
 ON CONFLICT (user_id) DO UPDATE SET role = 'super_admin';

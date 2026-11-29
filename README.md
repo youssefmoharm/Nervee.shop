@@ -43,8 +43,6 @@ A production-ready e-commerce platform for NERVE, an Egyptian fashion concept st
 
 ### Installation
 
-
-
 ## Documentation
 
 - **[SETUP.md](./docs/SETUP.md)** - Complete setup guide (Supabase, deployment)
@@ -72,8 +70,7 @@ nerve/
 └── tests/             # Test files (unit tests live in src/test, e2e in tests/e2e)
 ```
 
-
-```
+````
 
 ## Database Setup
 
@@ -84,7 +81,7 @@ nerve/
    ```sh
    supabase link --project-ref <your-ref>
    supabase db push --linked --include-all
-   ```
+````
 
 (Or paste them one by one into the SQL Editor in lexical order.)
 
@@ -121,7 +118,7 @@ VITE_SUPABASE_URL=your-supabase-project-url
 VITE_SUPABASE_ANON_KEY=your-supabase-anon-key
 VITE_GA_ID=your-google-analytics-id
 VITE_ENV=development
-````
+```
 
 Edge Functions require these secrets (set via Supabase dashboard):
 

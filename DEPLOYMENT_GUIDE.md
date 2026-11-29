@@ -53,8 +53,8 @@ supabase db diff --linked
 SELECT * FROM supabase_migrations.migrations ORDER BY name;
 
 -- التحقق من migrations المطبقة
-SELECT name FROM supabase_migrations.migrations 
-WHERE applied = true 
+SELECT name FROM supabase_migrations.migrations
+WHERE applied = true
 ORDER BY name;
 ```
 
@@ -69,7 +69,7 @@ ORDER BY name;
 psql -d postgres -c "INSERT INTO admin_users (user_id, role) VALUES ('your-uuid-here', 'super_admin');"
 
 # أو عبر SQL Editor في Supabase Dashboard
-INSERT INTO admin_users (user_id, role) 
+INSERT INTO admin_users (user_id, role)
 VALUES ('your-uuid-here', 'super_admin');
 ```
 
@@ -87,7 +87,7 @@ VALUES ('your-uuid-here', 'super_admin');
 SELECT * FROM admin_users;
 
 -- التحقق من صلاحيات
-SELECT 
+SELECT
   au.user_id,
   au.role,
   u.email,
@@ -161,6 +161,7 @@ https://www.nerveey.shop
 ```
 
 **الاختبارات:**
+
 - ✅ تحميل الصفحة
 - ✅ عرض المنتجات
 - ✅ تحميل الصور
@@ -173,6 +174,7 @@ https://www.nerveey.shop/admin
 ```
 
 **الاختبارات:**
+
 - ✅ التحقق من رفض الوصول (غير مسجل دخول)
 - ✅ تسجيل الدخول كـ admin
 - ✅ التحقق من عرض dashboard
@@ -182,6 +184,7 @@ https://www.nerveey.shop/admin
 #### التحقق 3: Checkout Flow
 
 **الاختبارات:**
+
 1. أضف منتج للسلة
 2. اضغط checkout
 3. أكمل المعلومات (email, phone, address)
@@ -237,9 +240,10 @@ SELECT * FROM admin_users;  -- يجب أن يفشل (إلا إذا admin)
 **السبب:** لم يتم إنشاء admin user
 
 **الحل:**
+
 ```sql
 -- إنشاء admin user
-INSERT INTO admin_users (user_id, role) 
+INSERT INTO admin_users (user_id, role)
 VALUES ('your-uuid-here', 'super_admin');
 
 -- التحقق
@@ -251,6 +255,7 @@ SELECT * FROM admin_users;
 **السبب:** لا توجد طلبات أو بيانات
 
 **الحل:**
+
 - أكمل طلب تجريبي
 - تحقق من إعدادات analytics
 - انتظر 5-10 دقائق لظهور البيانات
@@ -260,6 +265,7 @@ SELECT * FROM admin_users;
 **السبب:** Resend API Key غير صحيحة أو منتهية
 
 **الحل:**
+
 1. تحقق من Resend API Key
 2. تحقق من Re-send FROM Email
 3. تحقق من Supabase secrets
@@ -274,6 +280,7 @@ supabase secrets list
 **السبب:** Migration تم تطبيقها سابقاً
 
 **الحل:**
+
 ```bash
 # تخطي migration
 supabase db push --linked --include-all --force-reset
@@ -366,12 +373,12 @@ vercel --prod
 
 ## 📁 **الملفات المهمة**
 
-| الملف | الوصف |
-|-------|-------|
-| `CHANGELOG.md` | سجل التغييرات |
-| `REPORT.md` | تقرير المراجعة |
+| الملف                       | الوصف           |
+| --------------------------- | --------------- |
+| `CHANGELOG.md`              | سجل التغييرات   |
+| `REPORT.md`                 | تقرير المراجعة  |
 | `docs/REFACTORING_NOTES.md` | ملاحظات الإصلاح |
-| `DEPLOYMENT_GUIDE.md` | هذا الملف |
+| `DEPLOYMENT_GUIDE.md`       | هذا الملف       |
 
 ---
 

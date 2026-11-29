@@ -224,7 +224,11 @@ serve(async req => {
 
     if (!aiResponse) {
       timer.end();
-      return json({ error: 'AI service temporarily unavailable. Please try again.' }, 503, corsHeaders);
+      return json(
+        { error: 'AI service temporarily unavailable. Please try again.' },
+        503,
+        corsHeaders,
+      );
     }
 
     const { response, tokensUsed } = aiResponse;

@@ -188,7 +188,10 @@ async function seedAdminSession(page: Page, isAdmin: boolean) {
   // Also catch any other external script sources that might block networkidle
   await page.route('https://**/*.js', route => {
     // Allow scripts from our own domain to load normally
-    if (route.request().url().includes('localhost') || route.request().url().includes('127.0.0.1')) {
+    if (
+      route.request().url().includes('localhost') ||
+      route.request().url().includes('127.0.0.1')
+    ) {
       route.continue();
     } else {
       route.fulfill({
@@ -237,10 +240,34 @@ test.describe('Admin — access control', () => {
         status: 200,
         headers: { 'content-type': 'application/json; charset=utf-8', 'content-range': '0-3/4' },
         json: [
-          { product_id: 'p1', size: 'M', stock_quantity: 2, low_stock_threshold: 5, products: [{ name: 'Test Product M', slug: 'test-m' }] },
-          { product_id: 'p2', size: 'L', stock_quantity: 0, low_stock_threshold: 3, products: [{ name: 'Test Product L', slug: 'test-l' }] },
-          { product_id: 'p3', size: 'S', stock_quantity: 4, low_stock_threshold: 4, products: [{ name: 'Test Product S', slug: 'test-s' }] },
-          { product_id: 'p4', size: 'XL', stock_quantity: 1, low_stock_threshold: 2, products: [{ name: 'Test Product XL', slug: 'test-xl' }] },
+          {
+            product_id: 'p1',
+            size: 'M',
+            stock_quantity: 2,
+            low_stock_threshold: 5,
+            products: [{ name: 'Test Product M', slug: 'test-m' }],
+          },
+          {
+            product_id: 'p2',
+            size: 'L',
+            stock_quantity: 0,
+            low_stock_threshold: 3,
+            products: [{ name: 'Test Product L', slug: 'test-l' }],
+          },
+          {
+            product_id: 'p3',
+            size: 'S',
+            stock_quantity: 4,
+            low_stock_threshold: 4,
+            products: [{ name: 'Test Product S', slug: 'test-s' }],
+          },
+          {
+            product_id: 'p4',
+            size: 'XL',
+            stock_quantity: 1,
+            low_stock_threshold: 2,
+            products: [{ name: 'Test Product XL', slug: 'test-xl' }],
+          },
         ],
       }),
     );

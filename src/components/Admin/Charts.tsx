@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
 import { Line, Bar } from 'react-chartjs-2';
-import type { ChartOptions } from 'chart.js';
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -33,6 +32,12 @@ ChartJS.defaults.color = '#64748b';
 ChartJS.defaults.borderColor = '#e2e8f0';
 ChartJS.defaults.font.family = 'inherit';
 
+interface ChartDataItem {
+  parsed: {
+    y: number | null;
+  };
+}
+
 interface RevenueChartProps {
   data: { date: string; revenue: number }[];
   loading: boolean;
@@ -63,7 +68,7 @@ export function RevenueChart({ data, loading, error }: RevenueChartProps) {
   if (error) return <EmptyState title="Failed to load revenue data" />;
   if (!data || data.length === 0) return <EmptyState title="No revenue data available" />;
 
-  const options: ChartOptions<'line'> = {
+  const options = {
     responsive: true,
     maintainAspectRatio: false,
     interaction: {
@@ -87,8 +92,10 @@ export function RevenueChart({ data, loading, error }: RevenueChartProps) {
         borderColor: '#e2e8f0',
         borderWidth: 1,
         callbacks: {
-          label: function (context: ChartTooltipContext) {
-            return `EGP ${context.parsed.y?.toLocaleString() ?? '0'}`;
+          label: function (context: ChartDataItem) {
+            const value = context.parsed.y;
+            if (value === null || value === undefined) return 'EGP 0';
+            return `EGP ${value.toLocaleString()}`;
           },
         },
       },
@@ -97,7 +104,8 @@ export function RevenueChart({ data, loading, error }: RevenueChartProps) {
       y: {
         beginAtZero: true,
         ticks: {
-          callback: function (value: number) {
+          callback: function (value: string | number) {
+            if (typeof value === 'string') return value;
             return `EGP ${value.toLocaleString()}`;
           },
         },
@@ -144,7 +152,7 @@ export function SalesChart({ data, loading, error }: SalesChartProps) {
   if (error) return <EmptyState title="Failed to load sales data" />;
   if (!data || data.length === 0) return <EmptyState title="No sales data available" />;
 
-  const options: ChartOptions<'bar'> = {
+  const options = {
     responsive: true,
     maintainAspectRatio: false,
     plugins: {
@@ -164,8 +172,9 @@ export function SalesChart({ data, loading, error }: SalesChartProps) {
         borderColor: '#e2e8f0',
         borderWidth: 1,
         callbacks: {
-          label: function (context: ChartTooltipContext) {
-            return `${context.parsed.y ?? 0} units`;
+          label: function (context: ChartDataItem) {
+            const value = context.parsed.y ?? 0;
+            return `${value} units`;
           },
         },
       },
@@ -222,7 +231,7 @@ export function OrdersOverTimeChart({ data, loading, error }: OrdersOverTimeChar
   if (error) return <EmptyState title="Failed to load orders data" />;
   if (!data || data.length === 0) return <EmptyState title="No orders data available" />;
 
-  const options: ChartOptions<'line'> = {
+  const options = {
     responsive: true,
     maintainAspectRatio: false,
     interaction: {

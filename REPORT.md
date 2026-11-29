@@ -32,11 +32,13 @@
 **المشكلة:** بعد تطبيق جميع migrations، لم يكن هناك admin user مُهيأ، مما يمنع الوصول للوحة التحكم.
 
 **الحل:**
+
 - إضافة migration لتهيئة admin user افتراضي
 - استخدام UUID قابل للتعديل (`00000000-0000-0000-0000-000000000001`)
 - التحقق من عدم التكرار باستخدام `WHERE NOT EXISTS`
 
 **استخدام:**
+
 ```bash
 # استبدل UUID بـ admin user فعلي
 psql -d postgres -c "INSERT INTO admin_users (user_id, role) VALUES ('your-uuid-here', 'super_admin');"
@@ -50,42 +52,42 @@ psql -d postgres -c "INSERT INTO admin_users (user_id, role) VALUES ('your-uuid-
 
 #### A. تحسينات RLS (Row Level Security)
 
-| Migration | الجدول | الإصلاح |
-|-----------|--------|---------|
-| 051 | `customers` | منع `anon` من قراءة/كتابة |
-| 052 | 10 جداول | منع `anon` من الوصول للجداول الخاصة |
-| 053 | 10 جداول | منع `anon` من الوصول لحالة العميل |
-| 055 | شامل | توحيد RLS policies |
+| Migration | الجدول      | الإصلاح                             |
+| --------- | ----------- | ----------------------------------- |
+| 051       | `customers` | منع `anon` من قراءة/كتابة           |
+| 052       | 10 جداول    | منع `anon` من الوصول للجداول الخاصة |
+| 053       | 10 جداول    | منع `anon` من الوصول لحالة العميل   |
+| 055       | شامل        | توحيد RLS policies                  |
 
 **التأثير:** حماية بيانات العملاء من الوصول غير المصرح به
 
 #### B. إصلاحات Admin Authorization
 
-| Migration | الوظيفة | الإصلاح |
-|-----------|---------|---------|
-| 054 | `get_dashboard_overview` | إضافة تحقق من admin من `admin_users` |
-| 054 | 11 RPC | إضافة admin authorization check |
-| 09e7438 | `AdminLayout` | إصلاح التحقق من admin |
+| Migration | الوظيفة                  | الإصلاح                              |
+| --------- | ------------------------ | ------------------------------------ |
+| 054       | `get_dashboard_overview` | إضافة تحقق من admin من `admin_users` |
+| 054       | 11 RPC                   | إضافة admin authorization check      |
+| 09e7438   | `AdminLayout`            | إصلاح التحقق من admin                |
 
 **التأثير:** منع المستخدمين العاديين من الوصول للتحليلات الحساسة
 
 #### C. تحسينات Rate Limiting
 
-| Migration | الوظيفة | الإصلاح |
-|-----------|---------|---------|
-| 011 | Distributed Rate Limiting | استخدام قاعدة البيانات للحد الموزع |
-| 016 | Auth RPCs | منع `anon` من الوصول |
-| 056 | Analytics RPCs | تحسين rate limiting |
+| Migration | الوظيفة                   | الإصلاح                            |
+| --------- | ------------------------- | ---------------------------------- |
+| 011       | Distributed Rate Limiting | استخدام قاعدة البيانات للحد الموزع |
+| 016       | Auth RPCs                 | منع `anon` من الوصول               |
+| 056       | Analytics RPCs            | تحسين rate limiting                |
 
 **التأثير:** حماية من هجمات DDoS وإساءة الاستخدام
 
 #### D. تحسينات Input Validation
 
-| File | الإصلاح |
-|------|---------|
-| `create-order/index.ts` | validation مكثف للمدخلات |
-| `update-order-status/index.ts` | validation للحالات |
-| `_shared/validation.ts` | functions للتحقق من المدخلات |
+| File                           | الإصلاح                      |
+| ------------------------------ | ---------------------------- |
+| `create-order/index.ts`        | validation مكثف للمدخلات     |
+| `update-order-status/index.ts` | validation للحالات           |
+| `_shared/validation.ts`        | functions للتحقق من المدخلات |
 
 **التأثير:** منع هجمات injection وXSS
 
@@ -98,8 +100,9 @@ psql -d postgres -c "INSERT INTO admin_users (user_id, role) VALUES ('your-uuid-
 **المشكلة:** يمكن تجاوز حدود الكمية وتطبيق خصومات غير صالحة.
 
 **الحل:**
+
 - دمج الأسطر المكررة قبل التحقق من الحد الأقصى
-- حماية滥用 COD للضيوف (max 3 orders per email)
+- حماية 滥用 COD للضيوف (max 3 orders per email)
 - ترتيب أقفل المخزون لمنع deadlocks
 
 **التأثير:** منع الاحتيال وتحسين موثوقية النظام
@@ -123,6 +126,7 @@ psql -d postgres -c "INSERT INTO admin_users (user_id, role) VALUES ('your-uuid-
 #### A. Server-side Aggregations (Migration 056)
 
 **الوظائف الجديدة:**
+
 - `get_daily_sales_summary()`
 - `get_best_sellers()`
 - `get_order_status_distribution_rpc()`
@@ -132,6 +136,7 @@ psql -d postgres -c "INSERT INTO admin_users (user_id, role) VALUES ('your-uuid-
 #### B. Database Indexes (Migration 040)
 
 **الفهارس:**
+
 - `products_active_created_idx`
 - `products_active_category_idx`
 - `products_active_price_idx`
@@ -147,6 +152,7 @@ psql -d postgres -c "INSERT INTO admin_users (user_id, role) VALUES ('your-uuid-
 #### A. Admin Analytics
 
 **الوظائف:**
+
 - `get_dashboard_overview()`
 - `get_daily_sales()`
 - `get_monthly_sales()`
@@ -171,12 +177,12 @@ psql -d postgres -c "INSERT INTO admin_users (user_id, role) VALUES ('your-uuid-
 
 ### 6. تحسينات التوثيق
 
-| الملف | الوصف |
-|-------|-------|
-| `CHANGELOG.md` | سجل التغييرات الكامل |
+| الملف                       | الوصف                        |
+| --------------------------- | ---------------------------- |
+| `CHANGELOG.md`              | سجل التغييرات الكامل         |
 | `docs/REFACTORING_NOTES.md` | ملاحظات تفصيلية عن الإصلاحات |
-| `docs/ADMIN_DASHBOARD.md` | دليل لوحة التحكم |
-| `README.md` | تحديث للمشروع الحالي |
+| `docs/ADMIN_DASHBOARD.md`   | دليل لوحة التحكم             |
+| `README.md`                 | تحديث للمشروع الحالي         |
 
 **التأثير:** سهولة فهم النظام والصيانة
 
@@ -186,25 +192,25 @@ psql -d postgres -c "INSERT INTO admin_users (user_id, role) VALUES ('your-uuid-
 
 ### ✅ **تم التحقق منه**
 
-| المجال | الحالة | الملاحظات |
-|--------|--------|----------|
-| RLS | ✅ | تقييد كامل لـ `anon` |
-| Admin Authorization | ✅ | تحقق من `admin_users` |
-| Input Validation | ✅ | validation مكثف |
-| Rate Limiting | ✅ | distributed + in-memory |
-| XSS Protection | ✅ | DOMPurify v3.4.14 |
-| SQL Injection | ✅ | parameterized queries |
-| Authentication | ✅ | Supabase Auth |
-| CORS | ✅ | configuration جيد |
-| Security Headers | ⚠️ | مطلوب التحقق |
+| المجال              | الحالة | الملاحظات               |
+| ------------------- | ------ | ----------------------- |
+| RLS                 | ✅     | تقييد كامل لـ `anon`    |
+| Admin Authorization | ✅     | تحقق من `admin_users`   |
+| Input Validation    | ✅     | validation مكثف         |
+| Rate Limiting       | ✅     | distributed + in-memory |
+| XSS Protection      | ✅     | DOMPurify v3.4.14       |
+| SQL Injection       | ✅     | parameterized queries   |
+| Authentication      | ✅     | Supabase Auth           |
+| CORS                | ✅     | configuration جيد       |
+| Security Headers    | ⚠️     | مطلوب التحقق            |
 
 ### ⚠️ **المتطلبات الإضافية**
 
-| المجال | الحالة | الإجراء |
-|--------|--------|----------|
-| CSP Headers | ⚠️ | مطلوب التحقق | إضافة CSP headers |
-| Storage Policies | ⚠️ | مطلوك التحقق | مراجعة bucket policies |
-| Sentry | ⚠️ | اختياري | إعداد DSN |
+| المجال           | الحالة | الإجراء      |
+| ---------------- | ------ | ------------ | ---------------------- |
+| CSP Headers      | ⚠️     | مطلوب التحقق | إضافة CSP headers      |
+| Storage Policies | ⚠️     | مطلوك التحقق | مراجعة bucket policies |
+| Sentry           | ⚠️     | اختياري      | إعداد DSN              |
 
 ---
 
@@ -228,12 +234,12 @@ psql -d postgres -c "INSERT INTO admin_users (user_id, role) VALUES ('your-uuid-
 
 ### Code Quality
 
-| Metric | Value | Status |
-|--------|-------|--------|
-| TypeScript Errors | 0 | ✅ |
-| ESLint Errors | 0 | ✅ |
-| ESLint Warnings | 38 | ⚠️ (any types) |
-| Coverage | ~90% | ✅ |
+| Metric            | Value | Status         |
+| ----------------- | ----- | -------------- |
+| TypeScript Errors | 0     | ✅             |
+| ESLint Errors     | 0     | ✅             |
+| ESLint Warnings   | 38    | ⚠️ (any types) |
+| Coverage          | ~90%  | ✅             |
 
 ---
 
@@ -318,12 +324,12 @@ vercel logs
 
 ### التحديات المكتشفة
 
-| التحدي | التأثير | الحل المقترح |
-|--------|---------|---------------|
-| TypeScript `any` types | ضعف في type safety | إضافة types صريحة (1-2 أسبوع) |
-|缺乏 Edge Function tests | صعوبة في تأكيد الإصلاحات | إضافة tests (1 أسبوع) |
-|缺乏 RLS tests | صعوبة في تأكيد الأمان | إضافة tests (1 أسبوع) |
-|缺乏 E2E tests | صعوبة في تأكيد flows | إضافة tests (2 أسبوع) |
+| التحدي                   | التأثير                  | الحل المقترح                  |
+| ------------------------ | ------------------------ | ----------------------------- |
+| TypeScript `any` types   | ضعف في type safety       | إضافة types صريحة (1-2 أسبوع) |
+| 缺乏 Edge Function tests | صعوبة في تأكيد الإصلاحات | إضافة tests (1 أسبوع)         |
+| 缺乏 RLS tests           | صعوبة في تأكيد الأمان    | إضافة tests (1 أسبوع)         |
+| 缺乏 E2E tests           | صعوبة في تأكيد flows     | إضافة tests (2 أسبوع)         |
 
 ### القيود
 
