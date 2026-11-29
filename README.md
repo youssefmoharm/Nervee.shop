@@ -43,18 +43,7 @@ A production-ready e-commerce platform for NERVE, an Egyptian fashion concept st
 
 ### Installation
 
-**_REMOVED_**
-npm install
 
-```
-
-### Development
-
-***REMOVED***
-npm run dev
-```
-
-App available at `http://localhost:5173`
 
 ## Documentation
 
@@ -83,20 +72,6 @@ nerve/
 └── tests/             # Test files (unit tests live in src/test, e2e in tests/e2e)
 ```
 
-## Available Scripts
-
-**_REMOVED_**
-npm run dev # Start dev server
-npm run build # Build for production (runs sitemap prebuild + tsc -b)
-npm run preview # Preview production build
-npm run typecheck # Type check (tsc --noEmit)
-npm run lint # Lint src, tests, and scripts
-npm run format # Format with Prettier
-npm run format:check # Verify formatting
-npm run test # Unit/component tests (Vitest, watch)
-npm run test -- --run # Unit/component tests, single run
-npm run test:e2e # E2E tests (Playwright; @live specs excluded by default)
-npm run ci # typecheck + lint + test --run + build
 
 ```
 

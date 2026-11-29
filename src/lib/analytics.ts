@@ -288,14 +288,18 @@ export function initGoogleAnalytics() {
   const win = window as DataLayerWindow;
   win.dataLayer = win.dataLayer || [];
   window.gtag = function (...args: unknown[]) {
-    win.dataLayer.push(args);
+    if (win.dataLayer) {
+      win.dataLayer.push(args);
+    }
   };
 
-  window.gtag('js', new Date());
-  window.gtag('config', gaId, {
-    page_title: document.title,
-    page_location: window.location.href,
-  });
+  if (window.gtag) {
+    window.gtag('js', new Date());
+    window.gtag('config', gaId, {
+      page_title: document.title,
+      page_location: window.location.href,
+    });
+  }
 }
 
 // Initialize Meta Pixel (Facebook)
@@ -346,8 +350,10 @@ export function initMetaPixel() {
   fbWin.fbq.queue = [];
 
   // Initialize with pixel ID (safe - numeric only)
-  window.fbq('init', pixelId);
-  window.fbq('track', 'PageView');
+  if (fbWin.fbq) {
+    fbWin.fbq('init', pixelId);
+    fbWin.fbq('track', 'PageView');
+  }
 }
 
 /* ------------------------------------------------------------------------- *
@@ -752,9 +758,9 @@ export function trackWebVitals() {
     try {
       const fidObserver = new PerformanceObserver(list => {
         for (const entry of list.getEntries()) {
-          const perfEntry = entry as PerformanceEntry;
+          const perfEntry = entry as PerformanceEntry & { processingStart?: number };
           if ('processingStart' in perfEntry && perfEntry.processingStart) {
-            const fid = perfEntry.processingStart - entry.startTime;
+            const fid = (perfEntry.processingStart as number) - (entry.startTime as number);
 
             trackEvent('fid', {
               value: Math.round(fid),
@@ -774,8 +780,9 @@ export function trackWebVitals() {
       let clsValue = 0;
       const clsObserver = new PerformanceObserver(list => {
         for (const entry of list.getEntries()) {
-          if (!(entry as LayoutShiftEntry).hadRecentInput) {
-            clsValue += (entry as LayoutShiftEntry).value;
+          const layoutEntry = entry as unknown as { hadRecentInput?: boolean; value?: number };
+          if (!layoutEntry.hadRecentInput) {
+            clsValue += (layoutEntry.value as number) || 0;
           }
         }
 

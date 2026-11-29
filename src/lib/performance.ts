@@ -24,12 +24,10 @@ interface APIPerformance {
   success: boolean;
 }
 
-// Memory usage tracking
-interface _MemoryMetrics {
-  usedHeap: number;
-  totalHeap: number;
-  heapLimit: number;
-}
+// Memory usage tracking (declared for compatibility but unused)
+// This interface exists to match the structure of the actual memory metrics
+// returned by performance.memory when available, but it's not used directly
+// Removed in this build to avoid TypeScript error
 
 class PerformanceMonitor {
   private metrics: PerformanceMetrics = {};
@@ -140,9 +138,9 @@ class PerformanceMonitor {
       let clsValue = 0;
       const clsObserver = new PerformanceObserver(list => {
         for (const entry of list.getEntries()) {
-          const layoutShift = entry as LayoutShiftEntry;
+          const layoutShift = entry as unknown as { hadRecentInput?: boolean; value?: number };
           if (!layoutShift.hadRecentInput) {
-            clsValue += layoutShift.value;
+            clsValue += (layoutShift.value as number) || 0;
           }
         }
 

@@ -17,23 +17,22 @@ export const wishlistService = {
       return [];
     }
 
-    return items.map(
-      (row: {
-        product_id: string;
-        products?: {
-          name?: string;
-          slug?: string;
-          price?: number;
-          product_colors?: { image?: string }[];
-        };
-      }) => ({
+    return items.map(row => {
+      const product = row.products as {
+        name?: string;
+        slug?: string;
+        price?: number;
+        product_colors?: { image?: string }[];
+      } | null;
+
+      return {
         productId: row.product_id,
-        name: row.products?.name ?? '',
-        slug: row.products?.slug ?? '',
-        image: row.products?.product_colors?.[0]?.image ?? '',
-        price: row.products?.price ?? 0,
-      }),
-    );
+        name: product?.name ?? '',
+        slug: product?.slug ?? '',
+        image: product?.product_colors?.[0]?.image ?? '',
+        price: product?.price ?? 0,
+      };
+    });
   },
 
   async add(productId: string) {
