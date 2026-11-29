@@ -10,12 +10,15 @@ const isProdBuild = import.meta.env.PROD;
 
 if (!envUrl || !envKey) {
   if (isProdBuild) {
+    // In production, missing env vars is a critical issue that should be caught during build
+    // We log to console here for debugging but the app will fail to initialize
     console.error(
       '[supabase] Missing required build-time env: VITE_SUPABASE_URL and/or VITE_SUPABASE_ANON_KEY. ' +
         'Set them in your hosting provider (e.g. Vercel → Settings → Environment Variables) and rebuild. ' +
         'The app will render but backend features (auth, cart sync, orders) will not work.',
     );
   } else if (import.meta.env.DEV) {
+    // In development, warn but allow the app to run in mock mode
     console.warn(
       '[supabase] VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY not set — running in demo/mock mode (development only).',
     );

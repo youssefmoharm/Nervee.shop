@@ -108,7 +108,7 @@ class PerformanceMonitor {
 
       lcpObserver.observe({ type: 'largest-contentful-paint', buffered: true });
     } catch (error) {
-      console.warn('LCP observer failed:', error);
+      trackEvent('lcp_observer_error', { error: (error as Error).message });
     }
 
     // First Input Delay (FID)
@@ -130,7 +130,7 @@ class PerformanceMonitor {
 
       fidObserver.observe({ type: 'first-input', buffered: true });
     } catch (error) {
-      console.warn('FID observer failed:', error);
+      trackEvent('fid_observer_error', { error: (error as Error).message });
     }
 
     // Cumulative Layout Shift (CLS)
@@ -157,7 +157,7 @@ class PerformanceMonitor {
 
       clsObserver.observe({ type: 'layout-shift', buffered: true });
     } catch (error) {
-      console.warn('CLS observer failed:', error);
+      trackEvent('cls_observer_error', { error: (error as Error).message });
     }
 
     // First Contentful Paint (FCP)
@@ -179,7 +179,7 @@ class PerformanceMonitor {
 
       fcpObserver.observe({ type: 'paint', buffered: true });
     } catch (error) {
-      console.warn('FCP observer failed:', error);
+      trackEvent('fcp_observer_error', { error: (error as Error).message });
     }
   }
 

@@ -12,6 +12,7 @@ import { useAuth } from './AuthContext';
 import { cartService } from '../services/cartService';
 import { saveCheckoutSession, clearCheckoutSession } from '../lib/checkoutSessionManager';
 import { ecommerce } from '../lib/analytics';
+import { logError } from '../lib/sentry';
 import { useToast } from './ToastContext';
 import { useI18n } from '../lib/i18n';
 
@@ -124,7 +125,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         }
       } catch (error) {
         // Fallback: keep guest cart if DB sync fails. Error logged to Sentry
-        console.error('Cart sync failed:', error);
+        logError('Cart sync failed:', error);
         if (mergedForUser.current === currentUserId) {
           setLines(guestLines);
         }
@@ -168,7 +169,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       void cartService
         .upsertLine(clampedLine)
         .catch(err => {
-          console.error('Cart DB sync failed after addLine:', err);
+          logError('Cart DB sync failed after addLine:', err);
         })
         .finally(() => {
           pendingOperations.current.delete(key);
@@ -205,7 +206,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
           setLines(prev => [...prev, removedLine]);
         }
         showToast(t('Failed to remove item. Please try again.'), 'error');
-        console.error('Cart DB sync failed after removeLine:', err);
+        logError('Cart DB sync failed after removeLine:', err);
       });
     }
   };
@@ -228,7 +229,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         // Revert the optimistic update on error
         setLines(prevLines);
         showToast(t('Failed to update quantity. Please try again.'), 'error');
-        console.error('Cart DB sync failed after updateQuantity:', err);
+        logError('Cart DB sync failed after updateQuantity:', err);
       });
     }
   };
@@ -238,7 +239,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     clearCheckoutSession();
     if (user) {
       void cartService.clear().catch(err => {
-        console.error('Cart DB sync failed after clear:', err);
+        logError('Cart DB sync failed after clear:', err);
       });
     } else {
       sessionStorage.removeItem(STORAGE_KEY);
@@ -284,7 +285,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         .mergeGuestCart(valid)
         .then(() => cartService.fetchMine())
         .then(setLines)
-        .catch(err => console.error('Cart restore sync failed:', err));
+        .catch(err => logError('Cart restore sync failed:', err));
       return;
     }
     setLines(prev => (prev.length === 0 ? valid : prev));

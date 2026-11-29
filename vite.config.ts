@@ -112,6 +112,7 @@ export default defineConfig({
       // against files that are not part of this project's source).
       '**/.kilo/**',
       '**/.freebuff/**',
+      '**/.worktrees/**',
       '**/playwright-report/**',
       '**/test-results/**',
     ],

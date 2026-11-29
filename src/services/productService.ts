@@ -213,7 +213,7 @@ export const productService = {
     if (!isSupabaseConfigured) {
       if (!allowMock()) return [];
       if (import.meta.env.DEV) {
-        console.warn('Supabase not configured, using mock data');
+        logError('Supabase not configured, using mock data');
       }
       let result = [...mockProducts];
 
@@ -411,7 +411,7 @@ export const productService = {
 
       if (!data || data.length === 0) {
         if (import.meta.env.DEV) {
-          console.warn(
+          logError(
             '[productService] getNewDrop: Supabase returned 0 active products, using mock data',
           );
         }

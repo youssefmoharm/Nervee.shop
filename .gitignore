@@ -11,6 +11,7 @@ lerna-debug.log*
 # Agent / tool scratch dirs (never part of the build)
 .freebuff/
 .kilo/
+.worktrees/
 
 # Root-level patch scratch files
 /*.patch

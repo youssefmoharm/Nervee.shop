@@ -1,5 +1,6 @@
 import type { CartLine } from '../types';
 import type { DiscountCode } from '../services/discountService';
+import { logError } from '../lib/sentry';
 
 /**
  * Checkout Session Manager
@@ -76,7 +77,7 @@ export function saveCheckoutSession(session: Partial<CheckoutSession>): void {
     localStorage.setItem(CHECKOUT_SESSION_KEY, JSON.stringify(merged));
   } catch (error) {
     // Storage quota exceeded or localStorage unavailable - non-fatal
-    console.error('Failed to save checkout session:', error);
+    logError('Failed to save checkout session:', error);
   }
 }
 
@@ -100,7 +101,7 @@ export function loadCheckoutSession(): CheckoutSession | null {
     return session;
   } catch (error) {
     // Corrupted data - clear it
-    console.error('Failed to load checkout session:', error);
+    logError('Failed to load checkout session:', error);
     clearCheckoutSession();
     return null;
   }
