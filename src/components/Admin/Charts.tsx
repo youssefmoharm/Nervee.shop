@@ -33,7 +33,7 @@ ChartJS.defaults.borderColor = '#e2e8f0';
 ChartJS.defaults.font.family = 'inherit';
 
 interface ChartTooltipContext {
-  parsed: { y: number };
+  parsed: { y: number | null };
   label?: string;
 }
 
@@ -92,7 +92,9 @@ export function RevenueChart({ data, loading, error }: RevenueChartProps) {
         borderWidth: 1,
         callbacks: {
           label: function (context: ChartTooltipContext) {
-            return `EGP ${context.parsed.y.toLocaleString()}`;
+            const value = context.parsed.y;
+            if (value === null) return undefined;
+            return `EGP ${value.toLocaleString()}`;
           },
         },
       },
@@ -116,7 +118,7 @@ export function RevenueChart({ data, loading, error }: RevenueChartProps) {
 
   return (
     <div className="h-96">
-      <Line data={chartData} options={options as any} />
+      <Line data={chartData} options={options} />
     </div>
   );
 }
@@ -169,7 +171,9 @@ export function SalesChart({ data, loading, error }: SalesChartProps) {
         borderWidth: 1,
         callbacks: {
           label: function (context: ChartTooltipContext) {
-            return `${context.parsed.y} units`;
+            const value = context.parsed.y;
+            if (value === null) return undefined;
+            return `${value} units`;
           },
         },
       },
@@ -191,7 +195,7 @@ export function SalesChart({ data, loading, error }: SalesChartProps) {
 
   return (
     <div className="h-80">
-      <Bar data={chartData} options={options as any} />
+      <Bar data={chartData} options={options} />
     </div>
   );
 }
@@ -265,7 +269,7 @@ export function OrdersOverTimeChart({ data, loading, error }: OrdersOverTimeChar
 
   return (
     <div className="h-96">
-      <Line data={chartData} options={options as any} />
+      <Line data={chartData} options={options} />
     </div>
   );
 }
