@@ -128,7 +128,6 @@ export default function ChatbotAI({ isOpen, onClose }: ChatbotProps) {
         setMessages(prev => [...prev, escalationMsg]);
       }
     } catch (error) {
-      console.error('Chatbot error:', error);
       const errorMessage = error instanceof Error ? error.message : 'Unknown error';
       logError('Chat error:', error);
       showToast(`${t('Failed to send message')}: ${errorMessage}`, 'error');
