@@ -16,6 +16,7 @@ lerna-debug.log*
 .freebuff/
 .kilo/
 .worktrees/
+.agents/
 
 # Root-level patch scratch files
 /*.patch
