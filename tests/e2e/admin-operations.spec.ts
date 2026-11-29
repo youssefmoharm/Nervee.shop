@@ -207,6 +207,11 @@ async function mockOrders(page: Page, orders: unknown[] = [ORDER]) {
 }
 
 test.describe('Admin — access control', () => {
+  test.beforeEach(async ({ page }) => {
+    // Clear any stale routes from previous tests to prevent interference
+    await page.unrouteAll();
+  });
+
   test('signed-in admin sees the dashboard with operational KPIs', async ({ page }) => {
     await seedAdminSession(page, true);
     await mockOrders(page);
