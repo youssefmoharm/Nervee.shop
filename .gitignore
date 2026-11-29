@@ -8,6 +8,10 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
+# Vite temporary files
+.vite-*.log
+.vite-*.err.log
+
 # Agent / tool scratch dirs (never part of the build)
 .freebuff/
 .kilo/
