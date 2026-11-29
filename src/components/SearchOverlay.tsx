@@ -10,6 +10,7 @@ import { useToast } from '../context/ToastContext';
 import { formatEGP } from '../lib/format';
 import { trackSearch } from '../lib/analytics';
 import { useI18n } from '../lib/i18n';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 
 const RECENT_KEY = 'nerve.recentSearches';
 const MAX_RESULTS = 8;
@@ -75,19 +76,7 @@ export default function SearchOverlay({ open, onClose }: { open: boolean; onClos
 
   // Escape closes (FocusTrap escapeDeactivates alone does not call onClose).
   // Must be registered before any early return to keep hook order stable.
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    document.addEventListener('keydown', onKey);
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      document.body.style.overflow = previousOverflow;
-    };
-  }, [open, onClose]);
+  useEscapeKey(open, onClose);
 
   // Same discovery engine as the shop page: exact matches first, fuzzy
   // (typo-tolerant) matches only when nothing matched exactly.

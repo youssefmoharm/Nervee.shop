@@ -1,8 +1,8 @@
-import { useEffect } from 'react';
 import { X } from 'lucide-react';
 import FocusTrap from 'focus-trap-react';
 import SizeChartTable from './SizeChartTable';
 import { useI18n } from '../lib/i18n';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 
 interface SizeGuideModalProps {
   onClose: () => void;
@@ -11,13 +11,7 @@ interface SizeGuideModalProps {
 export default function SizeGuideModal({ onClose }: SizeGuideModalProps) {
   const { t } = useI18n();
 
-  useEffect(() => {
-    const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    document.addEventListener('keydown', handleEscape);
-    return () => document.removeEventListener('keydown', handleEscape);
-  }, [onClose]);
+  useEscapeKey(true, onClose);
 
   return (
     <FocusTrap active onClickOutside={onClose}>

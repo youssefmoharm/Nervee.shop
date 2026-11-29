@@ -7,6 +7,7 @@ import { useToast } from '../context/ToastContext';
 import { SUPABASE_ANON_KEY } from '../lib/supabase';
 import { getEndpoint } from '../lib/apiEndpoints';
 import { useI18n } from '../lib/i18n';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 
 const SUPPORT_EMAIL = import.meta.env.VITE_SUPPORT_EMAIL || 'nerveey.shop@gmail.com';
 
@@ -209,6 +210,8 @@ export default function ChatbotAI({ isOpen, onClose }: ChatbotProps) {
     document.addEventListener('keydown', handleEscape);
     return () => document.removeEventListener('keydown', handleEscape);
   }, [isOpen, onClose]);
+
+  useEscapeKey(isOpen, onClose);
 
   if (!isOpen) return null;
 

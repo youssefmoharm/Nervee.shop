@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { X, Copy, Mail } from 'lucide-react';
 import FocusTrap from 'focus-trap-react';
 import { createShare } from '../services/wishlistShareService';
 import Button from './Button';
 import { useToast } from '../context/ToastContext';
 import { useI18n } from '../lib/i18n';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 
 interface WishlistShareModalProps {
   isOpen: boolean;
@@ -34,15 +35,7 @@ export default function WishlistShareModal({
     onClose();
   };
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') handleClose();
-    };
-    document.addEventListener('keydown', handleEscape);
-    return () => document.removeEventListener('keydown', handleEscape);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen, onClose]);
+  useEscapeKey(isOpen, handleClose);
 
   if (!isOpen) return null;
 

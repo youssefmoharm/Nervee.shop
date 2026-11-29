@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { safeImageSrc } from '../lib/images';
 import FocusTrap from 'focus-trap-react';
@@ -7,6 +6,7 @@ import type { Product } from '../types';
 import Button from './Button';
 import { formatEGP } from '../lib/format';
 import { useI18n } from '../lib/i18n';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 
 interface ComparisonTableProps {
   products: Product[];
@@ -257,18 +257,7 @@ export default function ComparisonModal({
 }: ComparisonModalProps) {
   const { t } = useI18n();
 
-  useEffect(() => {
-    const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    document.addEventListener('keydown', handleEscape);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.removeEventListener('keydown', handleEscape);
-      document.body.style.overflow = prev;
-    };
-  }, [onClose]);
+  useEscapeKey(true, onClose);
 
   if (products.length === 0) {
     return null;

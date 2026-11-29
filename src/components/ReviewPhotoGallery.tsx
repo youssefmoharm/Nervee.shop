@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import FocusTrap from 'focus-trap-react';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 
 interface ReviewPhotoGalleryProps {
   photos: string[];
@@ -11,14 +12,7 @@ export default function ReviewPhotoGallery({ photos, productName }: ReviewPhotoG
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [currentPhotoIdx, setCurrentPhotoIdx] = useState(0);
 
-  useEffect(() => {
-    if (!lightboxOpen) return;
-    const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setLightboxOpen(false);
-    };
-    document.addEventListener('keydown', handleEscape);
-    return () => document.removeEventListener('keydown', handleEscape);
-  }, [lightboxOpen]);
+  useEscapeKey(lightboxOpen, () => setLightboxOpen(false));
 
   if (photos.length === 0) return null;
 
