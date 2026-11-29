@@ -13,12 +13,12 @@ This analysis identifies **12 critical issues** and **18 high-priority cleanup i
 
 ### Priority Breakdown
 
-| Priority | Count | Examples |
-|----------|-------|----------|
-| **CRITICAL** | 2 | Duplicate audit report files, Vite temp logs |
-| **HIGH** | 6 | Console statements in production code, unused dependencies |
-| **MEDIUM** | 4 | Incomplete migration cleanup, unused files |
-| **LOW** | 8 | TODO comments, minor code duplication |
+| Priority     | Count | Examples                                                   |
+| ------------ | ----- | ---------------------------------------------------------- |
+| **CRITICAL** | 2     | Duplicate audit report files, Vite temp logs               |
+| **HIGH**     | 6     | Console statements in production code, unused dependencies |
+| **MEDIUM**   | 4     | Incomplete migration cleanup, unused files                 |
+| **LOW**      | 8     | TODO comments, minor code duplication                      |
 
 **Estimated Effort:** 2-3 developer days for full cleanup
 
@@ -29,6 +29,7 @@ This analysis identifies **12 critical issues** and **18 high-priority cleanup i
 ### 1. Duplicate Audit Report Files - CRITICAL
 
 **Files:**
+
 - `REPORT.md` (27.7 KB) - Arabic documentation with fix summary
 - `docs/AUDIT_REPORT.md` (31.2 KB) - English production audit report
 - `COMPLETION_REPORT.md` (24.3 KB) - Completion summary
@@ -37,6 +38,7 @@ This analysis identifies **12 critical issues** and **18 high-priority cleanup i
 **Issue:** Four audit/completion reports create confusion about which is canonical. The `nerve-audit-repo` directory contains duplicate code trees (`.kilo` and worktrees) that should not be committed.
 
 **Evidence:**
+
 ```
 REPORT.md                  # 27.7 KB - Arabic summary
 docs/AUDIT_REPORT.md       # 31.2 KB - Full English audit
@@ -44,7 +46,8 @@ COMPLETION_REPORT.md       # 24.3 KB - Completion status
 nerve-audit-repo/          # 28,412 files - duplicate code trees
 ```
 
-**Recommendation:** 
+**Recommendation:**
+
 - Delete `nerve-audit-repo` directory (contains `.kilo` and worktree duplicates)
 - Keep `docs/AUDIT_REPORT.md` as canonical (most comprehensive)
 - Merge `REPORT.md` and `COMPLETION_REPORT.md` into single `RELEASE_SUMMARY.md`
@@ -55,6 +58,7 @@ nerve-audit-repo/          # 28,412 files - duplicate code trees
 ### 2. Vite Temporary Log Files - HIGH
 
 **Files:**
+
 - `.vite-5174.err.log`
 - `.vite-5174.log`
 - `.vite-5199.err.log`
@@ -63,6 +67,7 @@ nerve-audit-repo/          # 28,412 files - duplicate code trees
 **Issue:** Build temporary logs not excluded from git. These files are generated during development and should be ignored.
 
 **Evidence:**
+
 ```
 .vite-5174.err.log  (timestamp-based)
 .vite-5174.log
@@ -71,6 +76,7 @@ nerve-audit-repo/          # 28,412 files - duplicate code trees
 ```
 
 **Recommendation:** Add to `.gitignore`:
+
 ```
 # Vite temporary files
 .vite-*.log
@@ -84,8 +90,9 @@ nerve-audit-repo/          # 28,412 files - duplicate code trees
 ### 3. Console Statements in Production Code - 27 instances
 
 **Files affected:**
+
 - `src/lib/performance.ts` - 4 console.warn calls
-- `src/lib/sentry.ts` - 2 console.warn calls  
+- `src/lib/sentry.ts` - 2 console.warn calls
 - `src/lib/checkoutSessionManager.ts` - 2 console.error calls
 - `src/lib/supabase.ts` - 3 console.error/console.warn calls
 - `src/services/productService.ts` - 2 console.warn/info calls
@@ -105,6 +112,7 @@ nerve-audit-repo/          # 28,412 files - duplicate code trees
 **Issue:** Direct `console.log/error/warn` calls bypass Sentry error tracking, making failures invisible in production monitoring.
 
 **Evidence:**
+
 ```
 src/lib/performance.ts:181,197,221,240 - console.warn
 src/lib/sentry.ts:35,87 - console.warn
@@ -116,6 +124,7 @@ src/pages/Cart.tsx:237,289 - console.error
 ```
 
 **Recommendation:** Replace all `console.*` calls with `logError()` from `src/lib/sentry.ts`:
+
 ```typescript
 // Before
 console.warn('LCP observer failed:', error);
@@ -130,19 +139,21 @@ logError('LCP observer failed', error);
 
 **Analysis:** Dependencies that appear to be unused based on codebase inspection:
 
-| Dependency | Version | Usage Status | Risk |
-|------------|---------|--------------|------|
-| `msw` | ^2.0.11 | Low usage | Medium |
-| `husky` | ^8.0.3 | Git hooks (dev only) | Low |
-| `@lhci/cli` | 0.14.0 | Lighthouse (dev only) | Low |
-| `@axe-core/playwright` | ^4.10.0 | Accessibility testing | Low |
+| Dependency             | Version | Usage Status          | Risk   |
+| ---------------------- | ------- | --------------------- | ------ |
+| `msw`                  | ^2.0.11 | Low usage             | Medium |
+| `husky`                | ^8.0.3  | Git hooks (dev only)  | Low    |
+| `@lhci/cli`            | 0.14.0  | Lighthouse (dev only) | Low    |
+| `@axe-core/playwright` | ^4.10.0 | Accessibility testing | Low    |
 
 **Evidence:**
+
 - `msw` imported in `src/test/setup.ts` but no other usage
 - `@lhci/cli` only in devDependencies for lighthouse CI
 - `husky` for pre-commit hooks (configuration exists but limited usage)
 
-**Recommendation:** 
+**Recommendation:**
+
 - Audit `msw` usage before removal (currently only in test setup)
 - Consider replacing `@lhci/cli` with simpler performance monitoring
 - Keep `husky` if commit conventions are enforced
@@ -152,12 +163,14 @@ logError('LCP observer failed', error);
 ### 5. Duplicate Test Files
 
 **Files:**
+
 - `nerve-audit-repo/src/test/*` - Duplicate of `src/test/*` (5,827 files)
 - `nerve-audit-repo/tests/*` - Duplicate of `tests/*` (2,745 files)
 
 **Issue:** `nerve-audit-repo` contains duplicate test trees that would run twice if not excluded in vitest config.
 
 **Evidence:**
+
 ```
 src/test/                     # 24 test files
 nerve-audit-repo/src/test/    # Duplicate 24 test files
@@ -172,18 +185,21 @@ nerve-audit-repo/tests/e2e/   # Duplicate 13 e2e specs
 ### 6. Placeholder Product Assets
 
 **Files:**
+
 - `dist/placeholder-product.svg` (build output)
 - `public/placeholder-product.svg` (source)
 
 **Issue:** Placeholder assets should be replaced with real product images. The `Home.tsx` page has bugs where `getMockNewDrop()` and `getMockBestSellers()` are called directly, bypassing `allowMock()` guards.
 
 **Evidence:**
+
 ```
 src/pages/Home.tsx:18,19,177,191,205,211
 productService.ts:47-53
 ```
 
-**Recommendation:** 
+**Recommendation:**
+
 - Replace placeholder images with real product photography
 - Update `Home.tsx` to use `productService` methods only
 - Remove mock data fallbacks after real images are in place
@@ -195,12 +211,14 @@ productService.ts:47-53
 ### 7. Unreferenced Production Modules (Dead Code)
 
 **Files identified as potentially unused:**
+
 - `src/components/DiscountCodeInput.tsx` - No imports found
 - `src/services/comparisonService.ts` - No imports found
 - `src/services/imageService.ts` - Only 0 importers (lines 175-246 unused)
 - `src/lib/integration-types.ts` - Type definitions with no consumers
 
 **Evidence:**
+
 ```
 DiscountCodeInput.tsx  # No imports in src/**
 comparisonService.ts   # No imports in src/**
@@ -214,6 +232,7 @@ imageService.ts        # 0 importers (only used in tests)
 ### 8. Incomplete Migration Cleanup
 
 **Issue:** Migration 058 creates admin user with placeholder UUID that must be manually replaced:
+
 ```sql
 -- supabase/migrations/058_init_admin_user.sql
 WHERE NOT EXISTS (
@@ -232,12 +251,14 @@ WHERE NOT EXISTS (
 **Issue Found:** 38 ESLint warnings for `no-explicit-any` across the codebase (documented in AUDIT_REPORT).
 
 **Evidence:**
+
 ```
 src/**/*.tsx  # 38 no-explicit-any warnings
 src/**/*.ts   # 12 no-explicit-any warnings
 ```
 
 **Recommendation:** Add explicit types for common patterns:
+
 ```typescript
 // Before
 const error: any = await someFunction();
@@ -251,9 +272,11 @@ const error: Error | null = await someFunction().catch((e: Error) => e);
 ### 10. Unused Environment Variables
 
 **Files:**
+
 - `.env.example` - References deprecated environment variables
 
 **Evidence:**
+
 ```
 VITE_SENTRY_DSN        # Optional, not set by default
 RESEND_API_KEY         # Set via Supabase dashboard, not .env
@@ -261,6 +284,7 @@ STORE_URL              # Set via Supabase dashboard
 ```
 
 **Recommendation:** Update `.env.example` to only include required variables:
+
 ```
 VITE_SUPABASE_URL=your-supabase-project-url
 VITE_SUPABASE_ANON_KEY=your-supabase-anon-key
@@ -275,6 +299,7 @@ VITE_ENV=development
 ### 11. TODO Comments (33 instances found)
 
 **Sample locations:**
+
 - `src/hooks/useSEO.ts` - Performance optimization opportunities
 - `src/components/FloatingDock.tsx` - Accessibility improvements
 - `src/lib/analytics.ts` - Feature flag implementation
@@ -287,13 +312,13 @@ VITE_ENV=development
 
 **Analysis:** Context providers are well-organized and not redundant. However, consider consolidating:
 
-| Context | Usage | Status |
-|---------|-------|--------|
-| `AuthContext` | 37 files | Core - keep |
-| `CartContext` | 24 files | Core - keep |
-| `ToastContext` | 18 files | Core - keep |
-| `ComparisonContext` | 1 file | Low usage - consider consolidation |
-| `BrowsingHistoryContext` | 1 file | Low usage - consider consolidation |
+| Context                  | Usage    | Status                             |
+| ------------------------ | -------- | ---------------------------------- |
+| `AuthContext`            | 37 files | Core - keep                        |
+| `CartContext`            | 24 files | Core - keep                        |
+| `ToastContext`           | 18 files | Core - keep                        |
+| `ComparisonContext`      | 1 file   | Low usage - consider consolidation |
+| `BrowsingHistoryContext` | 1 file   | Low usage - consider consolidation |
 
 **Recommendation:** Audit `ComparisonContext` usage before deprecation.
 
@@ -357,10 +382,11 @@ The NERVE e-commerce platform demonstrates strong production readiness with comp
 3. **Dependency cleanup** (unused packages)
 4. **Documentation consolidation** (4 audit reports)
 
-**Overall Health Score:** 8.5/10  
-- Security: 10/10  
-- Code Quality: 7/10  
-- Documentation: 8/10  
+**Overall Health Score:** 8.5/10
+
+- Security: 10/10
+- Code Quality: 7/10
+- Documentation: 8/10
 - Maintainability: 8/10
 
 **Estimated Time to Cleanup:** 2-3 developer days  
