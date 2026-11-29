@@ -42,6 +42,8 @@ GRANT INSERT ON admin_users TO service_role;
 
 -- Revoke all other access
 REVOKE ALL ON admin_users FROM anon, authenticated;
+-- AuthContext checks only the signed-in user's own row; RLS above prevents enumeration.
+GRANT SELECT ON admin_users TO authenticated;
 
 -- ==============================================================================
 -- PART 2: Drop existing functions to recreate with proper authorization
