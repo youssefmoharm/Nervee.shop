@@ -2521,6 +2521,8 @@ DROP POLICY IF EXISTS "Users can check own admin status" ON admin_users;
 CREATE POLICY "Users can check own admin status" ON admin_users FOR SELECT USING (
   user_id = auth.uid()
 );
+-- AuthContext reads only the current user's own membership row; RLS prevents enumeration.
+GRANT SELECT ON admin_users TO authenticated;
 
 -- ---------------------------------------------------------------------------
 -- Newsletter subscribers
