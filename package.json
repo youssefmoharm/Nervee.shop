@@ -6,7 +6,6 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build && npm run verify:placeholders",
-    "vercel-build": "node /usr/local/bin/npm.js ci && node /usr/local/bin/npm.js run build",
     "prebuild": "node scripts/generate-sitemap.mjs",
     "verify:placeholders": "node scripts/verify-no-placeholders.mjs",
     "preview": "vite preview",
