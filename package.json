@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build && npm run verify:placeholders",
+    "vercel-build": "node /usr/local/bin/npm.js ci && node /usr/local/bin/npm.js run build",
     "prebuild": "node scripts/generate-sitemap.mjs",
     "verify:placeholders": "node scripts/verify-no-placeholders.mjs",
     "preview": "vite preview",
@@ -33,7 +34,8 @@
     ]
   },
   "engines": {
-    "node": ">=22.12.0"
+    "node": ">=22.12.0",
+    "npm": ">=10.0.0"
   },
   "dependencies": {
     "@sentry/react": "^10.69.0",
