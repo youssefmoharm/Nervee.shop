@@ -23,8 +23,7 @@
     "format:check": "prettier --check .",
     "verify:seo": "node scripts/verify-seo.mjs",
     "lhci:autorun": "npx --yes @lhci/cli@0.14.0 autorun",
-    "ci": "npm run typecheck && npm run lint && npm run test -- --run && npm run build && npm run verify:placeholders",
-    "prepare": "husky install"
+    "ci": "npm run typecheck && npm run lint && npm run test -- --run && npm run build && npm run verify:placeholders"
   },
   "lint-staged": {
     "src/**/*.{ts,tsx,js,jsx}": [
