@@ -1,4 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
+import * as dotenv from 'dotenv';
+
+// Load test environment variables from .env.test
+dotenv.config({ path: '.env.test' });
 
 /**
  * E2E runs on their own port so the config below can supply its own dev-server
