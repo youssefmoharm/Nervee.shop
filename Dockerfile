@@ -2,16 +2,20 @@ FROM node:22-alpine
 
 WORKDIR /app
 
+# Copy package files
 COPY package*.json ./
-RUN npm ci
 
+# Install dependencies using corepack or npm directly
+RUN corepack enable npm && npm ci
+
+# Copy remaining files
 COPY . .
+
+# Build the application
 RUN npm run build
 
-FROM node:22-alpine
-WORKDIR /app
-COPY --from=0 /app/dist ./dist
-COPY --from=0 /app/node_modules ./node_modules
-COPY --from=0 /app/package*.json ./
+# Expose port
 EXPOSE 3000
-CMD ["npm", "run", "preview"]
+
+# Start the server
+CMD ["npm", "run", "preview", "--", "--host", "0.0.0.0", "--port", "3000"]
