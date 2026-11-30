@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { skipGuard, hasBackendSecrets } from './skipGuard';
+import { skipGuard } from './skipGuard';
 
 /**
  * Customer signup/login with email verification.
@@ -14,8 +14,6 @@ import { skipGuard, hasBackendSecrets } from './skipGuard';
 
 const TEST_EMAIL = process.env.E2E_TEST_EMAIL;
 const TEST_PASSWORD = process.env.E2E_TEST_PASSWORD;
-const ADMIN_EMAIL = process.env.E2E_TEST_ADMIN_EMAIL;
-const ADMIN_PASSWORD = process.env.E2E_TEST_ADMIN_PASSWORD;
 
 function uniqueEmail(): string {
   return `e2e.${Date.now()}.${Math.floor(Math.random() * 1e6)}@example.com`;
