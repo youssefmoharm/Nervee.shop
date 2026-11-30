@@ -649,7 +649,7 @@ describe('Cart Context', () => {
         try {
           useCart();
           return <div>Should not render</div>;
-        } catch (error) {
+        } catch {
           return <div data-testid="error">Context error caught</div>;
         }
       };

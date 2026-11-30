@@ -70,4 +70,4 @@ export interface GA4Config {
 /**
  * Cart/Order event parameters
  */
-export interface EcommerceEventParams extends AnalyticsEventParameters {}
+export type EcommerceEventParams = AnalyticsEventParameters;

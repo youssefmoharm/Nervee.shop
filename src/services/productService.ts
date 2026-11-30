@@ -33,9 +33,7 @@ export interface ShopFilters {
   sort?: SortOption;
 }
 
-interface ProductColorRow extends ColorRow {
-  // Extends ColorRow which has all fields
-}
+type ProductColorRow = ColorRow;
 
 const SIZE_ORDER: Size[] = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
 
