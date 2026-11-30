@@ -5,8 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && npm run verify:placeholders",
     "prebuild": "node scripts/generate-sitemap.mjs",
+    "verify:placeholders": "node scripts/verify-no-placeholders.mjs",
     "preview": "vite preview",
     "test": "vitest",
     "test:watch": "vitest --watch",
@@ -22,7 +23,7 @@
     "format:check": "prettier --check .",
     "verify:seo": "node scripts/verify-seo.mjs",
     "lhci:autorun": "npx --yes @lhci/cli@0.14.0 autorun",
-    "ci": "npm run typecheck && npm run lint && npm run test -- --run && npm run build",
+    "ci": "npm run typecheck && npm run lint && npm run test -- --run && npm run build && npm run verify:placeholders",
     "prepare": "husky install"
   },
   "lint-staged": {

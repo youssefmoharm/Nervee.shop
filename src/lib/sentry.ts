@@ -31,8 +31,8 @@ async function loadSentry(): Promise<typeof import('@sentry/react') | null> {
   try {
     SentryMod = await import('@sentry/react');
     return SentryMod;
-  } catch (err) {
-    console.warn('[sentry] Failed to load @sentry/react:', err);
+  } catch {
+    // Sentry package failed to load
     return null;
   }
 }
@@ -52,7 +52,7 @@ export async function initSentry(options?: { consent?: boolean }) {
   const environment = import.meta.env.VITE_ENV || 'development';
 
   if (!dsn) {
-    console.warn('Sentry DSN not configured. Error tracking disabled.');
+    // Sentry not configured - error tracking disabled
     sentryEnabled = false;
     return;
   }

@@ -1,5 +1,5 @@
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
-import { logError } from '../lib/sentry';
+import { logError } from '../lib/logger';
 import { safeImageSrc } from '../lib/images';
 import { ProductRow, ColorRow, AvailabilityRow, CollectionRow } from './types';
 import {
@@ -393,9 +393,7 @@ export const productService = {
   async getNewDrop(): Promise<Product[]> {
     if (!isSupabaseConfigured) {
       if (!allowMock()) return [];
-      if (import.meta.env.DEV) {
-        console.info('[productService] Supabase not configured, using mock data for new drop');
-      }
+      // Supabase not configured, using mock data for new drop
       return getMockNewDrop();
     }
 

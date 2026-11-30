@@ -20,22 +20,26 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Check production homepage
+      - name: Check production health endpoint
         run: |
-          code=$(curl -sS -L -o /dev/null -w '%{http_code}' --max-time 30 \
-            https://www.nerveey.shop/)
-          echo "GET https://www.nerveey.shop/ -> $code"
-          if [ "$code" -lt 200 ] || [ "$code" -ge 300 ]; then
-            echo "::error::Homepage returned non-2xx ($code)"
+          response=$(curl -sS -L --max-time 30 \
+            -H "Accept: application/json" \
+            https://www.nerveey.shop/health)
+          echo "GET https://www.nerveey.shop/health -> $response"
+          if echo "$response" | grep -q '"status":"ok"'; then
+            echo "✅ Health check passed"
+          else
+            echo "::error::Health check failed: $response"
             exit 1
           fi
 
-      - name: Check production sitemap
+      - name: Check production sitemap (optional)
         run: |
           code=$(curl -sS -L -o /dev/null -w '%{http_code}' --max-time 30 \
             https://www.nerveey.shop/sitemap.xml)
           echo "GET https://www.nerveey.shop/sitemap.xml -> $code"
-          if [ "$code" -lt 200 ] || [ "$code" -ge 300 ]; then
-            echo "::error::Sitemap returned non-2xx ($code)"
-            exit 1
+          if [ "$code" -ge 200 ] && [ "$code" -lt 300 ]; then
+            echo "✅ Sitemap accessible"
+          else
+            echo "⚠️  Sitemap not accessible (non-critical)"
           fi

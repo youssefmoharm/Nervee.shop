@@ -11,6 +11,7 @@ import { formatEGP } from '../lib/format';
 import { trackSearch } from '../lib/analytics';
 import { useI18n } from '../lib/i18n';
 import { useEscapeKey } from '../hooks/useEscapeKey';
+import { logError } from '../lib/logger';
 
 const RECENT_KEY = 'nerve.recentSearches';
 const MAX_RESULTS = 8;
@@ -51,7 +52,7 @@ export default function SearchOverlay({ open, onClose }: { open: boolean; onClos
       } catch (err) {
         catalogLoadedRef.current = false;
         if (!cancelled) setCatalogError(true);
-        console.error('Failed to load products for search:', err);
+        logError('Failed to load products for search', err);
       }
     })();
     return () => {

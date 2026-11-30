@@ -8,6 +8,7 @@ import { FREE_SHIPPING_THRESHOLD } from '../lib/storeConfig';
 import { discountService } from '../services/discountService';
 import { saveCheckoutSession, loadCheckoutSession } from '../lib/checkoutSessionManager';
 import { formatEGP } from '../lib/format';
+import { logWarn } from '../lib/logger';
 import { useI18n } from '../lib/i18n';
 
 const BUNDLE_DISCOUNT_PERCENT = 10;
@@ -99,7 +100,7 @@ export default function CompleteTheLook({ mainProduct, suggestedItems }: Complet
 
       const result = await discountService.validate(BUNDLE_DISCOUNT_CODE, bundleSubtotal);
       if (!result.valid || !result.discount) {
-        console.warn('BUNDLE10 validation failed:', result.error);
+        logWarn('BUNDLE10 validation failed', result.error);
         return;
       }
       const amt = discountService.calculateDiscount(result.discount, bundleSubtotal);
@@ -109,7 +110,7 @@ export default function CompleteTheLook({ mainProduct, suggestedItems }: Complet
         discountAmount: amt,
       });
     } catch (err) {
-      console.warn('Could not apply bundle discount:', err);
+      logWarn('Could not apply bundle discount', err);
     }
   };
 

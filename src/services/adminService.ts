@@ -1,4 +1,4 @@
-import { logError } from '../lib/sentry';
+import { logError } from '../lib/logger';
 import { supabase } from '../lib/supabase';
 import { LOW_STOCK_DEFAULT_THRESHOLD } from '../lib/storeConfig';
 import { sanitizeSearchInput } from '../lib/adminOrders';
@@ -43,7 +43,7 @@ export const adminService = {
     }
 
     const { data, error, count } = await query;
-    if (error) logError(error);
+    if (error) logError('Failed to fetch orders', error);
     return { data: data ?? [], total: count ?? 0, page, pageSize };
   },
 
@@ -93,7 +93,7 @@ export const adminService = {
     }
 
     const { data, error, count } = await query;
-    if (error) logError(error);
+    if (error) logError('Failed to fetch orders', error);
     return { data: data ?? [], total: count ?? 0, page, pageSize };
   },
 
@@ -103,7 +103,7 @@ export const adminService = {
       .select('*, customer_addresses(*)')
       .eq('id', id)
       .maybeSingle();
-    if (error) logError(error);
+    if (error) logError('Failed to fetch customer', error);
     return data ?? null;
   },
 
@@ -113,7 +113,7 @@ export const adminService = {
       .select('*')
       .eq('customer_id', customerId)
       .order('created_at', { ascending: false });
-    if (error) logError(error);
+    if (error) logError('Failed to fetch customer orders', error);
     return data ?? [];
   },
 
@@ -131,7 +131,7 @@ export const adminService = {
     if (active !== undefined) query = query.eq('is_active', active);
 
     const { data, error, count } = await query;
-    if (error) logError(error);
+    if (error) logError('Failed to fetch orders', error);
     return { data: data ?? [], total: count ?? 0, page, pageSize };
   },
 
@@ -170,7 +170,7 @@ export const adminService = {
       .order('stock_quantity', { ascending: true })
       .limit(100);
     if (error) {
-      logError(error);
+      logError('Failed to fetch low stock inventory', error.message);
       return [];
     }
 
@@ -270,7 +270,7 @@ export const adminService = {
       .from('discount_codes')
       .select('*')
       .order('created_at', { ascending: false });
-    if (error) logError(error);
+    if (error) logError('Failed to fetch discount codes', error.message);
     return data ?? [];
   },
 
@@ -280,7 +280,7 @@ export const adminService = {
       .from('contact_messages')
       .select('*')
       .order('created_at', { ascending: false });
-    if (error) logError(error);
+    if (error) logError('Failed to fetch contact messages', error.message);
     return data ?? [];
   },
 
@@ -295,7 +295,7 @@ export const adminService = {
       .from('newsletter_subscribers')
       .select('*')
       .order('created_at', { ascending: false });
-    if (error) logError(error);
+    if (error) logError('Failed to fetch newsletter subscribers', error.message);
     return data ?? [];
   },
 

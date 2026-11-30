@@ -1,4 +1,4 @@
-import { logError } from '../lib/sentry';
+import { logError } from '../lib/logger';
 import { SUPABASE_ANON_KEY } from '../lib/supabase';
 import { getEndpoint } from '../lib/apiEndpoints';
 import type { GuestOrder } from '../types';
@@ -46,7 +46,7 @@ export const guestOrderService = {
 
       return { order: order as GuestOrder, error: null };
     } catch (err) {
-      logError('guestOrderService.lookup failed:', err);
+      logError('guestOrderService.lookup failed', err);
       return { order: null, error: 'Network error. Please try again.' };
     }
   },
@@ -60,9 +60,7 @@ export const guestOrderService = {
     void _orderNumber;
     void _verificationToken;
     if (import.meta.env.DEV) {
-      console.warn(
-        'guestOrderService.create is deprecated — orders are created via the create-order edge function.',
-      );
+      // guestOrderService.create is deprecated — orders are created via the create-order edge function.
     }
     return { success: false, error: 'Use checkout to create orders.' };
   },
@@ -93,7 +91,7 @@ export const guestOrderService = {
       }
       return { success: true, error: null };
     } catch (err) {
-      logError('guestOrderService.sendVerificationLink failed:', err);
+      logError('guestOrderService.sendVerificationLink failed', err);
       return { success: false, error: 'Network error. Please try again.' };
     }
   },

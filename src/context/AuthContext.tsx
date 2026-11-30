@@ -3,6 +3,7 @@ import type { Session, User } from '@supabase/supabase-js';
 import { supabase, isSupabaseConfigured, SUPABASE_ANON_KEY } from '../lib/supabase';
 import { API_ENDPOINTS } from '../lib/apiEndpoints';
 import { trackSignUp, trackLogin } from '../lib/analytics';
+import { logError } from '../lib/logger';
 
 async function readJsonError(response: Response): Promise<string | null> {
   const contentType = response.headers.get('content-type') || '';
@@ -49,7 +50,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setSession(data.session);
         setUser(data.session?.user ?? null);
       } catch (error) {
-        console.error('Failed to get session:', error);
+        logError('Failed to get session', error);
       } finally {
         setLoading(false);
       }
@@ -81,7 +82,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!cancelled) setIsAdmin(!!data);
       } catch (error) {
         if (!cancelled) {
-          console.error('Failed to check admin status:', error);
+          logError('Failed to check admin status', error);
           setIsAdmin(false);
         }
       }

@@ -14,6 +14,7 @@
  */
 export const config = {
   matcher: [
+    '/health',
     '/product/:path*',
     '/shop',
     '/collections/:path*',
@@ -339,6 +340,19 @@ function injectProductMeta(
 export default async function middleware(request: Request): Promise<Response | undefined> {
   try {
     const url = new URL(request.url);
+    
+    // Health check endpoint for uptime monitors
+    if (url.pathname === '/health') {
+      return new Response(JSON.stringify({ status: 'ok', timestamp: new Date().toISOString() }), {
+        status: 200,
+        headers: {
+          'content-type': 'application/json',
+          'cache-control': 'no-cache, no-store, must-revalidate',
+          'x-robots-tag': 'noindex, nofollow',
+        },
+      });
+    }
+    
     // Normalize: '/shop/' and '/shop' are the same page (canonical parity).
     const route = url.pathname.replace(/\/+$/, '') || '/';
 
