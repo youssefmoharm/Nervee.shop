@@ -1,0 +1,7 @@
+#!/bin/bash
+set -e
+echo "Starting build..."
+echo "Node version: $(node --version)"
+echo "npm version: $(npm --version)"
+npm ci
+npm run build
