@@ -249,7 +249,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
   /**
    * FLOW-06: restore cart lines saved by the checkout session (guest carts
    * live in sessionStorage, which dies when the tab closes). Validates each
-   * line, clamps quantities like addLine, and never overwrites a non-empty cart.
+   * line, clamps quantities like addLine, and always uses session data as
+   * the authoritative source to ensure cart is consistent after navigation.
    */
   const restoreLines = (incoming: CartLine[]) => {
     if (!Array.isArray(incoming) || incoming.length === 0) return;
@@ -288,7 +289,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
         .catch(err => logError('Cart restore sync failed:', err));
       return;
     }
-    setLines(prev => (prev.length === 0 ? valid : prev));
+    // Always use session data as authoritative to fix cart inconsistency
+    // after navigating from comparison page or other navigation
+    setLines(valid);
   };
 
   const subtotal = useMemo(

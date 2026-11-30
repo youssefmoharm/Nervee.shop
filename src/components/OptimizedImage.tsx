@@ -26,6 +26,13 @@ interface OptimizedImageProps extends Omit<HTMLAttributes<HTMLImageElement>, 'sr
   priority?: boolean;
   objectFit?: 'contain' | 'cover' | 'fill' | 'none' | 'scale-down';
   loading?: 'eager' | 'lazy';
+  // Internal props for tracking and analytics (not rendered)
+  _slug?: string;
+  _color?: string;
+  _imageType?: string;
+  _size?: string;
+  _productName?: string;
+  _testId?: string;
 }
 
 export default function OptimizedImage({
