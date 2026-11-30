@@ -1,6 +1,6 @@
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
-import pkg from './package.json' with { type: 'json' };
+import pkg from './package.json';
 
 export default defineConfig({
   plugins: [react()],
@@ -9,11 +9,8 @@ export default defineConfig({
   },
   build: {
     // Code splitting strategy for better caching.
-    // Vite 8 bundles with Rolldown, where the function form of
-    // output.manualChunks is deprecated and its @supabase branch never
-    // materialized (supabase-js stayed glued inside context-auth).
-    // advancedChunks is the supported Rolldown API - same grouping,
-    // explicit priorities so the narrowest test wins.
+    // Vite 8 uses Rolldown where advancedChunks is deprecated but codeSplitting
+    // doesn't yet support the same priority-based grouping. Keep using rollupOptions.
     rollupOptions: {
       output: {
         advancedChunks: {
