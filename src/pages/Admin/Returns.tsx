@@ -63,10 +63,15 @@ export default function AdminReturns() {
       `Change return request from "${current}" to "${status}"? This cannot be undone.`,
     );
     if (!ok) return;
-    const { error } = await supabase
-      .from('order_return_requests')
-      .update({ status, resolved_at: new Date().toISOString() })
-      .eq('id', id);
+    // Server-side and atomic (migration 056): checks the caller is an admin,
+    // rejects stale/invalid transitions, and on "completed" cancels/refunds the
+    // order through update_order_status so stock is restored in the same
+    // transaction. Direct table updates are revoked for authenticated users.
+    const { error } = await supabase.rpc('resolve_return_request', {
+      p_id: id,
+      p_status: status,
+      p_expected_status: current,
+    });
     if (error) showToast(error.message, 'error', 4000);
     else {
       showToast(`Return ${status}`, 'success', 2500);

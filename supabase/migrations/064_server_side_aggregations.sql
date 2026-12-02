@@ -1,3 +1,7 @@
+-- Migration 064 (was 056_server_side_aggregations on main). Renumbered on
+-- 2026-12-02: production recorded version 056 for atomic_return_resolution
+-- (from branch fix/checkout-reliability), so the CLI would never run a file
+-- numbered 056 here. Idempotent (CREATE OR REPLACE + grants).
 -- Migration 056: Server-side aggregations for dashboard performance
 -- Date: 2026-10-04
 -- Severity: HIGH (P1)

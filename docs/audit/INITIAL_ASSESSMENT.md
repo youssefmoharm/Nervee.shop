@@ -38,6 +38,26 @@ state are inferences and are called out as such.
   `main`. The other non-dependabot branches are stale (Sep 2026).
 - 11 open PRs, all Dependabot. None were merged or changed by this work.
 
+### Production state (read-only queries, 2026-12-02)
+
+- `schema_migrations`: 001–055 match `main`; **056 = `atomic_return_resolution`
+  and 057 = `admin_audit_trigger` come from `fix/checkout-reliability`**.
+  Nothing after 057 is applied.
+- Live function bodies (md5 of `prosrc`): `place_order` = migration 036 and
+  `place_order_with_idempotency` = migration 018, i.e. **the two versions that
+  cannot execute. Production checkout is broken**; the last order is dated
+  2026-08-30 (3 orders total).
+- `main`'s `056_server_side_aggregations` and `057_verify_returns_table_match`
+  never ran in production because their version numbers were taken. They are
+  renumbered to 064/065, and the two production-only files are added to `main`
+  as 056/057 so the repository history equals production's.
+- Production 056 revoked direct `UPDATE` on `order_return_requests`, so the
+  admin Returns page (direct table update) could not change a return. It now
+  calls `resolve_return_request`, which also restocks atomically.
+- `admin@nerve.test` does not exist. The UUID from migration 059 belongs to
+  `engy@nerve.test`, the only `super_admin`. A `.test` address cannot receive
+  password-reset email; move it to a real mailbox with MFA.
+
 ## 3. Verified working
 
 - Typecheck, lint (0 errors), production compile (`tsc -b && vite build`).
