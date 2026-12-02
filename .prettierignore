@@ -11,3 +11,4 @@ supabase/.temp/
 # Vendored / agent scratch
 .freebuff/
 .kilo/
+.agents/

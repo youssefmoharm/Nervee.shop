@@ -340,7 +340,7 @@ function injectProductMeta(
 export default async function middleware(request: Request): Promise<Response | undefined> {
   try {
     const url = new URL(request.url);
-    
+
     // Health check endpoint for uptime monitors
     if (url.pathname === '/health') {
       return new Response(JSON.stringify({ status: 'ok', timestamp: new Date().toISOString() }), {
@@ -352,7 +352,7 @@ export default async function middleware(request: Request): Promise<Response | u
         },
       });
     }
-    
+
     // Normalize: '/shop/' and '/shop' are the same page (canonical parity).
     const route = url.pathname.replace(/\/+$/, '') || '/';
 

@@ -25,7 +25,7 @@ const PLACEHOLDER_HOSTS = [
 
 const found = new Set();
 
-const scanFile = (filePath) => {
+const scanFile = filePath => {
   try {
     const content = readFileSync(filePath, 'utf8');
     for (const host of PLACEHOLDER_HOSTS) {
@@ -46,7 +46,7 @@ const scanFile = (filePath) => {
   }
 };
 
-const scanDirectory = (dir) => {
+const scanDirectory = dir => {
   const files = fg.sync('**/*.{js,html,css,json}', { cwd: dir, absolute: true });
   for (const file of files) {
     // Skip files that are just build artifacts or vendor bundles
