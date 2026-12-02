@@ -57,7 +57,16 @@ BEGIN
     -- Use a real customer row so the FK target is satisfiable in any env.
     SELECT id INTO v_customer_id FROM customers LIMIT 1;
   ELSE
-    RAISE EXCEPTION 'SKIP-ENV: no customers rows exist to satisfy the FK in this environment';
+    -- Empty database (CI harness): create the auth user; the
+    -- on_auth_user_created trigger inserts the matching customers row.
+    INSERT INTO auth.users (id, email, raw_user_meta_data)
+    VALUES (gen_random_uuid(), 'embed-fixture@example.test',
+            '{"first_name":"Embed","last_name":"Fixture"}'::jsonb)
+    RETURNING id INTO v_customer_id;
+    IF NOT EXISTS (SELECT 1 FROM customers WHERE id = v_customer_id) THEN
+      INSERT INTO customers (id, email, first_name, last_name)
+      VALUES (v_customer_id, 'embed-fixture@example.test', 'Embed', 'Fixture');
+    END IF;
   END IF;
 
   INSERT INTO product_reviews (product_id, customer_id, rating, title, comment)

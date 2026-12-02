@@ -1,66 +1,29 @@
--- Migration 060: Fix admin analytics views security
--- Date: 2026-11-29
+-- Migration 060: Admin analytics views run with the caller's permissions
+-- Date: 2026-11-29 (rewritten 2026-12-02, security audit)
 --
--- This migration fixes RLS bypass in admin analytics views by adding
--- security_invoker=true to ensure views run with caller's permissions.
+-- The original version of this file dropped the four admin analytics views
+-- with CASCADE and recreated them against columns/tables that do not exist
+-- in this schema (orders.total_amount, products.sku, categories,
+-- customers.country/state), then GRANTed them to anon. It could never apply
+-- (it fails on the first CREATE VIEW), and had it applied it would have
+-- deleted the real views from migration 046 and exposed revenue to
+-- anonymous visitors.
+--
+-- Intended effect, done safely and idempotently: keep the 046 definitions,
+-- switch them to security_invoker so the underlying RLS (admin-only reads on
+-- orders/customers) applies, and make sure anon cannot read them.
 
--- Drop existing views (if they exist) to recreate with security fix
-DROP VIEW IF EXISTS admin_dashboard_overview CASCADE;
-DROP VIEW IF EXISTS product_performance CASCADE;
-DROP VIEW IF EXISTS sales_by_category CASCADE;
-DROP VIEW IF EXISTS sales_by_location CASCADE;
+ALTER VIEW IF EXISTS admin_dashboard_overview SET (security_invoker = true);
+ALTER VIEW IF EXISTS product_performance SET (security_invoker = true);
+ALTER VIEW IF EXISTS sales_by_category SET (security_invoker = true);
+ALTER VIEW IF EXISTS sales_by_location SET (security_invoker = true);
 
--- Recreate views with security_invoker = true
-CREATE VIEW admin_dashboard_overview WITH (security_invoker = true) AS
-SELECT
-  (SELECT COUNT(*) FROM orders WHERE status = 'completed') AS total_orders,
-  (SELECT SUM(total_amount) FROM orders WHERE status = 'completed') AS total_revenue,
-  (SELECT COUNT(*) FROM customers) AS total_customers,
-  (SELECT COUNT(*) FROM products) AS total_products;
-
-CREATE VIEW product_performance WITH (security_invoker = true) AS
-SELECT
-  p.id AS product_id,
-  p.name,
-  p.sku,
-  COALESCE(SUM(oi.quantity), 0) AS total_sold,
-  COALESCE(SUM(oi.quantity * oi.price), 0) AS total_revenue
-FROM products p
-LEFT JOIN order_items oi ON p.id = oi.product_id
-LEFT JOIN orders o ON oi.order_id = o.id AND o.status = 'completed'
-GROUP BY p.id, p.name, p.sku;
-
-CREATE VIEW sales_by_category WITH (security_invoker = true) AS
-SELECT
-  c.name AS category_name,
-  COUNT(DISTINCT o.id) AS order_count,
-  SUM(oi.quantity) AS units_sold,
-  SUM(oi.quantity * oi.price) AS total_revenue
-FROM categories c
-JOIN products p ON c.id = p.category_id
-JOIN order_items oi ON p.id = oi.product_id
-JOIN orders o ON oi.order_id = o.id AND o.status = 'completed'
-GROUP BY c.name;
-
-CREATE VIEW sales_by_location WITH (security_invoker = true) AS
-SELECT
-  c.country,
-  c.state,
-  COUNT(DISTINCT o.id) AS order_count,
-  SUM(oi.quantity) AS units_sold,
-  SUM(oi.quantity * oi.price) AS total_revenue
-FROM customers c
-JOIN orders o ON c.id = o.customer_id
-JOIN order_items oi ON o.id = oi.order_id
-WHERE o.status = 'completed'
-GROUP BY c.country, c.state;
-
--- Re-grant permissions (if they were previously granted)
-GRANT SELECT ON admin_dashboard_overview TO anon;
-GRANT SELECT ON admin_dashboard_overview TO authenticated;
-GRANT SELECT ON product_performance TO anon;
-GRANT SELECT ON product_performance TO authenticated;
-GRANT SELECT ON sales_by_category TO anon;
-GRANT SELECT ON sales_by_category TO authenticated;
-GRANT SELECT ON sales_by_location TO anon;
-GRANT SELECT ON sales_by_location TO authenticated;
+DO $$
+DECLARE v TEXT;
+BEGIN
+  FOREACH v IN ARRAY ARRAY['admin_dashboard_overview','product_performance','sales_by_category','sales_by_location'] LOOP
+    IF to_regclass('public.' || v) IS NOT NULL THEN
+      EXECUTE format('REVOKE ALL ON public.%I FROM PUBLIC, anon', v);
+    END IF;
+  END LOOP;
+END $$;

@@ -1,39 +1,22 @@
--- Migration 059: Create admin user with super_admin role
--- Date: 2026-11-29
--- User ID: 65c61612-cb80-4b3b-9138-3d75eed9d732
+-- Migration 059: Grant super_admin to the store owner's existing account
+-- Date: 2026-11-29 (rewritten 2026-12-02, security audit)
 --
--- This script creates an admin user if they don't exist and grants super_admin role.
--- Safe to run multiple times (idempotent).
+-- SECURITY: the original version of this migration INSERTed an auth.users row
+-- (admin@nerve.test) with a hardcoded, committed password and made it
+-- super_admin. A credential in git is a backdoor on every database the
+-- migration reaches, so it has been removed. It also could not run on
+-- Supabase: auth.users.confirmed_at is a generated column, so the INSERT
+-- errored and blocked every later migration in `supabase db push`.
+--
+-- Admin accounts must be created through Supabase Auth (dashboard / invite)
+-- with a strong unique password + MFA, then granted here or via SQL editor:
+--   INSERT INTO admin_users (user_id, role) VALUES ('<uuid>', 'super_admin');
+--
+-- This version only grants the role when that account already exists, so it
+-- is a no-op on fresh / preview / CI databases. Idempotent.
 
--- Insert user if they don't exist (using ON CONFLICT to make it idempotent)
-INSERT INTO auth.users (
-  id,
-  email,
-  encrypted_password,
-  email_confirmed_at,
-  created_at,
-  updated_at,
-  raw_app_meta_data,
-  raw_user_meta_data,
-  is_super_admin,
-  confirmed_at
-)
-SELECT
-  '65c61612-cb80-4b3b-9138-3d75eed9d732'::uuid,
-  'admin@nerve.test',
-  crypt('Admin123!', gen_salt('bf')),
-  now(),
-  now(),
-  now(),
-  '{"provider":"email","providers":["email"]}'::jsonb,
-  '{}'::jsonb,
-  false,
-  now()
-WHERE NOT EXISTS (
-  SELECT 1 FROM auth.users WHERE id = '65c61612-cb80-4b3b-9138-3d75eed9d732'
-);
-
--- Insert into admin_users table with super_admin role (idempotent with ON CONFLICT)
 INSERT INTO admin_users (user_id, role)
-VALUES ('65c61612-cb80-4b3b-9138-3d75eed9d732', 'super_admin')
+SELECT u.id, 'super_admin'
+FROM auth.users u
+WHERE u.id = '65c61612-cb80-4b3b-9138-3d75eed9d732'::uuid
 ON CONFLICT (user_id) DO UPDATE SET role = 'super_admin';
