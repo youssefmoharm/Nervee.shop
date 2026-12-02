@@ -6,6 +6,7 @@ import { CartProvider, useCart } from '../../context/CartContext';
 import { AuthProvider } from '../../context/AuthContext';
 import { ToastProvider } from '../../context/ToastContext';
 import type { CartLine } from '../../types';
+import { cartService } from '../../services/cartService';
 
 // Mock cartService
 vi.mock('../../services/cartService', () => ({
@@ -19,11 +20,12 @@ vi.mock('../../services/cartService', () => ({
   },
 }));
 
-// Mock AuthContext
+// Mock AuthContext (tests can sign a user in via authState.user)
+const authState = vi.hoisted(() => ({ user: null as null | { id: string; email: string } }));
 vi.mock('../../context/AuthContext', () => ({
   AuthProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
   useAuth: () => ({
-    user: null,
+    user: authState.user,
     loading: false,
   }),
 }));
@@ -822,6 +824,40 @@ describe('Cart Context', () => {
       await user.click(screen.getByTestId('restore-empty'));
       expect(screen.getByTestId('cart-items')).toHaveTextContent('0');
       expect(screen.getByTestId('cart-count')).toHaveTextContent('0');
+    });
+    it('never merges a saved session into a signed-in DB cart (Comparison -> Checkout double quantity)', async () => {
+      authState.user = { id: 'user-1', email: 'u@example.test' };
+      try {
+        const user = userEvent.setup();
+        render(
+          <TestWrapper>
+            <CartTestComponent />
+          </TestWrapper>,
+        );
+        await user.click(screen.getByTestId('restore-lines'));
+        expect(cartService.mergeGuestCart).not.toHaveBeenCalledWith(
+          expect.arrayContaining([expect.objectContaining({ productId: 'session-1' })]),
+        );
+      } finally {
+        authState.user = null;
+      }
+    });
+
+    it('mirrors an emptied bag to the checkout session so removed items cannot come back', async () => {
+      const user = userEvent.setup();
+      render(
+        <TestWrapper>
+          <CartTestComponent />
+        </TestWrapper>,
+      );
+      await user.click(screen.getByTestId('add-item'));
+      expect(
+        JSON.parse(localStorage.getItem('nerve.checkout-session') ?? '{}').cartLines,
+      ).toHaveLength(1);
+      await user.click(screen.getByTestId('remove-item'));
+      expect(
+        JSON.parse(localStorage.getItem('nerve.checkout-session') ?? '{}').cartLines,
+      ).toHaveLength(0);
     });
   });
 });
