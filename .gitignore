@@ -59,3 +59,4 @@ supabase/.branches/
 supabase/.env
 .vercel
 .env*
+.lighthouseci/
