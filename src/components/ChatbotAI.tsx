@@ -9,7 +9,7 @@ import { getEndpoint } from '../lib/apiEndpoints';
 import { useI18n } from '../lib/i18n';
 import { useEscapeKey } from '../hooks/useEscapeKey';
 
-const SUPPORT_EMAIL = import.meta.env.VITE_SUPPORT_EMAIL || 'nerveey.shop@gmail.com';
+const SUPPORT_EMAIL = import.meta.env.VITE_SUPPORT_EMAIL || 'nerveey.shop58@gmail.com';
 
 interface Message {
   id: string;
@@ -230,7 +230,7 @@ export default function ChatbotAI({ isOpen, onClose }: ChatbotProps) {
 
       const ticketMsg: Message = {
         id: (Date.now() + 1).toString(),
-        text: `Thank you! Support ticket #${data.ticketNumber} has been created. Our team will review your issue and respond within 24 hours by email.`,
+        text: `Thank you! Support ticket #${data.ticketNumber} has been created. Our team will review your issue and reply by email.`,
         sender: 'bot',
         timestamp: new Date(),
       };

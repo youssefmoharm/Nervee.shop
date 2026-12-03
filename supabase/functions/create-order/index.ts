@@ -357,7 +357,7 @@ serve(async req => {
       {
         order: null,
         error:
-          'We could not place your order due to an unexpected error. Your bag is still saved — please try again, or email nerveey.shop@gmail.com with your name and phone number if it keeps failing.',
+          'We could not place your order due to an unexpected error. Your bag is still saved — please try again, or email nerveey.shop58@gmail.com with your name and phone number if it keeps failing.',
       },
       500,
       errorHeaders,
