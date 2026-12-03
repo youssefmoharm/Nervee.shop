@@ -41,7 +41,7 @@ pull request ──► CI (must be green) ──► merge to main ──┬─�
 | `VITE_SUPPORT_EMAIL`     | the support inbox shown on the site                                    |
 | optional                 | `VITE_SENTRY_DSN`, `VITE_GA_ID`, `VITE_META_PIXEL_ID`, `VITE_CRISP_ID` |
 
-Every `VITE_` value is public. Set the same values for the **Preview** environment too: preview deployments currently fail on every pull request (the cause is in the Vercel build log and was not diagnosed in this audit).
+Every `VITE_` value is public. The **Preview** environment has its own `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`, set on 2026-12-03; before that every preview failed, because the sitemap step that runs before the build needs both. They point at the production project, so a preview reads and writes the live database: click through a change on a preview, but don't place orders or create accounts there. The other variables are Production only, so previews report nothing to Sentry or Google Analytics. A staging project ([section 7](#7-a-new-environment-staging)) would give previews their own database.
 
 ### Edge Function secrets
 
