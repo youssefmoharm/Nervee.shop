@@ -8,7 +8,7 @@ How code reaches www.nerveey.shop, what production needs configured, how to chec
 pull request ──► CI (must be green) ──► merge to main ──┬─► Vercel builds and serves the frontend
                                                          └─► Supabase GitHub integration:
                                                                new migrations → production database
-                                                               changed Edge Functions → redeployed
+                                                               changed Edge Functions listed in config.toml → redeployed
 ```
 
 - Both deploys start on their own about a minute after the merge. Nobody runs a command.
@@ -16,6 +16,7 @@ pull request ──► CI (must be green) ──► merge to main ──┬─�
 - On GitHub the Supabase deploy shows as the **Supabase Preview** check on the merge commit, and the frontend as the **Vercel** status. Both should be green.
 - `.github/workflows/deploy.yml` and `.github/workflows/supabase-deploy.yml` are manual fallbacks for when an integration is down. They need secrets that are not set today (`VERCEL_*`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_PROJECT_REF`).
 - The Supabase integration applies migrations with the CLI's rules: a file whose version is already recorded in `supabase_migrations.schema_migrations` is skipped. **Never edit a migration that has run; add a new one.**
+- It deploys only the Edge Functions that have a `[functions.<name>]` section in `supabase/config.toml`, and only when their code changed. **A new function needs that section, or it never reaches production.** `auth-sign-in` and `auth-sign-up` have none, so production runs copies deployed manually on 2026-09-20 ([SECURITY_AUDIT.md](./SECURITY_AUDIT.md) A-13); `log-admin-activity` has none and was never deployed.
 
 ### What CI checks on every pull request
 
@@ -42,6 +43,10 @@ pull request ──► CI (must be green) ──► merge to main ──┬─�
 | optional                 | `VITE_SENTRY_DSN`, `VITE_GA_ID`, `VITE_META_PIXEL_ID`, `VITE_CRISP_ID` |
 
 Every `VITE_` value is public. Set the same values for the **Preview** environment too: preview deployments currently fail on every pull request (the cause is in the Vercel build log and was not diagnosed in this audit).
+
+### Supabase Auth email
+
+Sign-up confirmations and password-reset links are sent by Supabase Auth itself (Authentication → Emails → SMTP Settings), not by the Edge Functions. Until a custom SMTP server is set, Supabase delivers them only to members of the organisation's team: any other address fails with _Email address not authorized_, so customers cannot confirm a new account or reset a password. Set custom SMTP (Resend, already used for order emails, provides SMTP credentials) and then raise the email limit in Authentication → Rate Limits. This audit could not read the setting.
 
 ### Edge Function secrets
 
@@ -96,7 +101,7 @@ from net._http_response order by created desc limit 10;
 After the **Supabase Preview** and **Vercel** checks are green on the merge commit:
 
 1. **Migrations recorded.** `select version, name from supabase_migrations.schema_migrations order by version desc limit 5;`
-2. **Functions match the repo.** Supabase dashboard → Edge Functions: the changed functions show a new version and an updated time.
+2. **Functions match the repo.** Supabase dashboard → Edge Functions: the changed functions show a new version and an updated time. Only functions listed in `supabase/config.toml` are deployed.
 3. **Security advisor.** Dashboard → Advisors → Security. Expected findings are listed in [SECURITY_AUDIT.md](./SECURITY_AUDIT.md#accepted-and-open-items); anything new needs a look.
 4. **One real order.** Place a cash-on-delivery order on the live site, check the confirmation page and email, then cancel it in Admin → Orders (cancelling restocks it).
 
@@ -119,12 +124,12 @@ end $$;
 
 ## 5. Rolling back
 
-| What               | How                                                                                                                                                                                                                                  |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Frontend           | Vercel → Deployments → choose the last good production deployment → **Promote to Production** (Instant Rollback). Takes seconds; no rebuild.                                                                                         |
-| Edge Function      | Revert the commit (`git revert`), open a pull request, merge; the integration redeploys the old code. In an emergency: check out the last good commit and run `supabase functions deploy <name> --project-ref gfmxvvjqlhrnmidutjwx`. |
-| Database migration | Forward only. Write a new migration that undoes the change; every migration from 066 on has a _Rollback_ note in its header. Test it with `scripts/db-harness.sh` first.                                                             |
-| Whole database     | Last resort: Dashboard → Database → Backups. A restore replaces everything, including orders placed since the backup.                                                                                                                |
+| What               | How                                                                                                                                                                                                                                                                                |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Frontend           | Vercel → Deployments → choose the last good production deployment → **Promote to Production** (Instant Rollback). Takes seconds; no rebuild.                                                                                                                                       |
+| Edge Function      | Revert the commit (`git revert`), open a pull request, merge; the integration redeploys the old code of functions listed in `supabase/config.toml`. In an emergency: check out the last good commit and run `supabase functions deploy <name> --project-ref gfmxvvjqlhrnmidutjwx`. |
+| Database migration | Forward only. Write a new migration that undoes the change; every migration from 066 on has a _Rollback_ note in its header. Test it with `scripts/db-harness.sh` first.                                                                                                           |
+| Whole database     | Last resort: Dashboard → Database → Backups. A restore replaces everything, including orders placed since the backup.                                                                                                                                                              |
 
 Notes for the 2026-12-03 changes:
 

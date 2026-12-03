@@ -19,10 +19,10 @@ Shoppers browse the catalogue, check out as a guest or with an account, and pay 
 
 ## How a release reaches production
 
-Merging a pull request into `main` deploys everything; there is no manual step.
+Merging a pull request into `main` deploys it; there is no manual step.
 
 1. **Vercel** builds `main` and serves it at www.nerveey.shop.
-2. **The Supabase GitHub integration** applies any new file in `supabase/migrations/` to the production database and redeploys the Edge Functions that changed.
+2. **The Supabase GitHub integration** applies any new file in `supabase/migrations/` to the production database and redeploys the Edge Functions that changed. It only deploys functions that have a `[functions.<name>]` section in `supabase/config.toml`, so give every new function one.
 
 So a migration or function change is live about a minute after the merge. `main` has no branch protection, so nothing stops a pull request with failing CI from being merged and deployed: wait for green. See [docs/DEPLOYMENT_GUIDE.md](./docs/DEPLOYMENT_GUIDE.md) for secrets, scheduled jobs, verification and rollback.
 
@@ -108,19 +108,19 @@ The browser never decides a price. `create-order` (an Edge Function) validates t
 | `send-back-in-stock`, `process-abandoned-carts`   | pg_cron (hourly / daily)                                            | `x-cron-secret`, service role or admin                |
 | `record-abandoned-cart`                           | Bag                                                                 | Public, rate-limited                                  |
 | `contact`, `create-support-ticket`, `chat-ai`     | Contact page, newsletter form, support chat                         | Public, rate-limited                                  |
-| `auth-sign-in`, `auth-sign-up`                    | Login and register pages                                            | Public, rate-limited                                  |
+| `auth-sign-in`, `auth-sign-up`                    | Login and register pages                                            | Public; production runs older copies (below)          |
 | `handle-unsubscribe`                              | Unsubscribe page (links in emails)                                  | Unsubscribe token, no rate limit                      |
 | `back-in-stock`                                   | Nothing: the product page writes `back_in_stock_requests` directly  | Public, rate-limited                                  |
 | `log-admin-activity`                              | Nothing, and not deployed: a database trigger records admin changes | Admin JWT                                             |
 | `payment-webhook`                                 | Nothing: retired, refuses every request (410)                       | JWT required                                          |
 
-Per-function JWT settings are in `supabase/config.toml`.
+Per-function JWT settings are in `supabase/config.toml`, and only the functions listed there are deployed from this repository. `auth-sign-in` and `auth-sign-up` are not listed, so production still runs copies deployed manually on 2026-09-20 that differ from these files. Login and sign-up work: the register page falls back to Supabase Auth because the sign-up copy rejects every request, and the login page signs in through Supabase Auth after the sign-in copy accepts the password. See [SECURITY_AUDIT.md](./docs/SECURITY_AUDIT.md) A-13.
 
 ## Security
 
 - Row level security on every table; SQL tests prove a customer sees only their own orders and no `admin_users` rows.
 - Checkout and email helpers run only with the service role (068). `supabase/tests/database/function_privileges.sql` fails CI if a new `SECURITY DEFINER` function becomes callable from the public API without being reviewed.
-- Rate limits on every public Edge Function except the token-gated unsubscribe link, keyed by IP when the caller's token cannot be verified.
+- Rate limits on every public Edge Function except the token-gated unsubscribe link, keyed by IP when the caller's token cannot be verified. Sign-in and sign-up are the exception until A-13 is settled: production's older copies key their limit on a header the caller controls, so Supabase Auth's own rate limits are what protect them.
 - Server-side price, stock and discount checks; idempotent order creation; no card data anywhere.
 - Secret scanning (gitleaks), CodeQL and `npm audit` run in CI.
 
