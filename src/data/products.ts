@@ -36,6 +36,19 @@ const sizesFull = (excluded: string[] = []) =>
     inStock: !excluded.includes(size),
   }));
 
+// Helper functions for new products with variable sizes
+const pantSizes = (excluded: string[] = []) =>
+  (['30', '32', '34', '36', '38'] as const).map(size => ({
+    size,
+    inStock: !excluded.includes(size),
+  }));
+
+const standardSizes = (excluded: string[] = []) =>
+  (['S', 'M', 'L'] as const).map(size => ({
+    size,
+    inStock: !excluded.includes(size),
+  }));
+
 export const products: Product[] = [
   {
     id: 'p-001',
@@ -442,3 +455,83 @@ export const categories: Category_[] = [
   'Accessories',
 ];
 type Category_ = 'New Arrivals' | Product['category'];
+
+// ============================================
+// NEW PRODUCTS (Migration 064)
+// ============================================
+
+// Add new products to the products array
+products.push(
+  {
+    id: 'honey-wide-leg-denim',
+    slug: 'honey-wide-leg-denim',
+    name: 'HONEY Extra Wide-Leg Denim',
+    category: 'Denim',
+    collectionId: null,
+    price: 2850,
+    currency: 'EGP',
+    badge: 'NEW',
+    isBestSeller: false,
+    createdAt: '2026-12-03',
+    colors: [
+      {
+        name: 'Dark Wash',
+        hex: '#1a1a2e',
+        image: '/products/honey-wide-leg-denim/dark-wash/01-front.jpg',
+        hoverImage: '/products/honey-wide-leg-denim/dark-wash/02-back.jpg',
+      },
+    ],
+    sizes: pantSizes(),
+    description:
+      'Dark-wash, Unisex, 100% cotton denim cut in an exaggerated wide-leg fit. Elevated with a custom melting honey-drip patch detail on the back pocket and contrast stitching for an effortless streetwear staple.',
+    material: '100% Cotton',
+    care: [
+      'Machine wash cold with similar colors',
+      'Do not bleach',
+      'Tumble dry low',
+      'Iron on reverse if needed',
+      'Do not dry clean',
+    ],
+    gallery: [
+      '/products/honey-wide-leg-denim/dark-wash/01-front.jpg',
+      '/products/honey-wide-leg-denim/dark-wash/02-back.jpg',
+    ],
+    fitNotes: 'Extra wide-leg fit - designed for a relaxed, exaggerated drape',
+  },
+  {
+    id: 'heavy-ribbed-cardigan',
+    slug: 'heavy-ribbed-cardigan',
+    name: 'Heavy-Ribbed Cardigan',
+    category: 'Hoodies',
+    collectionId: null,
+    price: 2450,
+    currency: 'EGP',
+    badge: 'NEW',
+    isBestSeller: true,
+    createdAt: '2026-12-03',
+    colors: [
+      {
+        name: 'Ivory Cream',
+        hex: '#f5f5dc',
+        image: '/products/heavy-ribbed-cardigan/ivory-cream/01-front.jpg',
+        hoverImage: '/products/heavy-ribbed-cardigan/ivory-cream/02-side.jpg',
+      },
+    ],
+    sizes: standardSizes(),
+    description:
+      'Heavy-ribbed unisex cardigan in Ivory Cream featuring a signature button high neck and relaxed drop-shoulder fit. Crafted from a soft-finish cotton / acrylic blend designed to resist pilling and hold its shape.',
+    material: '60% Cotton, 40% Acrylic',
+    care: [
+      'Machine wash cold, gentle cycle',
+      'Do not bleach',
+      'Lay flat to dry',
+      'Do not iron ribbed texture',
+      'Do not dry clean',
+    ],
+    gallery: [
+      '/products/heavy-ribbed-cardigan/ivory-cream/01-front.jpg',
+      '/products/heavy-ribbed-cardigan/ivory-cream/02-side.jpg',
+    ],
+    fitNotes: 'Relaxed drop-shoulder fit - size down for a more fitted look',
+  }
+);

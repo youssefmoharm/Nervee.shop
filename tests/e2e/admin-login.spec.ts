@@ -1,11 +1,11 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 
 /**
  * Admin login functionality.
  * Tests admin authentication flow.
  */
 
-async function fillLoginForm(page: any, email: string, password: string) {
+async function fillLoginForm(page: Page, email: string, password: string) {
   await page.goto('/login', { waitUntil: 'networkidle' });
   await page.getByTestId('login-email-input').fill(email);
   await page.getByTestId('login-password-input').fill(password);

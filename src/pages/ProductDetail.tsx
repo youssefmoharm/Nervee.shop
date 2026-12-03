@@ -32,6 +32,7 @@ import { useBrowsingHistory } from '../context/BrowsingHistoryContext';
 import { useToast } from '../context/ToastContext';
 import { useSEO, useStructuredData } from '../lib/seo';
 import { ecommerce, trackVariantSelection } from '../lib/analytics';
+import { logError } from '../lib/logger';
 import ProductCard from '../components/ProductCard';
 import SizeGuideModal from '../components/SizeGuideModal';
 import ReviewPhotoGallery from '../components/ReviewPhotoGallery';
@@ -260,27 +261,39 @@ export default function ProductDetail() {
         setProduct(p);
         ecommerce.viewProduct(p.id, p.name, p.category, p.price);
         addView(p.id, p.category);
-        try {
-          const rel = await productService.getRelated(p);
-          if (mounted) setRelated(rel);
-
-          setReviewsLoading(true);
-          setHelpfulVotes({});
-          const reviewData = await reviewService.getByProduct(p.id);
-          if (reviewData.reviews) {
-            const voted: Record<string, boolean> = {};
-            reviewData.reviews.forEach(r => {
-              if (reviewService.hasVoted(p.id, r.id)) voted[r.id] = true;
-            });
-            setHelpfulVotes(voted);
-            setReviews(reviewData.reviews);
-          }
-          const statsData = await reviewService.getStats(p.id);
-          if (statsData.stats) setReviewStats(statsData.stats);
-        } finally {
-          if (mounted) setReviewsLoading(false);
-        }
+        // Primary content is on screen — stop blocking the page on secondary
+        // data (PERF-09). Related products, reviews and rating stats are all
+        // independent of each other, so they're fetched in parallel instead
+        // of the old three-hop waterfall.
         if (mounted) setLoading(false);
+
+        setReviewsLoading(true);
+        setHelpfulVotes({});
+        void (async () => {
+          try {
+            const [rel, reviewData, statsData] = await Promise.all([
+              productService.getRelated(p),
+              reviewService.getByProduct(p.id),
+              reviewService.getStats(p.id),
+            ]);
+            if (!mounted) return;
+            setRelated(rel);
+            if (reviewData.reviews) {
+              const voted: Record<string, boolean> = {};
+              reviewData.reviews.forEach(r => {
+                if (reviewService.hasVoted(p.id, r.id)) voted[r.id] = true;
+              });
+              setHelpfulVotes(voted);
+              setReviews(reviewData.reviews);
+            }
+            if (statsData.stats) setReviewStats(statsData.stats);
+          } catch (err) {
+            // Secondary data failing must never blank the product page.
+            logError('ProductDetail: secondary data load failed:', err);
+          } finally {
+            if (mounted) setReviewsLoading(false);
+          }
+        })();
       })
       .catch(err => {
         if (!mounted) return;
