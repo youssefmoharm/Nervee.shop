@@ -41,22 +41,6 @@ From product discovery and size-specific product variations to checkout, invento
 
 **Official Website:** https://www.nerveey.shop/
 
-## Screenshots
-
-Live page previews (generated on demand):
-
-| Homepage | Product details |
-|---|---|
-| <a href="https://www.nerveey.shop/"><img src="https://image.thum.io/get/width/1000/crop/760/noanimate/https://www.nerveey.shop/" alt="NERVE homepage preview" /></a> | <a href="https://www.nerveey.shop/product/nerve-core-tee"><img src="https://image.thum.io/get/width/1000/crop/760/noanimate/https://www.nerveey.shop/product/nerve-core-tee" alt="NERVE product details preview" /></a> |
-
-| Shopping cart | Admin dashboard |
-|---|---|
-| <a href="https://www.nerveey.shop/cart"><img src="https://image.thum.io/get/width/1000/crop/760/noanimate/https://www.nerveey.shop/cart" alt="NERVE shopping cart preview" /></a> | <a href="https://www.nerveey.shop/admin"><img src="https://image.thum.io/get/width/1000/crop/760/noanimate/https://www.nerveey.shop/admin" alt="NERVE admin dashboard preview; authentication required" /></a> |
-
-> The admin route is protected. Without an authorized admin session, its preview may show the sign-in or access-control screen.
-
----
-
 ## Key Features
 
 ### Customer Experience
