@@ -47,14 +47,16 @@ Every `VITE_` value is public. The **Preview** environment has its own `VITE_SUP
 
 Set in the Supabase dashboard (Edge Functions → Secrets) or with `supabase secrets set KEY=value --project-ref gfmxvvjqlhrnmidutjwx`. `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are injected automatically.
 
-| Secret                  | Needed for                                                                                                            |
-| ----------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `RESEND_API_KEY`        | every email (order confirmation with the guest tracking link, status updates, back-in-stock, abandoned cart, contact) |
-| `RESEND_FROM_EMAIL`     | sender address on a domain verified in Resend, e.g. `NERVE <orders@nerveey.shop>`                                     |
-| `STORE_URL`             | links in emails; `https://www.nerveey.shop`                                                                           |
-| `CRON_SECRET`           | lets the scheduled jobs call their functions (see section 3); 32+ random characters                                   |
-| `GOOGLE_GEMINI_API_KEY` | the support chat (`chat-ai`)                                                                                          |
-| `SENTRY_DSN`            | optional: forwards Edge Function errors to Sentry                                                                     |
+| Secret                   | Needed for                                                                                                                                                                      |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `RESEND_API_KEY`         | every email (order confirmation with the guest tracking link, status updates, back-in-stock, abandoned cart, contact)                                                           |
+| `RESEND_FROM_EMAIL`      | sender address on a domain verified in Resend, e.g. `NERVE <orders@nerveey.shop>`                                                                                               |
+| `STORE_URL`              | links in emails; `https://www.nerveey.shop`                                                                                                                                     |
+| `CRON_SECRET`            | lets the scheduled jobs call their functions (see section 3); 32+ random characters                                                                                             |
+| `GOOGLE_GEMINI_API_KEY`  | the support chat (`chat-ai`)                                                                                                                                                    |
+| `GEMINI_MODEL`           | optional: the chat's main model; `gemini-3.6-flash` when unset                                                                                                                  |
+| `GEMINI_FALLBACK_MODELS` | optional: comma-separated models the chat asks, in order, when Google refuses or fails the main one; `gemini-3.5-flash-lite,gemini-3.8-flash` when unset, `none` turns them off |
+| `SENTRY_DSN`             | optional: forwards Edge Function errors to Sentry                                                                                                                               |
 
 Without `RESEND_API_KEY` orders still go through, but nobody gets an email and the failure is only visible in the function logs. Production's `email_logs` table was empty on 2026-12-03, so check this first.
 
