@@ -6,7 +6,8 @@
 -- supabase/migrations/*.sql are stubbed; behaviour mirrors Supabase closely
 -- enough for RLS/grant/RPC tests:
 --   * auth.uid()/auth.role()/auth.jwt() read request.jwt.claims like PostgREST
---   * cron.schedule / net.http_post / vault.get_secret are inert no-ops
+--   * cron.schedule / net.http_post are inert no-ops; vault mirrors Supabase's
+--     decrypted_secrets view (there is no vault.get_secret function)
 -- Usage: scripts/db-harness.sh (creates a throwaway DB, applies this file,
 -- then every migration in order, then the SQL tests).
 
@@ -121,9 +122,7 @@ $$;
 CREATE SCHEMA IF NOT EXISTS vault;
 CREATE TABLE IF NOT EXISTS vault.secrets (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), name text UNIQUE, secret text);
 CREATE OR REPLACE VIEW vault.decrypted_secrets AS SELECT id, name, secret, secret AS decrypted_secret FROM vault.secrets;
-CREATE OR REPLACE FUNCTION vault.get_secret(p_name text) RETURNS text LANGUAGE sql STABLE AS $$
-  SELECT secret FROM vault.secrets WHERE name = p_name
-$$;
+-- No vault.get_secret(): Supabase Vault does not provide it (read vault.decrypted_secrets).
 CREATE OR REPLACE FUNCTION vault.create_secret(p_secret text, p_name text DEFAULT NULL, p_description text DEFAULT NULL)
 RETURNS uuid LANGUAGE sql AS $$ INSERT INTO vault.secrets(name, secret) VALUES (p_name, p_secret) RETURNING id $$;
 

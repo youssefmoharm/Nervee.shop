@@ -19,4 +19,5 @@ INSERT INTO admin_users (user_id, role)
 SELECT u.id, 'super_admin'
 FROM auth.users u
 WHERE u.id = '65c61612-cb80-4b3b-9138-3d75eed9d732'::uuid
-ON CONFLICT (user_id) DO UPDATE SET role = 'super_admin';
+ON CONFLICT (user_id) DO UPDATE SET role = 'super_admin'
+  WHERE admin_users.role IS DISTINCT FROM 'super_admin';
