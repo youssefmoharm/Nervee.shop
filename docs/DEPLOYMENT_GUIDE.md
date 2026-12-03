@@ -16,7 +16,7 @@ pull request ──► CI (must be green) ──► merge to main ──┬─�
 - On GitHub the Supabase deploy shows as the **Supabase Preview** check on the merge commit, and the frontend as the **Vercel** status. Both should be green.
 - `.github/workflows/deploy.yml` and `.github/workflows/supabase-deploy.yml` are manual fallbacks for when an integration is down. They need secrets that are not set today (`VERCEL_*`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_PROJECT_REF`).
 - The Supabase integration applies migrations with the CLI's rules: a file whose version is already recorded in `supabase_migrations.schema_migrations` is skipped. **Never edit a migration that has run; add a new one.**
-- It deploys only the Edge Functions that have a `[functions.<name>]` section in `supabase/config.toml`, and only when their code changed. **A new function needs that section, or it never reaches production.** `auth-sign-in` and `auth-sign-up` have none, so production runs copies deployed manually on 2026-09-20 ([SECURITY_AUDIT.md](./SECURITY_AUDIT.md) A-13); `log-admin-activity` has none and was never deployed.
+- It deploys only the Edge Functions that have a `[functions.<name>]` section in `supabase/config.toml`, and only when their code changed. **A new function needs that section, or it never reaches production.** `auth-sign-in` and `auth-sign-up` never had one, so production kept running copies deployed manually on 2026-09-20 until PR #29 stopped the pages calling them ([SECURITY_AUDIT.md](./SECURITY_AUDIT.md) S-14). `log-admin-activity` has none and was never deployed.
 
 ### What CI checks on every pull request
 

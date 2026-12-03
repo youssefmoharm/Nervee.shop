@@ -1,15 +1,22 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import type { Session, User } from '@supabase/supabase-js';
-import { supabase, isSupabaseConfigured, SUPABASE_ANON_KEY } from '../lib/supabase';
-import { API_ENDPOINTS } from '../lib/apiEndpoints';
+import type { AuthError, Session, User } from '@supabase/supabase-js';
+import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { trackSignUp, trackLogin } from '../lib/analytics';
 import { logError } from '../lib/logger';
 
-async function readJsonError(response: Response): Promise<string | null> {
-  const contentType = response.headers.get('content-type') || '';
-  if (!contentType.includes('application/json')) return null;
-  const data = await response.json().catch(() => ({}));
-  return typeof data?.error === 'string' && data.error ? data.error : null;
+const NOT_CONFIGURED_MESSAGE =
+  'Authentication is not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.';
+
+/** Supabase Auth's own per-IP and email limits answer 429 (Authentication → Rate Limits). */
+export const RATE_LIMITED_MESSAGE =
+  'Too many attempts right now. Please wait a few minutes and try again.';
+
+export const AUTH_UNREACHABLE_MESSAGE =
+  'Could not reach the sign-in service. Check your connection and try again.';
+
+function authErrorMessage(error: AuthError | null): string | null {
+  if (!error) return null;
+  return error.status === 429 ? RATE_LIMITED_MESSAGE : error.message;
 }
 
 interface AuthContextValue {
@@ -100,109 +107,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     lastName,
     meta,
   ) => {
-    if (!isSupabaseConfigured) {
-      return {
-        error:
-          'Authentication is not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.',
-      };
-    }
+    if (!isSupabaseConfigured) return { error: NOT_CONFIGURED_MESSAGE };
 
-    const fallbackSignUp = async () => {
-      const userData = { first_name: firstName, last_name: lastName, ...(meta ?? {}) };
+    // Straight to Supabase Auth, which applies its own limits to the shopper
+    // (Authentication → Rate Limits) and, with email confirmation on, answers
+    // alike for new and existing addresses. The auth-sign-up Edge Function
+    // this used to call added nothing on top (SECURITY_AUDIT.md A-13).
+    try {
       const { error } = await supabase.auth.signUp({
         email,
         password,
-        options: { data: userData },
+        options: { data: { first_name: firstName, last_name: lastName, ...(meta ?? {}) } },
       });
-      return { error: error?.message ?? null };
-    };
-
-    try {
-      const response = await fetch(API_ENDPOINTS.AUTH_SIGN_UP, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          apikey: SUPABASE_ANON_KEY,
-          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-        },
-        body: JSON.stringify({ email, password, firstName, lastName, meta }),
-      });
-
-      if (response.ok) {
-        // Edge function created the account (email confirmation flow —
-        // Register UI shows "Check Your Email"; no browser session yet).
-        return { error: null };
-      }
-
-      if (response.status === 429) {
-        const edgeError = await readJsonError(response);
-        return { error: edgeError || 'Too many registration attempts. Please try again later.' };
-      }
-
-      const edgeError = await readJsonError(response);
-      if (edgeError) return { error: edgeError };
-
-      // Non-JSON / unexpected response (e.g. edge function not deployed) → direct signUp
-      return await fallbackSignUp();
-    } catch {
-      return await fallbackSignUp();
+      return { error: authErrorMessage(error) };
+    } catch (error) {
+      logError('Sign-up request failed', error);
+      return { error: AUTH_UNREACHABLE_MESSAGE };
     }
   };
 
   const performSignIn: AuthContextValue['signIn'] = async (email, password) => {
-    if (!isSupabaseConfigured) {
-      return {
-        error:
-          'Authentication is not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.',
-      };
-    }
-
-    const directSignIn = async () => {
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
-      return { error: error?.message ?? null };
-    };
+    if (!isSupabaseConfigured) return { error: NOT_CONFIGURED_MESSAGE };
 
     try {
-      const response = await fetch(API_ENDPOINTS.AUTH_SIGN_IN, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          apikey: SUPABASE_ANON_KEY,
-          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-        },
-        body: JSON.stringify({ email, password }),
-      });
-
-      if (response.status === 429) {
-        const edgeError = await readJsonError(response);
-        return { error: edgeError || 'Too many login attempts. Please try again later.' };
-      }
-
-      if (response.ok) {
-        const data = await response.json().catch(() => ({}));
-        const accessToken = typeof data?.access_token === 'string' ? data.access_token : null;
-        const refreshToken = typeof data?.refresh_token === 'string' ? data.refresh_token : null;
-
-        if (accessToken && refreshToken) {
-          const { error } = await supabase.auth.setSession({
-            access_token: accessToken,
-            refresh_token: refreshToken,
-          });
-          return { error: error?.message ?? null };
-        }
-
-        // Edge validated credentials but returned no tokens — establish the
-        // session with the client SDK (legacy edge behaviour).
-        return await directSignIn();
-      }
-
-      const edgeError = await readJsonError(response);
-      if (edgeError) return { error: edgeError };
-
-      return { error: 'Unable to sign in. Please try again.' };
-    } catch {
-      // Network / unexpected failure — fall back to direct GoTrue sign-in.
-      return await directSignIn();
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      return { error: authErrorMessage(error) };
+    } catch (error) {
+      logError('Sign-in request failed', error);
+      return { error: AUTH_UNREACHABLE_MESSAGE };
     }
   };
 
