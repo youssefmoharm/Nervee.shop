@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { Instagram, Linkedin, Mail, MapPin } from 'lucide-react';
 import { useI18n } from '../lib/i18n';
 
-const SUPPORT_EMAIL = import.meta.env.VITE_SUPPORT_EMAIL || 'nerveey.shop@gmail.com';
+const SUPPORT_EMAIL = import.meta.env.VITE_SUPPORT_EMAIL || 'nerveey.shop58@gmail.com';
 
 const NAV_LINKS = [
   { name: 'Shop', href: '/shop' },

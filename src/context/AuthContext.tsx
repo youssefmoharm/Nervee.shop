@@ -1,21 +1,35 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import type { Session, User } from '@supabase/supabase-js';
-import { supabase, isSupabaseConfigured, SUPABASE_ANON_KEY } from '../lib/supabase';
-import { API_ENDPOINTS } from '../lib/apiEndpoints';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useNavigate } from 'react-router-dom';
+import type { AuthError, Session, User } from '@supabase/supabase-js';
+import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { trackSignUp, trackLogin } from '../lib/analytics';
 import { logError } from '../lib/logger';
 
-async function readJsonError(response: Response): Promise<string | null> {
-  const contentType = response.headers.get('content-type') || '';
-  if (!contentType.includes('application/json')) return null;
-  const data = await response.json().catch(() => ({}));
-  return typeof data?.error === 'string' && data.error ? data.error : null;
+const NOT_CONFIGURED_MESSAGE =
+  'Authentication is not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.';
+
+/** Supabase Auth's own per-IP and email limits answer 429 (Authentication → Rate Limits). */
+export const RATE_LIMITED_MESSAGE =
+  'Too many attempts right now. Please wait a few minutes and try again.';
+
+export const AUTH_UNREACHABLE_MESSAGE =
+  'Could not reach the sign-in service. Check your connection and try again.';
+
+/** Where the password-reset email sends the shopper (see ResetPassword.tsx). */
+export const RESET_PASSWORD_PATH = '/reset-password';
+
+function authErrorMessage(error: AuthError | null): string | null {
+  if (!error) return null;
+  return error.status === 429 ? RATE_LIMITED_MESSAGE : error.message;
 }
 
 interface AuthContextValue {
   user: User | null;
   session: Session | null;
+  /** UX only: RLS, admin-gated RPCs and the Edge Functions' admin check enforce access. */
   isAdmin: boolean;
+  /** True while the admin check for the signed-in user has not answered yet. */
+  adminLoading: boolean;
   loading: boolean;
   signUp: (
     email: string,
@@ -23,7 +37,7 @@ interface AuthContextValue {
     firstName: string,
     lastName: string,
     meta?: Record<string, unknown>,
-  ) => Promise<{ error: string | null }>;
+  ) => Promise<{ error: string | null; needsEmailConfirmation: boolean }>;
   signIn: (email: string, password: string) => Promise<{ error: string | null }>;
   signOut: () => Promise<void>;
   requestPasswordReset: (email: string) => Promise<{ error: string | null }>;
@@ -36,7 +50,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [adminCheckedFor, setAdminCheckedFor] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+
+  const navigate = useNavigate();
+  const navigateRef = useRef(navigate);
+  useEffect(() => {
+    navigateRef.current = navigate;
+  }, [navigate]);
 
   useEffect(() => {
     if (!isSupabaseConfigured) {
@@ -58,40 +79,56 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     initSession();
 
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, newSession) => {
+    const { data: listener } = supabase.auth.onAuthStateChange((event, newSession) => {
       setSession(newSession);
       setUser(newSession?.user ?? null);
+      // A password-reset link signs the shopper in for the reset. When the link
+      // lands anywhere else (Supabase falls back to the Site URL if the reset
+      // URL is not in its redirect allow-list), take them to the form.
+      if (event === 'PASSWORD_RECOVERY' && window.location.pathname !== RESET_PASSWORD_PATH) {
+        navigateRef.current(RESET_PASSWORD_PATH, { replace: true });
+      }
     });
 
     return () => listener.subscription.unsubscribe();
   }, []);
 
+  // The admin check runs once per signed-in user, not on every token refresh:
+  // a refresh hands over a new user object for the same account, and a failed
+  // re-check used to flip isAdmin off and send an admin out of the dashboard.
+  const userId = user?.id ?? null;
   useEffect(() => {
-    if (!user) {
+    if (!userId) {
       setIsAdmin(false);
+      setAdminCheckedFor(null);
       return;
     }
     let cancelled = false;
     const checkAdmin = async () => {
+      let admin = false;
       try {
-        const { data } = await supabase
+        const { data, error } = await supabase
           .from('admin_users')
           .select('user_id')
-          .eq('user_id', user.id)
+          .eq('user_id', userId)
           .maybeSingle();
-        if (!cancelled) setIsAdmin(!!data);
+        if (error) logError('Failed to check admin status', error);
+        admin = !error && !!data;
       } catch (error) {
-        if (!cancelled) {
-          logError('Failed to check admin status', error);
-          setIsAdmin(false);
-        }
+        logError('Failed to check admin status', error);
+      }
+      if (!cancelled) {
+        setIsAdmin(admin);
+        setAdminCheckedFor(userId);
       }
     };
     checkAdmin();
     return () => {
       cancelled = true;
     };
-  }, [user]);
+  }, [userId]);
+
+  const adminLoading = userId !== null && adminCheckedFor !== userId;
 
   const performSignUp: AuthContextValue['signUp'] = async (
     email,
@@ -101,108 +138,37 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     meta,
   ) => {
     if (!isSupabaseConfigured) {
-      return {
-        error:
-          'Authentication is not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.',
-      };
+      return { error: NOT_CONFIGURED_MESSAGE, needsEmailConfirmation: false };
     }
 
-    const fallbackSignUp = async () => {
-      const userData = { first_name: firstName, last_name: lastName, ...(meta ?? {}) };
-      const { error } = await supabase.auth.signUp({
+    // Straight to Supabase Auth, which applies its own limits to the shopper
+    // (Authentication → Rate Limits) and, with email confirmation on, answers
+    // alike for new and existing addresses. The auth-sign-up Edge Function
+    // this used to call added nothing on top (SECURITY_AUDIT.md A-13).
+    try {
+      const { data, error } = await supabase.auth.signUp({
         email,
         password,
-        options: { data: userData },
+        options: { data: { first_name: firstName, last_name: lastName, ...(meta ?? {}) } },
       });
-      return { error: error?.message ?? null };
-    };
-
-    try {
-      const response = await fetch(API_ENDPOINTS.AUTH_SIGN_UP, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          apikey: SUPABASE_ANON_KEY,
-          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-        },
-        body: JSON.stringify({ email, password, firstName, lastName, meta }),
-      });
-
-      if (response.ok) {
-        // Edge function created the account (email confirmation flow —
-        // Register UI shows "Check Your Email"; no browser session yet).
-        return { error: null };
-      }
-
-      if (response.status === 429) {
-        const edgeError = await readJsonError(response);
-        return { error: edgeError || 'Too many registration attempts. Please try again later.' };
-      }
-
-      const edgeError = await readJsonError(response);
-      if (edgeError) return { error: edgeError };
-
-      // Non-JSON / unexpected response (e.g. edge function not deployed) → direct signUp
-      return await fallbackSignUp();
-    } catch {
-      return await fallbackSignUp();
+      // With "Confirm email" on, Supabase returns no session until the link
+      // is clicked; with it off, the shopper is signed in straight away.
+      return { error: authErrorMessage(error), needsEmailConfirmation: !error && !data?.session };
+    } catch (error) {
+      logError('Sign-up request failed', error);
+      return { error: AUTH_UNREACHABLE_MESSAGE, needsEmailConfirmation: false };
     }
   };
 
   const performSignIn: AuthContextValue['signIn'] = async (email, password) => {
-    if (!isSupabaseConfigured) {
-      return {
-        error:
-          'Authentication is not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.',
-      };
-    }
-
-    const directSignIn = async () => {
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
-      return { error: error?.message ?? null };
-    };
+    if (!isSupabaseConfigured) return { error: NOT_CONFIGURED_MESSAGE };
 
     try {
-      const response = await fetch(API_ENDPOINTS.AUTH_SIGN_IN, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          apikey: SUPABASE_ANON_KEY,
-          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-        },
-        body: JSON.stringify({ email, password }),
-      });
-
-      if (response.status === 429) {
-        const edgeError = await readJsonError(response);
-        return { error: edgeError || 'Too many login attempts. Please try again later.' };
-      }
-
-      if (response.ok) {
-        const data = await response.json().catch(() => ({}));
-        const accessToken = typeof data?.access_token === 'string' ? data.access_token : null;
-        const refreshToken = typeof data?.refresh_token === 'string' ? data.refresh_token : null;
-
-        if (accessToken && refreshToken) {
-          const { error } = await supabase.auth.setSession({
-            access_token: accessToken,
-            refresh_token: refreshToken,
-          });
-          return { error: error?.message ?? null };
-        }
-
-        // Edge validated credentials but returned no tokens — establish the
-        // session with the client SDK (legacy edge behaviour).
-        return await directSignIn();
-      }
-
-      const edgeError = await readJsonError(response);
-      if (edgeError) return { error: edgeError };
-
-      return { error: 'Unable to sign in. Please try again.' };
-    } catch {
-      // Network / unexpected failure — fall back to direct GoTrue sign-in.
-      return await directSignIn();
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      return { error: authErrorMessage(error) };
+    } catch (error) {
+      logError('Sign-in request failed', error);
+      return { error: AUTH_UNREACHABLE_MESSAGE };
     }
   };
 
@@ -223,20 +189,39 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return result;
   };
 
+  /**
+   * Signs out everywhere. When Supabase cannot be reached, supabase-js keeps
+   * the session, so the shopper would still look signed in on this device;
+   * fall back to clearing it locally.
+   */
   const signOut = async () => {
-    await supabase.auth.signOut();
+    let failure: unknown = null;
+    try {
+      const { error } = await supabase.auth.signOut();
+      failure = error;
+    } catch (error) {
+      failure = error;
+    }
+    if (failure) {
+      logError('Sign-out request failed; clearing the session on this device', failure);
+      try {
+        await supabase.auth.signOut({ scope: 'local' });
+      } catch (error) {
+        logError('Local sign-out failed', error);
+      }
+    }
   };
 
   const requestPasswordReset: AuthContextValue['requestPasswordReset'] = async email => {
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/reset-password`,
+      redirectTo: `${window.location.origin}${RESET_PASSWORD_PATH}`,
     });
-    return { error: error?.message ?? null };
+    return { error: authErrorMessage(error) };
   };
 
   const updatePassword: AuthContextValue['updatePassword'] = async newPassword => {
     const { error } = await supabase.auth.updateUser({ password: newPassword });
-    return { error: error?.message ?? null };
+    return { error: authErrorMessage(error) };
   };
 
   return (
@@ -244,7 +229,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       value={{
         user,
         session,
-        isAdmin,
+        isAdmin: isAdmin && !adminLoading,
+        adminLoading,
         loading,
         signUp,
         signIn,

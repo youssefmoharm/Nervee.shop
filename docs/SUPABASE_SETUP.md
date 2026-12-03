@@ -70,7 +70,6 @@ supabase functions deploy create-order
 Functions included (see `supabase/functions/` for the authoritative list):
 
 - `create-order` - Place orders (COD only)
-- `auth-sign-in` / `auth-sign-up` - Supabase Auth wrappers
 - `send-email` - Send transactional emails
 - `handle-unsubscribe` - One-click unsubscribe
 - `process-abandoned-carts` - Cart recovery emails (daily 10:00 UTC via pg_cron)

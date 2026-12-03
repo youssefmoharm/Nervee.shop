@@ -23,6 +23,11 @@ import type {
   Collection,
 } from '../types';
 
+export interface CatalogFacets {
+  categories: Set<string>;
+  collectionIds: Set<string>;
+}
+
 export interface ShopFilters {
   category?: Category | 'New Arrivals' | null;
   collectionId?: string | null;
@@ -446,6 +451,39 @@ export const productService = {
     } catch (error) {
       logError('Error fetching best sellers:', error);
       return allowMock() ? getMockBestSellers() : [];
+    }
+  },
+
+  /**
+   * Which categories and collections have at least one product on sale, so
+   * the storefront can leave out tiles that would lead to an empty page.
+   * Returns null when the catalog cannot be read; callers then show everything.
+   */
+  async getCatalogFacets(): Promise<CatalogFacets | null> {
+    if (!isSupabaseConfigured) {
+      if (!allowMock()) return null;
+      return {
+        categories: new Set(mockProducts.map(p => p.category)),
+        collectionIds: new Set(
+          mockProducts.map(p => p.collectionId).filter((id): id is string => !!id),
+        ),
+      };
+    }
+
+    try {
+      const { data, error } = await supabase
+        .from('products')
+        .select('category, collection_id')
+        .eq('is_active', true);
+      if (error) throw error;
+      const rows = (data || []) as { category: string; collection_id: string | null }[];
+      return {
+        categories: new Set(rows.map(r => r.category)),
+        collectionIds: new Set(rows.map(r => r.collection_id).filter((id): id is string => !!id)),
+      };
+    } catch (error) {
+      logError('Error fetching catalog facets:', error);
+      return null;
     }
   },
 

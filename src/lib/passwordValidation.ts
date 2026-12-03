@@ -25,8 +25,26 @@ export function validatePasswordRequirements(password: string): PasswordRequirem
     hasUppercase: /[A-Z]/.test(password),
     hasLowercase: /[a-z]/.test(password),
     hasNumber: /\d/.test(password),
-    hasSpecialChar: /[!@#$%^&*(),.?":{}|<>]/.test(password),
+    // Any symbol counts (-, _, ~ included); sign-up accepted those before
+    // while the strength meter and the profile form did not.
+    hasSpecialChar: /[^A-Za-z0-9\s]/.test(password),
   };
+}
+
+/**
+ * The first rule a password breaks, as a sentence for the form, or null.
+ * Sign-up, the reset page and the profile form share these rules; Supabase
+ * Auth enforces its own (Authentication → Providers → Email), which should
+ * be set to match.
+ */
+export function passwordRequirementError(password: string): string | null {
+  const met = validatePasswordRequirements(password);
+  if (!met.minLength) return 'Password must be at least 8 characters.';
+  if (!met.hasUppercase) return 'Password must contain at least one uppercase letter.';
+  if (!met.hasLowercase) return 'Password must contain at least one lowercase letter.';
+  if (!met.hasNumber) return 'Password must contain at least one number.';
+  if (!met.hasSpecialChar) return 'Password must contain at least one special character.';
+  return null;
 }
 
 /**

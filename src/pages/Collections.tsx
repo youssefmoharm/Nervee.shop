@@ -3,9 +3,17 @@ import { safeImageSrc } from '../lib/images';
 import { collections } from '../data/products';
 import { useSEO } from '../lib/seo';
 import { useI18n } from '../lib/i18n';
+import { useCatalogFacets, withProducts } from '../hooks/useCatalogFacets';
 
 export default function Collections() {
   const { t } = useI18n();
+  const facets = useCatalogFacets();
+  const visible = withProducts(
+    collections,
+    facets,
+    c => c.id,
+    f => f.collectionIds,
+  );
   useSEO({
     title: 'Collections | NERVE Streetwear',
     description:
@@ -17,8 +25,19 @@ export default function Collections() {
         <p className="nv-eyebrow text-silver mb-2">{t('Curated Edits')}</p>
         <h1 className="nv-heading text-5xl md:text-8xl">{t('Collections')}</h1>
       </div>
+      {facets !== undefined && visible.length === 0 && (
+        <div className="px-5 md:px-8 pb-16">
+          <p className="text-silver mb-6">{t('No collections are available right now.')}</p>
+          <Link
+            to="/shop"
+            className="text-xs font-semibold uppercase tracking-widest2 underline underline-offset-4"
+          >
+            {t('Shop all')}
+          </Link>
+        </div>
+      )}
       <div className="grid md:grid-cols-3 gap-1 px-1 pb-1">
-        {collections.map(c => (
+        {visible.map(c => (
           <Link
             key={c.id}
             to={`/collections/${c.id}`}

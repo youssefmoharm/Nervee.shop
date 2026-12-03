@@ -23,6 +23,7 @@ import { SectionErrorBoundary } from '../components/ErrorBoundary';
 import { FREE_SHIPPING_THRESHOLD } from '../lib/storeConfig';
 import { formatEGP } from '../lib/format';
 import { useI18n } from '../lib/i18n';
+import { useCatalogFacets, withProducts } from '../hooks/useCatalogFacets';
 
 const categoryTiles = categories
   .slice(1)
@@ -153,6 +154,20 @@ export default function Home() {
   const [bestSellersError, setBestSellersError] = useState(false);
   const [loadingNewDrop, setLoadingNewDrop] = useState(true);
   const [loadingBestSellers, setLoadingBestSellers] = useState(true);
+  // Leave out collection and category tiles that would open an empty page.
+  const facets = useCatalogFacets();
+  const visibleCollections = withProducts(
+    collections,
+    facets,
+    c => c.id,
+    f => f.collectionIds,
+  );
+  const visibleCategories = withProducts(
+    categoryTiles,
+    facets,
+    c => c.name,
+    f => f.categories,
+  );
 
   useStructuredData({
     '@type': 'ItemList',
@@ -283,94 +298,98 @@ export default function Home() {
       </section>
 
       {/* 3 — Curated collections (brand shopping paths) */}
-      <section className="bg-navy py-16 md:py-24 px-5 md:px-8">
-        <div className="mx-auto max-w-[1600px]">
-          <p className="nv-eyebrow text-white mb-2">{t('Curated Edits')}</p>
-          <h2 className="nv-heading text-4xl md:text-6xl mb-10 md:mb-14">{t('Collections')}</h2>
+      {visibleCollections.length > 0 && (
+        <section className="bg-navy py-16 md:py-24 px-5 md:px-8">
+          <div className="mx-auto max-w-[1600px]">
+            <p className="nv-eyebrow text-white mb-2">{t('Curated Edits')}</p>
+            <h2 className="nv-heading text-4xl md:text-6xl mb-10 md:mb-14">{t('Collections')}</h2>
 
-          <div className="grid md:grid-cols-3 gap-1">
-            {collections.map(c => (
-              <Link
-                key={c.id}
-                to={`/collections/${c.id}`}
-                className="group relative aspect-[3/4] overflow-hidden block bg-navy-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-4"
-              >
-                <div
-                  className="absolute inset-0 nv-checker opacity-15 group-hover:opacity-25 transition-opacity duration-700"
-                  aria-hidden="true"
-                />
-                <img
-                  src={c.image}
-                  alt=""
-                  width={600}
-                  height={800}
-                  loading="lazy"
-                  decoding="async"
-                  className="absolute inset-0 w-full h-full object-cover mix-blend-luminosity opacity-40 transition-transform duration-700 group-hover:scale-110"
-                />
-                <div
-                  className="absolute inset-0 bg-gradient-to-t from-navy via-navy/40 to-transparent"
-                  aria-hidden="true"
-                />
-                <div className="absolute bottom-0 start-0 p-6">
-                  <p className="nv-eyebrow text-white mb-1">{c.tagline}</p>
-                  <h3 className="nv-heading text-3xl mb-3">{c.name}</h3>
-                  <span className="text-xs font-semibold uppercase tracking-widest2 underline underline-offset-4 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity">
-                    {t('Discover')}
-                  </span>
-                </div>
-              </Link>
-            ))}
+            <div className="grid md:grid-cols-3 gap-1">
+              {visibleCollections.map(c => (
+                <Link
+                  key={c.id}
+                  to={`/collections/${c.id}`}
+                  className="group relative aspect-[3/4] overflow-hidden block bg-navy-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-4"
+                >
+                  <div
+                    className="absolute inset-0 nv-checker opacity-15 group-hover:opacity-25 transition-opacity duration-700"
+                    aria-hidden="true"
+                  />
+                  <img
+                    src={c.image}
+                    alt=""
+                    width={600}
+                    height={800}
+                    loading="lazy"
+                    decoding="async"
+                    className="absolute inset-0 w-full h-full object-cover mix-blend-luminosity opacity-40 transition-transform duration-700 group-hover:scale-110"
+                  />
+                  <div
+                    className="absolute inset-0 bg-gradient-to-t from-navy via-navy/40 to-transparent"
+                    aria-hidden="true"
+                  />
+                  <div className="absolute bottom-0 start-0 p-6">
+                    <p className="nv-eyebrow text-white mb-1">{c.tagline}</p>
+                    <h3 className="nv-heading text-3xl mb-3">{c.name}</h3>
+                    <span className="text-xs font-semibold uppercase tracking-widest2 underline underline-offset-4 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity">
+                      {t('Discover')}
+                    </span>
+                  </div>
+                </Link>
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* 5 — Shop by category */}
-      <section
-        className="bg-white text-navy py-16 md:py-24 px-5 md:px-8"
-        aria-labelledby="categories-heading"
-      >
-        <div className="mx-auto max-w-[1600px]">
-          <SectionHeading
-            id="categories-heading"
-            eyebrow="Browse"
-            title="Shop by Category"
-            href="/shop"
-            linkLabel="Shop all"
-          />
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-            {categoryTiles.map((c, i) => (
-              <Link
-                key={c.name}
-                to={`/shop?category=${encodeURIComponent(c.name)}`}
-                className="group relative aspect-[3/4] overflow-hidden block bg-navy focus-visible:outline focus-visible:outline-2 focus-visible:outline-navy focus-visible:outline-offset-4"
-              >
-                <div
-                  className={`absolute inset-0 ${
-                    i % 2 === 0 ? 'nv-checker-inv' : 'nv-checker'
-                  } opacity-25`}
-                  aria-hidden="true"
-                />
-                <div
-                  className="absolute inset-0 bg-navy/70 group-hover:bg-navy/45 transition-colors duration-500"
-                  aria-hidden="true"
-                />
-                <div className="absolute inset-0 flex items-end p-4">
-                  <span className="nv-heading text-xl md:text-2xl text-white leading-tight">
-                    {c.name}
-                  </span>
-                </div>
-                <span
-                  className="absolute bottom-4 end-4 text-white opacity-0 group-hover:opacity-100 transition-opacity"
-                  aria-hidden="true"
+      {visibleCategories.length > 0 && (
+        <section
+          className="bg-white text-navy py-16 md:py-24 px-5 md:px-8"
+          aria-labelledby="categories-heading"
+        >
+          <div className="mx-auto max-w-[1600px]">
+            <SectionHeading
+              id="categories-heading"
+              eyebrow="Browse"
+              title="Shop by Category"
+              href="/shop"
+              linkLabel="Shop all"
+            />
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+              {visibleCategories.map((c, i) => (
+                <Link
+                  key={c.name}
+                  to={`/shop?category=${encodeURIComponent(c.name)}`}
+                  className="group relative aspect-[3/4] overflow-hidden block bg-navy focus-visible:outline focus-visible:outline-2 focus-visible:outline-navy focus-visible:outline-offset-4"
                 >
-                  <ArrowRight size={16} />
-                </span>
-              </Link>
-            ))}
+                  <div
+                    className={`absolute inset-0 ${
+                      i % 2 === 0 ? 'nv-checker-inv' : 'nv-checker'
+                    } opacity-25`}
+                    aria-hidden="true"
+                  />
+                  <div
+                    className="absolute inset-0 bg-navy/70 group-hover:bg-navy/45 transition-colors duration-500"
+                    aria-hidden="true"
+                  />
+                  <div className="absolute inset-0 flex items-end p-4">
+                    <span className="nv-heading text-xl md:text-2xl text-white leading-tight">
+                      {c.name}
+                    </span>
+                  </div>
+                  <span
+                    className="absolute bottom-4 end-4 text-white opacity-0 group-hover:opacity-100 transition-opacity"
+                    aria-hidden="true"
+                  >
+                    <ArrowRight size={16} />
+                  </span>
+                </Link>
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* 6 — Best sellers */}
       <section

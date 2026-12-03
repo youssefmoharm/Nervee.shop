@@ -10,10 +10,14 @@ import type { ValidationError } from '../_shared/validation.ts';
 import { PerformanceTimer, logEvent } from '../_shared/monitoring.ts';
 import { sendEmail } from '../_shared/email.ts';
 import { clientIp, distributedRateLimit, getRateLimitHeaders } from '../_shared/ratelimit.ts';
+import { escapeHtml, staffNotificationEmail, ticketContact } from './contact.ts';
 
 interface TicketRequest {
   conversationId: string;
+  /** The conversation's email: a guest's placeholder, or the shopper's account email. */
   email: string;
+  /** The address a guest typed so the team can reply. */
+  contactEmail?: string;
   customerName?: string;
   subject: string;
   description: string;
@@ -21,6 +25,9 @@ interface TicketRequest {
 }
 
 const ALLOWED_PRIORITIES = new Set(['urgent', 'normal', 'low']);
+
+/** The store's public support address (also the chat widget's default). */
+const DEFAULT_SUPPORT_INBOX = 'nerveey.shop58@gmail.com';
 
 function sanitize(text: string, max: number): string {
   return text.trim().slice(0, max).replace(/[<>]/g, '');
@@ -59,6 +66,9 @@ serve(async req => {
 
     const emailErrors = validateEmail(body.email);
     errors.push(...emailErrors);
+    if (typeof body.contactEmail === 'string' && body.contactEmail.trim() !== '') {
+      errors.push(...validateEmail(body.contactEmail.trim(), 'contactEmail'));
+    }
 
     const subj = typeof body.subject === 'string' ? body.subject.trim() : '';
     if (subj.length < 5)
@@ -155,6 +165,12 @@ serve(async req => {
       }
     }
 
+    const contact = ticketContact(conv, body.contactEmail);
+    if (!contact.ok) {
+      timer.end();
+      return json({ error: contact.error }, contact.status, corsHeaders);
+    }
+
     // Rate limit: one ticket per conversation (prevent spam)
     const { data: existingTicket } = await supabase
       .from('support_tickets')
@@ -174,6 +190,7 @@ serve(async req => {
       p_subject: cleanSubject,
       p_description: cleanDesc,
       p_priority: priority,
+      p_contact_email: contact.contactEmail,
     });
 
     if (ticketError || !ticketId) {
@@ -195,12 +212,29 @@ serve(async req => {
 
     const confirmationEmail = generateConfirmationEmail(ticket.ticket_number, cleanSubject);
     const emailResult = await sendEmail(
-      body.email.toLowerCase(),
+      ticket.email,
       `Support Ticket Created: #${ticket.ticket_number}`,
       confirmationEmail,
       'support_ticket',
     );
     if (!emailResult.success) console.error('Ticket confirmation email failed:', emailResult.error);
+
+    // The dashboard has no ticket list yet, so the support inbox is told.
+    const staffResult = await sendEmail(
+      Deno.env.get('SUPPORT_INBOX_EMAIL') || DEFAULT_SUPPORT_INBOX,
+      `Support ticket #${ticket.ticket_number}: ${cleanSubject}`,
+      staffNotificationEmail({
+        ticketNumber: ticket.ticket_number,
+        subject: cleanSubject,
+        replyTo: ticket.email,
+        customerName: ticket.customer_name ?? null,
+        signedIn: Boolean(conv.user_id),
+        transcript: cleanDesc,
+      }),
+      'support_ticket_staff',
+    );
+    if (!staffResult.success)
+      console.error('Support inbox notification failed:', staffResult.error);
 
     logEvent({
       type: 'info',
@@ -210,7 +244,8 @@ serve(async req => {
         ticket_id: ticketId,
         ticket_number: ticket.ticket_number,
         priority,
-        email: body.email,
+        guest: !conv.user_id,
+        staff_notified: staffResult.success,
       },
     });
 
@@ -257,32 +292,16 @@ function generateConfirmationEmail(ticketNumber: string, subject: string): strin
             <p style="margin: 0; color: #666;"><strong>Subject:</strong></p>
             <p style="margin: 5px 0; font-size: 16px;">${escapeHtml(subject)}</p>
           </div>
-          <p style="color: #666; margin-bottom: 20px;">Our support team will review your ticket and respond within 24 hours.</p>
-          <div style="text-align: center; margin: 30px 0;">
-            <a href="${
-              Deno.env.get('STORE_URL') || 'https://www.nerveey.shop'
-            }/account" style="background: #061735; color: white; padding: 12px 30px; border-radius: 8px; text-decoration: none; font-weight: 600; display: inline-block;">View Ticket Status</a>
-          </div>
+          <p style="color: #666; margin-bottom: 20px;">Our support team will review your ticket and reply by email.</p>
         </div>
         <div style="background: #f8f9fa; padding: 20px; text-align: center; color: #666; font-size: 12px;">
           <p style="margin: 0;">NERVE - Cool but Chic</p>
-          <p style="margin: 5px 0 0 0;">hello@nerveey.shop</p>
+          <p style="margin: 5px 0 0 0;">nerveey.shop58@gmail.com</p>
         </div>
       </div>
     </body>
     </html>
   `;
-}
-
-function escapeHtml(text: string): string {
-  const map: Record<string, string> = {
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;',
-    "'": '&#039;',
-  };
-  return text.replace(/[&<>"']/g, c => map[c] || c);
 }
 
 function json(body: unknown, status = 200, headers: Record<string, string> = {}) {
