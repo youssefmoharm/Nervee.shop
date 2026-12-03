@@ -796,7 +796,7 @@ describe('Cart Context', () => {
       expect(sessionStorage.getItem('nerve.cart')).toContain('session-1');
     });
 
-    it('restores session lines as authoritative even when cart has items', async () => {
+    it('never overwrites a cart that already has items', async () => {
       const user = userEvent.setup();
 
       render(
@@ -808,12 +808,8 @@ describe('Cart Context', () => {
       await user.click(screen.getByTestId('add-item'));
       await user.click(screen.getByTestId('restore-lines'));
 
-      // After fix: restoreLines() always uses session data as authoritative
-      // to fix cart inconsistency after comparison page navigation
       expect(screen.getByTestId('cart-items')).toHaveTextContent('1');
-      expect(screen.getByTestId('line-0')).toHaveTextContent(
-        'Session Product - Navy - M - Qty: 10 - Price: 50',
-      );
+      expect(screen.getByTestId('line-0')).toHaveTextContent('Test Product - Black');
     });
 
     it('ignores an empty payload', async () => {
