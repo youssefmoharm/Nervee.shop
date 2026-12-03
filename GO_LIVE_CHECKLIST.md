@@ -11,6 +11,7 @@ This checklist tracks all production readiness tasks for NERVE (www.nerveey.shop
 ## PHASE 1: Blockers ✅ COMPLETED
 
 ### Product Images ✅
+
 - [x] Scan codebase for placeholder images (picsum.photos, loremflickr.com, etc.)
 - [x] Build clean mechanism for real images (Supabase Storage)
 - [x] Verify correct sizes, lazy loading, and alt text
@@ -21,6 +22,7 @@ This checklist tracks all production readiness tasks for NERVE (www.nerveey.shop
 - [ ] **HUMAN REQUIRED:** Update `product_colors.image` and `product_colors.hover_image` in seed data
 
 ### Uptime Monitor ✅
+
 - [x] Investigate failing uptime workflow (failing daily since Nov 26)
 - [x] Added `/health` endpoint in middleware.ts
 - [x] Updated uptime.yml to use health endpoint instead of homepage check
@@ -29,6 +31,7 @@ This checklist tracks all production readiness tasks for NERVE (www.nerveey.shop
 - [x] Verified uptime check works: https://www.nerveey.shop/health returns 200
 
 ### End-to-End Tests ✅
+
 - [x] Add Playwright tests for signup/login flows (18 tests)
 - [x] Add Playwright tests for add to cart functionality (8 tests)
 - [x] Add Playwright tests for checkout with cash on delivery (updated)
@@ -40,6 +43,7 @@ This checklist tracks all production readiness tasks for NERVE (www.nerveey.shop
 - [ ] **HUMAN REQUIRED:** Create dedicated test accounts and update credentials in `.env.test`
 
 ### Emails 📧
+
 - [x] Verify Resend order confirmation email flows (templates, sender domain, error handling, retries)
 - [x] Verify Resend support email flows
 - [x] Add test script that sends real test emails (verify-email.mjs)
@@ -52,6 +56,7 @@ This checklist tracks all production readiness tasks for NERVE (www.nerveey.shop
 ## PHASE 2: Security and Dependencies ✅ COMPLETED
 
 ### Dependency Security ✅
+
 - [x] Run `npm audit` and fix all vulnerabilities without breaking the build
 - [x] Fixed 12 vulnerabilities automatically via `npm audit fix`
 - [x] Updated `@typescript-eslint` packages with breaking changes (accepted)
@@ -59,6 +64,7 @@ This checklist tracks all production readiness tasks for NERVE (www.nerveey.shop
 - [ ] For major updates, make required code changes with tests
 
 ### Supabase Security 🔄 IN PROGRESS
+
 - [ ] Review every Supabase RLS policy
 - [ ] Review every edge function
 - [ ] Confirm anonymous users cannot read/write customers or orders
@@ -68,6 +74,7 @@ This checklist tracks all production readiness tasks for NERVE (www.nerveey.shop
 - [ ] **HUMAN REQUIRED:** Check Supabase logs from earlier period when customer data was publicly exposed
 
 ### Application Security ✅
+
 - [x] Check security headers
 - [x] Verify CORS configuration
 - [x] Verify input validation and sanitization on every form and endpoint
@@ -94,6 +101,7 @@ This checklist tracks all production readiness tasks for NERVE (www.nerveey.shop
 ## PHASE 4: Product Polish
 
 ### Cleanup 🧹
+
 - [ ] Remove wrongly committed `deno.lock`
 - [ ] Fix `.gitignore` to prevent future `deno.lock` commits
 - [ ] Close or resolve issue #24
@@ -101,6 +109,7 @@ This checklist tracks all production readiness tasks for NERVE (www.nerveey.shop
 - [ ] Update `GO_LIVE_CHECKLIST.md` to real state
 
 ### Performance & SEO 🚀
+
 - [ ] Achieve Lighthouse 90+ on mobile for home page
 - [ ] Achieve Lighthouse 90+ on mobile for product page
 - [ ] Achieve Lighthouse 90+ on mobile for checkout page
@@ -112,6 +121,7 @@ This checklist tracks all production readiness tasks for NERVE (www.nerveey.shop
 - [ ] Set up favicon
 
 ### Legal Pages 📜
+
 - [ ] Create Return Policy page
 - [ ] Create Privacy Policy page
 - [ ] Create Terms of Service page
@@ -123,6 +133,7 @@ This checklist tracks all production readiness tasks for NERVE (www.nerveey.shop
 ## FINISH
 
 ### Final Report 📝
+
 - [ ] Document all fixes applied
 - [ ] Document remaining human tasks with exact steps
 - [ ] Create final go-live checklist with checkboxes
@@ -133,6 +144,7 @@ This checklist tracks all production readiness tasks for NERVE (www.nerveey.shop
 ## DEPLOYMENT STATUS
 
 ### ✅ Ready for Staging
+
 - All TypeScript errors fixed
 - All ESLint errors fixed
 - All unit tests passing (272 tests)
@@ -143,6 +155,7 @@ This checklist tracks all production readiness tasks for NERVE (www.nerveey.shop
 - DNS documentation for Resend setup
 
 ### 🔄 Pending (Before Production)
+
 - Complete Supabase RLS security audit
 - Configure Resend DNS records (SPF, DKIM, DMARC)
 - Create real test accounts for E2E tests

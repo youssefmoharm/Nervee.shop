@@ -103,7 +103,7 @@ export const cartService = {
       if (existing) {
         const { error: updateError } = await supabase
           .from('cart_items')
-          .update({ quantity: existing.quantity + line.quantity })
+          .update({ quantity: Math.min(10, existing.quantity + line.quantity) })
           .eq('id', existing.id);
 
         if (updateError) throw updateError;
@@ -154,8 +154,8 @@ export const cartService = {
       if (quantity < 1) {
         throw new Error('Quantity must be at least 1');
       }
-      if (quantity > 99) {
-        throw new Error('Quantity cannot exceed 99');
+      if (quantity > 10) {
+        throw new Error('Quantity cannot exceed 10');
       }
 
       const { data: cart, error: cartError } = await supabase

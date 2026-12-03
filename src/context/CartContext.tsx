@@ -10,7 +10,11 @@ import {
 import type { CartLine } from '../types';
 import { useAuth } from './AuthContext';
 import { cartService } from '../services/cartService';
-import { saveCheckoutSession, clearCheckoutSession } from '../lib/checkoutSessionManager';
+import {
+  saveCheckoutSession,
+  clearCheckoutSession,
+  loadCheckoutSession,
+} from '../lib/checkoutSessionManager';
 import { ecommerce } from '../lib/analytics';
 import { logError } from '../lib/sentry';
 import { useToast } from './ToastContext';
@@ -68,21 +72,27 @@ export function CartProvider({ children }: { children: ReactNode }) {
     if (user) return;
     try {
       sessionStorage.setItem(STORAGE_KEY, JSON.stringify(lines));
-      // Also backup to localStorage for checkout session persistence
-      if (lines.length > 0) {
-        saveCheckoutSession({ cartLines: lines });
-      }
     } catch {
       /* storage unavailable — non-fatal */
     }
   }, [lines, user]);
 
-  // Persist cart to checkout session for all users (guest and logged in)
-  // This ensures checkout session is always up-to-date
+  // Mirror the cart into the checkout session (localStorage) so a guest who
+  // closes the tab can get their bag back at /checkout (FLOW-06). The very
+  // first run is skipped when the cart starts empty: that empty state is
+  // "not loaded yet", and writing it would wipe the backup before Checkout
+  // can restore from it. After that every change is mirrored, INCLUDING an
+  // emptied cart, so removed items can never be resurrected later.
+  const checkoutMirrorReady = useRef(false);
   useEffect(() => {
-    if (lines.length > 0) {
-      saveCheckoutSession({ cartLines: lines });
+    if (!checkoutMirrorReady.current) {
+      checkoutMirrorReady.current = true;
+      if (lines.length === 0) return;
     }
+    // An empty bag only needs to overwrite an existing session's lines; don't
+    // create a fresh session (e.g. right after sign-out cleared it).
+    if (lines.length === 0 && !loadCheckoutSession()) return;
+    saveCheckoutSession({ cartLines: lines });
   }, [lines]);
 
   // On sign-in: merge the guest cart into the DB cart once, then load the
@@ -280,18 +290,14 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }
     if (valid.length === 0) return;
 
-    if (user) {
-      // Signed in: the DB cart is authoritative — merge, then reload it.
-      void cartService
-        .mergeGuestCart(valid)
-        .then(() => cartService.fetchMine())
-        .then(setLines)
-        .catch(err => logError('Cart restore sync failed:', err));
-      return;
-    }
-    // Always use session data as authoritative to fix cart inconsistency
-    // after navigating from comparison page or other navigation
-    setLines(valid);
+    // Signed-in customers: the DB cart is the single source of truth and is
+    // reloaded on sign-in. Merging the saved session into it here SUMMED
+    // quantities that were already in the DB (Add to Bag from Comparison ->
+    // Checkout showed 2x the quantity), so never restore for them.
+    if (user) return;
+
+    // Guests: only fill an empty bag; never overwrite or add to live items.
+    setLines(prev => (prev.length > 0 ? prev : valid));
   };
 
   const subtotal = useMemo(

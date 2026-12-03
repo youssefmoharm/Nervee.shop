@@ -7,7 +7,9 @@ This document summarizes the E2E tests implementation for the Nerve shop applica
 ## Test Files Created
 
 ### 1. `customer-auth.spec.ts` (18 tests)
+
 Customer signup/login with email verification coverage:
+
 - User registration with unique email
 - Login with valid/invalid credentials
 - Password reset flow
@@ -15,7 +17,9 @@ Customer signup/login with email verification coverage:
 - Email confirmation verification
 
 ### 2. `product-browsing.spec.ts` (27 tests)
+
 Product browsing functionality:
+
 - Shop page loading and product grid
 - Search functionality
 - Category filtering
@@ -25,7 +29,9 @@ Product browsing functionality:
 - Cart badge updates
 
 ### 3. `cart-operations.spec.ts` (8 tests)
+
 Cart operations:
+
 - Adding products to cart
 - Cart item display with details
 - Quantity updates
@@ -36,7 +42,9 @@ Cart operations:
 - Guest cart access
 
 ### 4. `checkout-cod.spec.ts` (57 tests)
+
 Complete checkout flow with Cash on Delivery:
+
 - Customer registration (TEST-01)
 - Login functionality (TEST-02)
 - Product browsing (TEST-03)
@@ -58,7 +66,9 @@ Complete checkout flow with Cash on Delivery:
 - Admin product management (TEST-19)
 
 ### 5. `order-confirmation.spec.ts` (5 tests)
+
 Order confirmation email flow:
+
 - Order confirmation shows order number
 - Order confirmation summary
 - Guest order tracking validation
@@ -66,7 +76,9 @@ Order confirmation email flow:
 - Next steps display
 
 ### 6. `admin-login.spec.ts` (6 tests)
+
 Admin authentication:
+
 - Login redirects to admin dashboard
 - Invalid credential handling
 - Required field validation
@@ -75,7 +87,9 @@ Admin authentication:
 - Session persistence
 
 ### 7. `admin-dashboard.spec.ts` (10 tests)
+
 Admin dashboard functionality:
+
 - Dashboard access
 - KPI metrics display
 - Orders list view
@@ -93,32 +107,35 @@ Admin dashboard functionality:
 
 ### Test Coverage by Category
 
-| Category | Tests | Files |
-|----------|-------|-------|
-| Customer Auth | 18 | customer-auth.spec.ts |
-| Product Browsing | 27 | product-browsing.spec.ts |
-| Cart Operations | 8 | cart-operations.spec.ts |
-| Checkout COD | 57 | checkout-cod.spec.ts |
-| Order Confirmation | 5 | order-confirmation.spec.ts |
-| Admin Login | 6 | admin-login.spec.ts |
-| Admin Dashboard | 10 | admin-dashboard.spec.ts |
-| **Total** | **131** | **7** |
+| Category           | Tests   | Files                      |
+| ------------------ | ------- | -------------------------- |
+| Customer Auth      | 18      | customer-auth.spec.ts      |
+| Product Browsing   | 27      | product-browsing.spec.ts   |
+| Cart Operations    | 8       | cart-operations.spec.ts    |
+| Checkout COD       | 57      | checkout-cod.spec.ts       |
+| Order Confirmation | 5       | order-confirmation.spec.ts |
+| Admin Login        | 6       | admin-login.spec.ts        |
+| Admin Dashboard    | 10      | admin-dashboard.spec.ts    |
+| **Total**          | **131** | **7**                      |
 
 ## Environment Variables Required
 
 ### Customer Tests
+
 ```bash
 E2E_TEST_EMAIL=test@example.com
 E2E_TEST_PASSWORD=StrongPassword123!
 ```
 
 ### Admin Tests
+
 ```bash
 E2E_TEST_ADMIN_EMAIL=admin@example.com
 E2E_TEST_ADMIN_PASSWORD=AdminPassword123!
 ```
 
 ### Backend (All Tests)
+
 ```bash
 VITE_SUPABASE_URL=https://your-project.supabase.co
 VITE_SUPABASE_ANON_KEY=your-anon-key
@@ -127,12 +144,14 @@ VITE_SUPABASE_ANON_KEY=your-anon-key
 ## Creating Test Accounts
 
 ### Customer Account
+
 1. Sign up at your test environment: `https://test.nerveey.shop/register`
 2. Use a dedicated email (e.g., `e2e-test@nerveey.shop`)
 3. Verify the email
 4. Note the credentials for `E2E_TEST_EMAIL` and `E2E_TEST_PASSWORD`
 
 ### Admin Account
+
 1. Create a user in Supabase Auth
 2. Add the user ID to the `admin_users` table with `role = 'admin'`
 3. Use these credentials for `E2E_TEST_ADMIN_EMAIL` and `E2E_TEST_ADMIN_PASSWORD`
@@ -140,6 +159,7 @@ VITE_SUPABASE_ANON_KEY=your-anon-key
 ## Running Tests
 
 ### Locally
+
 ```bash
 # Install dependencies
 npm install
@@ -155,6 +175,7 @@ npm run test:e2e:ui
 ```
 
 ### In CI
+
 ```yaml
 - name: Run E2E tests
   run: npm run test:e2e
@@ -182,6 +203,7 @@ Tests are numbered to correspond with the original requirements:
 ## Verification
 
 All tests have been verified to:
+
 - ✅ TypeScript compile without errors
 - ✅ Pass Playwright syntax validation
 - ✅ Follow existing test patterns in the project
@@ -202,6 +224,7 @@ All tests have been verified to:
 ## Future Enhancements
 
 Potential improvements for future iterations:
+
 - Add more comprehensive email testing with mock SMTP server
 - Add performance testing with Lighthouse integration
 - Add visual regression testing with Playwright's snapshot testing

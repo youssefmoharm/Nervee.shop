@@ -301,6 +301,16 @@ BEGIN
     RAISE EXCEPTION 'FAIL: dashboard RPC missing operational columns: %', v_result;
   END IF;
 
+  -- get_dashboard_overview is admin-only since migration 054: run it as a
+  -- fixture admin, exactly like an authenticated PostgREST request would.
+  DECLARE v_admin UUID := gen_random_uuid();
+  BEGIN
+    INSERT INTO auth.users (id, email) VALUES (v_admin, 'dash-admin@example.test');
+    INSERT INTO admin_users (user_id, role) VALUES (v_admin, 'admin') ON CONFLICT DO NOTHING;
+    PERFORM set_config('request.jwt.claims',
+      json_build_object('sub', v_admin, 'role', 'authenticated')::text, true);
+  END;
+
   SELECT * INTO v_row FROM get_dashboard_overview(
     NOW() - INTERVAL '3 months', NOW() - INTERVAL '2 months',
     NOW() - INTERVAL '30 days', NOW()

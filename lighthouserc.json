@@ -1,17 +1,34 @@
 {
   "ci": {
     "collect": {
-      "staticDistDir": "dist",
-      "url": ["/", "/shop", "/collections", "/faq", "/privacy"],
+      "url": [
+        "http://localhost:4173/",
+        "http://localhost:4173/shop",
+        "http://localhost:4173/collections",
+        "http://localhost:4173/faq",
+        "http://localhost:4173/privacy"
+      ],
       "numberOfRuns": 1,
       "settings": {
         "chromeFlags": "--no-sandbox --disable-dev-shm-usage"
-      }
+      },
+      "startServerCommand": "npx vite preview --port 4173 --strictPort",
+      "startServerReadyPattern": "Local"
     },
     "assert": {
       "assertions": {
-        "categories:performance": ["error", { "minScore": 0.7 }],
-        "categories:accessibility": ["error", { "minScore": 0.9 }]
+        "categories:performance": [
+          "error",
+          {
+            "minScore": 0.7
+          }
+        ],
+        "categories:accessibility": [
+          "error",
+          {
+            "minScore": 0.9
+          }
+        ]
       }
     },
     "upload": {

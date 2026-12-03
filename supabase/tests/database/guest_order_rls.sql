@@ -28,7 +28,8 @@ BEGIN
     FROM pg_policies
     WHERE schemaname = 'public'
       AND tablename = 'guest_orders'
-      AND (command IS NULL OR command = 'ALL' OR command = 'SELECT');
+      AND cmd IN ('ALL', 'SELECT')
+      AND COALESCE(qual, '') <> 'false'; -- explicit deny-all policies are fine
 
   IF v_policy_count > 0 THEN
     RAISE EXCEPTION 'FAIL: guest_orders must have no client-reachable SELECT policies (found %)', v_policy_count;

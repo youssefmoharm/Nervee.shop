@@ -4,7 +4,7 @@ import { skipGuard } from './skipGuard';
 /**
  * Customer signup/login with email verification.
  * Uses dedicated test accounts from environment variables.
- * 
+ *
  * Environment variables required:
  *   E2E_TEST_EMAIL=test@example.com
  *   E2E_TEST_PASSWORD=StrongPassword123!
@@ -75,18 +75,16 @@ test.describe('Customer signup/login with email verification', () => {
 
   test('login with valid credentials redirects to /account', async ({ page }) => {
     // Skip if credentials not configured
-    skipGuard(
-      !TEST_EMAIL || !TEST_PASSWORD,
-      'E2E_TEST_EMAIL / E2E_TEST_PASSWORD not set',
-      { failInCi: true },
-    );
+    skipGuard(!TEST_EMAIL || !TEST_PASSWORD, 'E2E_TEST_EMAIL / E2E_TEST_PASSWORD not set', {
+      failInCi: true,
+    });
 
     await fillLoginForm(page, TEST_EMAIL!, TEST_PASSWORD!);
 
     // Wait for successful login
     await page.waitForURL(/\/account/, { timeout: 15000 });
     await expect(page).toHaveURL(/\/account/);
-    
+
     // Verify user dashboard elements
     await expect(page.getByRole('heading', { name: /welcome/i })).toBeVisible();
     await expect(page.getByRole('link', { name: /orders/i })).toBeVisible();
@@ -94,25 +92,23 @@ test.describe('Customer signup/login with email verification', () => {
 
   test('login with invalid credentials shows error', async ({ page }) => {
     await fillLoginForm(page, 'invalid@example.com', 'wrongpassword');
-    
+
     // Should stay on login page with error
     await page.waitForURL(/\/login/, { timeout: 10000 });
     await expect(page.getByText(/invalid|incorrect|failed/i)).toBeVisible();
   });
 
   test('logout clears session and returns to homepage', async ({ page }) => {
-    skipGuard(
-      !TEST_EMAIL || !TEST_PASSWORD,
-      'E2E_TEST_EMAIL / E2E_TEST_PASSWORD not set',
-      { failInCi: true },
-    );
+    skipGuard(!TEST_EMAIL || !TEST_PASSWORD, 'E2E_TEST_EMAIL / E2E_TEST_PASSWORD not set', {
+      failInCi: true,
+    });
 
     await fillLoginForm(page, TEST_EMAIL!, TEST_PASSWORD!);
     await page.waitForURL(/\/account/, { timeout: 15000 });
 
     // Click logout
     await page.getByRole('button', { name: /sign out|logout/i }).click();
-    
+
     // Should redirect to homepage
     await page.waitForURL(/\/$/, { timeout: 10000 });
     await expect(page).toHaveURL(/\/$/);
@@ -148,11 +144,9 @@ test.describe('Customer signup/login with email verification', () => {
 
   test('email confirmation redirects to login with success message', async ({ page }) => {
     // This test requires a confirmed test account
-    skipGuard(
-      !TEST_EMAIL || !TEST_PASSWORD,
-      'E2E_TEST_EMAIL / E2E_TEST_PASSWORD not set',
-      { failInCi: true },
-    );
+    skipGuard(!TEST_EMAIL || !TEST_PASSWORD, 'E2E_TEST_EMAIL / E2E_TEST_PASSWORD not set', {
+      failInCi: true,
+    });
 
     // Sign out first if logged in
     try {
@@ -164,7 +158,7 @@ test.describe('Customer signup/login with email verification', () => {
     // Login with confirmed test account
     await fillLoginForm(page, TEST_EMAIL!, TEST_PASSWORD!);
     await page.waitForURL(/\/account/, { timeout: 15000 });
-    
+
     // Verify email is confirmed
     await expect(page.getByText(/email verified/i).or(page.getByText(/welcome/i))).toBeVisible();
   });

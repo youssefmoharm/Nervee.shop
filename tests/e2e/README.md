@@ -7,12 +7,14 @@ This directory contains Playwright end-to-end tests for the Nerve shop applicati
 The E2E tests cover the following scenarios:
 
 1. **Customer Signup/Login** (`customer-auth.spec.ts`)
+
    - User registration with email
    - Login with valid/invalid credentials
    - Password reset flow
    - Logout
 
 2. **Product Browsing** (`product-browsing.spec.ts`)
+
    - Shop page loading
    - Search functionality
    - Category filtering
@@ -21,6 +23,7 @@ The E2E tests cover the following scenarios:
    - Add to cart without size validation
 
 3. **Cart Operations** (`cart-operations.spec.ts`)
+
    - Adding products to cart
    - Cart item display
    - Quantity updates
@@ -29,6 +32,7 @@ The E2E tests cover the following scenarios:
    - Empty cart state
 
 4. **Checkout (COD)** (`checkout-cod.spec.ts`)
+
    - Complete checkout flow
    - Customer information form
    - Shipping address form
@@ -38,11 +42,13 @@ The E2E tests cover the following scenarios:
    - Guest order tracking
 
 5. **Order Confirmation** (`order-confirmation.spec.ts`)
+
    - Order number display
    - Order summary
    - Email notifications
 
 6. **Admin Login** (`admin-login.spec.ts`)
+
    - Admin authentication
    - Invalid credential handling
    - Session persistence
@@ -62,6 +68,7 @@ The E2E tests cover the following scenarios:
 ### Prerequisites
 
 1. Install Playwright:
+
 ```bash
 npx playwright install
 ```
@@ -211,15 +218,18 @@ When adding new tests:
 ### Common Issues
 
 1. **Tests fail with "element not found"**
+
    - Check if the element ID is correct
    - Verify the page has loaded before assertions
    - Add waits if necessary: `await page.waitForTimeout(1000)`
 
 2. **Tests fail due to timeout**
+
    - Increase timeout: `{ timeout: 20000 }`
    - Check network requests with Playwright Inspector
 
 3. **Backend not configured**
+
    - Tests that require backend operations will skip
    - Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`
 
@@ -230,6 +240,7 @@ When adding new tests:
 ### Getting Help
 
 If you encounter issues:
+
 1. Check Playwright documentation: https://playwright.dev/
 2. Review test logs for specific errors
 3. Run tests in headed mode to see the browser interaction

@@ -1,3 +1,5 @@
+-- Migration 065 (was 057_verify_returns_table_match on main). Renumbered on
+-- 2026-12-02 because production recorded version 057 for admin_audit_trigger.
 -- Migration 057: Verify the dashboard RPC exists and exposes the expected result.
 -- Do not execute the SECURITY DEFINER RPC here: migrations run without an end-user
 -- JWT, so auth.uid() is NULL and the intentional admin authorization rejects it.

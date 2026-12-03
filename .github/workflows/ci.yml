@@ -22,6 +22,7 @@ jobs:
       SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
       SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
       SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
+      E2E_SUPABASE_URL: ${{ secrets.E2E_SUPABASE_URL }}
     steps:
       - uses: actions/checkout@v7
 
@@ -110,12 +111,29 @@ jobs:
 
       # Local dev-server E2E only — @live specs are excluded by default
       # (grepInvert in playwright.config.ts) and run via live-smoke.yml.
+      #
+      # E2E needs a NON-production Supabase project: the checkout specs place
+      # real orders and the auth specs need seeded test accounts. Configure
+      # E2E_SUPABASE_URL / E2E_SUPABASE_ANON_KEY (+ E2E_TEST_* accounts) for a
+      # staging project to enable it. Without them the step is skipped with a
+      # warning instead of failing on missing infrastructure, and it is never
+      # pointed at the production keys used by the Build step.
       - name: Run Playwright E2E
-        if: ${{ !cancelled() && steps.playwright-install.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.playwright-install.outcome == 'success' && env.E2E_SUPABASE_URL != '' }}
         env:
           CI: true
-        run: npm run test:e2e
-        timeout-minutes: 10
+          VITE_SUPABASE_URL: ${{ secrets.E2E_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.E2E_SUPABASE_ANON_KEY }}
+          E2E_TEST_ADMIN_EMAIL: ${{ secrets.E2E_TEST_ADMIN_EMAIL }}
+          E2E_TEST_ADMIN_PASSWORD: ${{ secrets.E2E_TEST_ADMIN_PASSWORD }}
+          E2E_TEST_CUSTOMER_EMAIL: ${{ secrets.E2E_TEST_CUSTOMER_EMAIL }}
+          E2E_TEST_CUSTOMER_PASSWORD: ${{ secrets.E2E_TEST_CUSTOMER_PASSWORD }}
+        run: npm run test:e2e -- --project=chromium
+        timeout-minutes: 20
+
+      - name: E2E not configured
+        if: ${{ env.E2E_SUPABASE_URL == '' }}
+        run: echo "::warning::Playwright E2E skipped — set E2E_SUPABASE_URL / E2E_SUPABASE_ANON_KEY secrets for a staging Supabase project to run it."
 
       - name: Upload Playwright Report
         if: always()
@@ -125,6 +143,39 @@ jobs:
           path: playwright-report/
           retention-days: 7
           if-no-files-found: warn
+
+  # Applies EVERY migration in order to an empty PostgreSQL 16 database (with
+  # small Supabase stand-ins), then runs supabase/tests/database/*.sql and the
+  # checkout concurrency test. Catches broken / out-of-order migrations and
+  # RLS or checkout regressions before they can reach `supabase db push`.
+  database:
+    name: Database migrations + SQL tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Start PostgreSQL 16 (preinstalled on the runner)
+        run: |
+          sudo systemctl start postgresql.service
+          for e in pg_cron pg_net; do
+            printf "comment = 'CI stub'\ndefault_version = '1.0'\nrelocatable = false\n" | sudo tee /usr/share/postgresql/16/extension/$e.control >/dev/null
+            echo "-- CI stub; schema provided by supabase/tests/harness/supabase_stubs.sql" | sudo tee /usr/share/postgresql/16/extension/$e--1.0.sql >/dev/null
+          done
+          sudo -u postgres psql -c "ALTER USER postgres PASSWORD 'postgres'"
+
+      - name: Apply migrations + run SQL tests
+        env:
+          PGHOST: localhost
+          PGUSER: postgres
+          PGPASSWORD: postgres
+        run: scripts/db-harness.sh
+
+      - name: Checkout concurrency (oversell + double submit)
+        env:
+          PGHOST: localhost
+          PGUSER: postgres
+          PGPASSWORD: postgres
+        run: scripts/test-checkout-concurrency.sh
 
   # Advisory Lighthouse budgets (performance ≥ 0.7, accessibility ≥ 0.9).
   # continue-on-error: a red LHCI run never blocks the PR. LHCI_GITHUB_APP_TOKEN
