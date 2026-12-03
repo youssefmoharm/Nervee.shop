@@ -1,145 +1,392 @@
-# NERVE Concept Store
+# NERVE — Concept Store
 
-The online store for NERVE, a contemporary Egyptian streetwear label (EST 2026, Alexandria). Live at **[www.nerveey.shop](https://www.nerveey.shop/)**.
+<p align="center">
+  <strong>Modern Streetwear. Distinct Identity. Seamless Shopping.</strong>
+</p>
 
-Shoppers browse the catalogue, check out as a guest or with an account, and pay cash on delivery anywhere in Egypt. The team runs the store from an admin dashboard: products, stock, orders, returns, customers, discount codes, newsletter and contact messages.
+<p align="center">
+  An Egyptian streetwear e-commerce platform built to deliver a seamless online shopping experience through modern web technologies, secure backend infrastructure, and intelligent store management.
+</p>
 
-> **Status (2026-12-03):** production ready for cash-on-delivery sales, with the owner actions listed in [docs/PRODUCTION_READINESS_REPORT.md](./docs/PRODUCTION_READINESS_REPORT.md#owner-actions). Read that report first.
+<p align="center">
+  <a href="https://www.nerveey.shop/"><strong>Visit NERVE Store</strong></a>
+  ·
+  <a href="https://github.com/youssefmoharm/Nervee.shop"><strong>GitHub Repository</strong></a>
+</p>
 
-## Stack
+---
 
-| Layer     | Technology                                                                                             |
-| --------- | ------------------------------------------------------------------------------------------------------ |
-| Frontend  | React 18, TypeScript 5.9, Vite 8, Tailwind CSS 3, React Router 7                                       |
-| Backend   | Supabase: PostgreSQL 17 with row level security, Auth, Storage, Edge Functions (Deno), pg_cron, pg_net |
-| Email     | Resend, called from Edge Functions                                                                     |
-| Hosting   | Vercel (frontend), Supabase project `gfmxvvjqlhrnmidutjwx` (eu-west-1)                                 |
-| Payments  | Cash on delivery only. No card payments are taken or stored.                                           |
-| Telemetry | Sentry (frontend and Edge Functions, optional), Google Analytics and Meta Pixel after cookie consent   |
+## About NERVE
 
-## How a release reaches production
+**NERVE Concept Store** is a contemporary Egyptian streetwear brand founded in Alexandria in 2026.
 
-Merging a pull request into `main` deploys it; there is no manual step.
+The platform was developed to provide customers with a modern, intuitive, and reliable online shopping experience while giving administrators complete control over store operations.
 
-1. **Vercel** builds `main` and serves it at www.nerveey.shop.
-2. **The Supabase GitHub integration** applies any new file in `supabase/migrations/` to the production database and redeploys the Edge Functions that changed. It only deploys functions that have a `[functions.<name>]` section in `supabase/config.toml`, so give every new function one.
+From product discovery and size-specific product variations to checkout, inventory management, and order tracking, NERVE combines modern frontend engineering with a secure and scalable backend architecture.
 
-So a migration or function change is live about a minute after the merge. `main` has no branch protection, so nothing stops a pull request with failing CI from being merged and deployed: wait for green. See [docs/DEPLOYMENT_GUIDE.md](./docs/DEPLOYMENT_GUIDE.md) for secrets, scheduled jobs, verification and rollback.
+**Official Website:** https://www.nerveey.shop/
 
-## Quick start
+---
 
-Requirements: Node.js 22.12 or newer (see `.nvmrc`), npm 10+. A Supabase project is only needed to run the app against real data.
+## Key Features
 
-```sh
-git clone https://github.com/youssefmoharm/Nervee.shop.git
-cd Nervee.shop
-nvm use            # Node 22.12+
-npm ci
-cp .env.example .env.local   # then fill in the two Supabase values
-npm run dev        # http://localhost:5173
+### Customer Experience
+
+- Modern and responsive storefront.
+- Dynamic product catalogue.
+- Product details and image galleries.
+- Size and product variant selection.
+- Size-specific product images.
+- Shopping cart and quantity management.
+- Wishlist functionality.
+- Product comparison.
+- Advanced product search and filtering.
+- Customer authentication and account management.
+- Order history and order tracking.
+- Guest checkout.
+- Cash on Delivery (COD).
+- Discount codes and promotional offers.
+- Return request functionality.
+- Newsletter subscriptions.
+- Customer support and contact forms.
+
+### Admin Dashboard
+
+A dedicated administration interface designed to manage the entire e-commerce operation.
+
+- Product creation, editing, and deletion.
+- Inventory and stock management.
+- Product size and variant management.
+- Order management and status updates.
+- Customer management.
+- Return request management.
+- Discount and coupon management.
+- Newsletter management.
+- Contact message management.
+- Store analytics and performance monitoring.
+- Administrative activity tracking.
+
+### Backend & Infrastructure
+
+- Supabase PostgreSQL database.
+- Supabase Authentication.
+- Supabase Storage.
+- Row Level Security (RLS).
+- Supabase Edge Functions.
+- Server-side order validation.
+- Inventory consistency and stock protection.
+- Idempotent checkout processing.
+- Rate limiting for public endpoints.
+- Automated email notifications.
+- Database migrations and automated SQL tests.
+
+### Performance, SEO & Security
+
+- Responsive design across devices.
+- SEO metadata and sitemap generation.
+- Optimized image delivery.
+- Accessibility considerations.
+- Sentry error monitoring.
+- Google Analytics integration.
+- Meta Pixel integration with cookie consent.
+- Automated testing and CI workflows.
+- Security auditing and dependency checks.
+
+---
+
+## Technology Stack
+
+NERVE is built using modern technologies selected for maintainability, performance, and scalability.
+
+| Category | Technologies |
+|---|---|
+| Frontend | React 18, TypeScript |
+| Build Tool | Vite 8 |
+| Styling | Tailwind CSS 3 |
+| Routing | React Router 7 |
+| Backend | Supabase |
+| Database | PostgreSQL |
+| Authentication | Supabase Auth |
+| Storage | Supabase Storage |
+| Serverless Functions | Supabase Edge Functions (Deno) |
+| Email | Resend |
+| Charts & Analytics | Chart.js, Recharts |
+| Error Monitoring | Sentry |
+| Testing | Vitest, Playwright |
+| Mocking | MSW |
+| Deployment | Vercel |
+| Version Control | Git & GitHub |
+
+---
+
+## System Architecture
+
+The platform follows a modern frontend-and-backend architecture.
+
+```text
+                  NERVE E-COMMERCE
+                         |
+             +-----------+-----------+
+             |                       |
+        CUSTOMER                  ADMIN
+             |                       |
+             +-----------+-----------+
+                         |
+                  React Frontend
+                         |
+                  Application Layer
+                         |
+             +-----------+-----------+
+             |                       |
+       Supabase Client          Edge Functions
+             |                       |
+             +-----------+-----------+
+                         |
+                  Supabase Backend
+                         |
+          +--------------+--------------+
+          |              |              |
+      PostgreSQL       Storage        Auth
+          |
+     Row Level Security
 ```
 
-`.env.local` needs only:
+The architecture separates customer-facing functionality from privileged administrative and backend operations.
+
+Sensitive operations, including order creation and stock validation, are handled server-side.
+
+---
+
+## Project Structure
+
+```text
+Nervee.shop/
+│
+├── public/
+│
+├── src/
+│   ├── components/
+│   ├── pages/
+│   │   └── Admin/
+│   ├── context/
+│   ├── services/
+│   ├── lib/
+│   └── ...
+│
+├── supabase/
+│   ├── migrations/
+│   ├── functions/
+│   │   └── _shared/
+│   ├── tests/
+│   │   ├── database/
+│   │   └── harness/
+│   ├── config.toml
+│   └── seed.sql
+│
+├── tests/
+│   ├── e2e/
+│   └── deno/
+│
+├── scripts/
+│
+├── docs/
+│
+├── .env.example
+├── package.json
+├── vite.config.ts
+├── tsconfig.json
+└── README.md
+```
+
+---
+
+## Getting Started
+
+Follow these instructions to run the project locally.
+
+### Prerequisites
+
+Make sure you have installed:
+
+- Node.js 22.12 or later.
+- npm 10 or later.
+- Git.
+- A Supabase project for backend connectivity.
+
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/youssefmoharm/Nervee.shop.git
+
+cd Nervee.shop
+```
+
+### 2. Install Dependencies
+
+```bash
+npm ci
+```
+
+### 3. Configure Environment Variables
+
+Create your local environment file:
+
+```bash
+cp .env.example .env.local
+```
+
+Configure the required variables:
 
 ```env
-VITE_SUPABASE_URL=https://<project-ref>.supabase.co
-VITE_SUPABASE_ANON_KEY=<publishable anon key>
+VITE_SUPABASE_URL=https://your-project.supabase.co
+VITE_SUPABASE_ANON_KEY=your-publishable-anon-key
 ```
 
-Everything prefixed `VITE_` ends up in the browser bundle, so never put a secret there. Server secrets live in Supabase (see [docs/DEPLOYMENT_GUIDE.md](./docs/DEPLOYMENT_GUIDE.md#edge-function-secrets)). The full list is in [docs/ENVIRONMENT_VARIABLES.md](./docs/ENVIRONMENT_VARIABLES.md).
+**Important:** Never expose service-role keys, database passwords, API secrets, or other private credentials through frontend environment variables.
 
-## Scripts
+Server-side secrets must be configured in Supabase.
 
-| Command                                | What it does                                                                                |
-| -------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `npm run dev`                          | Vite dev server                                                                             |
-| `npm run build`                        | Type-check, production build, sitemap, and a check that no placeholder images ship          |
-| `npm run ci`                           | What CI runs for the app: typecheck, lint, unit tests, build                                |
-| `npm run test -- --run`                | Unit and component tests (Vitest, Testing Library, MSW)                                     |
-| `npm run test:deno`                    | Edge Function unit tests (Deno)                                                             |
-| `scripts/db-harness.sh`                | Builds a throwaway Postgres from every migration and runs the SQL tests (needs `psql`)      |
-| `scripts/test-checkout-concurrency.sh` | Oversell and double-submit test against the harness database                                |
-| `npm run test:e2e`                     | Playwright end-to-end tests (need a running app and a test backend; `@live` specs excluded) |
-| `npm run lint` / `npm run format`      | ESLint / Prettier                                                                           |
+### 4. Start the Development Server
 
-## Project layout
-
-```
-src/
-  pages/            storefront pages; pages/Admin/* is the admin dashboard
-  components/       shared UI
-  context/          auth, admin, cart, wishlist, comparison, toast providers
-  services/         all Supabase access (one service per domain)
-  lib/              helpers: checkout totals, Egyptian validation, i18n, analytics, SEO
-supabase/
-  migrations/       001_… to 068_… (no 058), applied in order, never edited after they run
-  functions/        Edge Functions, one folder each; _shared/ holds common code
-  tests/database/   SQL tests run by scripts/db-harness.sh and CI
-  tests/harness/    stand-ins for Supabase-only roles and extensions
-  seed.sql          sample catalogue for local and preview databases
-tests/
-  e2e/              Playwright specs
-  deno/             Deno tests that sit outside a function folder
-scripts/            harness, concurrency test, migration bundler, SEO and build checks
-docs/               guides and the audit reports listed below
+```bash
+npm run dev
 ```
 
-## Checkout in one paragraph
+Open:
 
-The browser never decides a price. `create-order` (an Edge Function) validates the request, rate-limits it, and calls the `place_order_with_idempotency` database function with the service role. That function locks the stock rows, re-prices every line from `products.price`, applies the discount and shipping rules, writes the order, and returns the same order again if the shopper retries with the same idempotency key. Guests get a tracking link in the confirmation email (once the Resend secrets are set); signed-in customers see the order under **Account → Orders**. Only the Edge Function can call the checkout function; the public API cannot (migration 068).
+```text
+http://localhost:5173
+```
 
-## Database
+---
 
-- 67 migrations in `supabase/migrations/` (001 to 068; there is no 058), all recorded in production. Never edit one that has run; add a new one.
-- Row level security is on for every table (38 of 38 in production). Customers see their own rows, admins (rows in `admin_users`) see everything, anonymous visitors see the catalogue and reviews.
-- `supabase/tests/database/*.sql` covers checkout, RLS, guest orders, returns, discounts, reviews, admin operations, function privileges and the production drift repairs. CI builds a fresh database from all migrations and runs them on every pull request.
-- If the Supabase CLI cannot reach the database, `node scripts/build-migration-bundle.mjs 066 068` prints one all-or-nothing SQL transaction that applies those migrations and records them, for the SQL editor.
+## Available Scripts
 
-## Edge Functions
+| Command | Description |
+|---|---|
+| `npm run dev` | Start development server |
+| `npm run build` | Generate production build |
+| `npm run preview` | Preview production build |
+| `npm run typecheck` | Run TypeScript checks |
+| `npm run lint` | Run ESLint |
+| `npm run test -- --run` | Execute unit tests |
+| `npm run test:watch` | Run tests in watch mode |
+| `npm run test:coverage` | Generate test coverage |
+| `npm run test:e2e` | Execute Playwright tests |
+| `npm run test:deno` | Execute Edge Function tests |
+| `npm run test:sql` | Run SQL tests |
+| `npm run format` | Format project files |
+| `npm run format:check` | Verify formatting |
+| `npm run verify:seo` | Verify SEO configuration |
+| `npm run ci` | Run the main CI validation pipeline |
 
-| Function                                          | Called by                                                           | Auth                                                  |
-| ------------------------------------------------- | ------------------------------------------------------------------- | ----------------------------------------------------- |
-| `create-order`                                    | Checkout page                                                       | Public, rate-limited; guest or signed in              |
-| `verify-guest-order`, `resend-guest-verification` | Track-order page                                                    | Public, needs email + order number + token            |
-| `request-return`                                  | Account → order page                                                | Order owner (the function also accepts a guest token) |
-| `update-order-status`                             | Admin → Orders                                                      | Admin JWT                                             |
-| `process-restock`                                 | Admin stock updates                                                 | Admin JWT                                             |
-| `send-email`                                      | Other Edge Functions                                                | Service role or admin JWT                             |
-| `send-back-in-stock`, `process-abandoned-carts`   | pg_cron (hourly / daily)                                            | `x-cron-secret`, service role or admin                |
-| `record-abandoned-cart`                           | Bag                                                                 | Public, rate-limited                                  |
-| `contact`, `create-support-ticket`, `chat-ai`     | Contact page, newsletter form, support chat                         | Public, rate-limited                                  |
-| `handle-unsubscribe`                              | Unsubscribe page (links in emails)                                  | Unsubscribe token, no rate limit                      |
-| `back-in-stock`                                   | Nothing: the product page writes `back_in_stock_requests` directly  | Public, rate-limited                                  |
-| `log-admin-activity`                              | Nothing, and not deployed: a database trigger records admin changes | Admin JWT                                             |
-| `payment-webhook`                                 | Nothing: retired, refuses every request (410)                       | JWT required                                          |
+---
 
-Per-function JWT settings are in `supabase/config.toml`, and only the functions listed there are deployed from this repository. The login and register pages call Supabase Auth directly. Production still has two older functions they used to call, `auth-sign-in` and `auth-sign-up`, deployed by hand in September and never updated since; delete them once the pages from PR #29 are live ([SECURITY_AUDIT.md](./docs/SECURITY_AUDIT.md) S-14).
+## Database & Security
 
-## Security
+The backend uses Supabase PostgreSQL with Row Level Security.
 
-- Row level security on every table; SQL tests prove a customer sees only their own orders and no `admin_users` rows.
-- Checkout and email helpers run only with the service role (068). `supabase/tests/database/function_privileges.sql` fails CI if a new `SECURITY DEFINER` function becomes callable from the public API without being reviewed.
-- Rate limits on every public Edge Function except the token-gated unsubscribe link, keyed by IP when the caller's token cannot be verified. Sign-in and sign-up go straight to Supabase Auth, whose own limits apply (Authentication → Rate Limits).
-- Server-side price, stock and discount checks; idempotent order creation; no card data anywhere.
-- Secret scanning (gitleaks), CodeQL and `npm audit` run in CI.
+Security principles include:
 
-Findings, fixes and accepted risks: [docs/SECURITY_AUDIT.md](./docs/SECURITY_AUDIT.md).
+- Database access controlled through RLS policies.
+- Customers can access their own protected information.
+- Administrative operations require appropriate authorization.
+- Sensitive checkout operations execute server-side.
+- Product prices and inventory are validated independently of browser input.
+- Order creation uses idempotency protection.
+- Public Edge Functions implement rate limiting.
+- Database migrations provide a version-controlled schema.
+- Automated database tests validate critical operations.
+
+The platform currently supports **Cash on Delivery**. It does not collect or store credit card information.
+
+---
+
+## Deployment
+
+The production architecture uses:
+
+| Service | Responsibility |
+|---|---|
+| Vercel | Frontend hosting and deployment |
+| Supabase | Database, authentication, storage, and backend functions |
+| Resend | Transactional email delivery |
+| Sentry | Error monitoring |
+
+Production deployments are integrated with GitHub.
+
+Changes merged into the main branch trigger the configured deployment workflows.
+
+For deployment instructions, environment configuration, scheduled jobs, and rollback procedures, refer to:
+
+`docs/DEPLOYMENT_GUIDE.md`
+
+---
+
+## Testing & Quality Assurance
+
+Testing is an important part of maintaining platform reliability.
+
+The project includes:
+
+- Unit and component testing.
+- End-to-end testing with Playwright.
+- Database and SQL testing.
+- Supabase Edge Function testing.
+- TypeScript validation.
+- ESLint checks.
+- Production build validation.
+- Automated placeholder image verification.
+- Security and dependency scanning.
+
+The objective is to maintain reliable functionality across the customer storefront, administrative dashboard, and backend infrastructure.
+
+---
 
 ## Documentation
 
-| Document                                                                     | Read it for                                               |
-| ---------------------------------------------------------------------------- | --------------------------------------------------------- |
-| [docs/PRODUCTION_READINESS_REPORT.md](./docs/PRODUCTION_READINESS_REPORT.md) | Go-live verdict, what was fixed, owner actions            |
-| [docs/DEPLOYMENT_GUIDE.md](./docs/DEPLOYMENT_GUIDE.md)                       | Releases, secrets, scheduled jobs, verification, rollback |
-| [docs/SECURITY_AUDIT.md](./docs/SECURITY_AUDIT.md)                           | Security findings and their status                        |
-| [docs/TESTING_REPORT.md](./docs/TESTING_REPORT.md)                           | What is tested, latest results, gaps                      |
-| [docs/FEATURE_AUDIT.md](./docs/FEATURE_AUDIT.md)                             | Every feature, how it was checked, known gaps             |
-| [docs/DOCUMENTATION_INDEX.md](./docs/DOCUMENTATION_INDEX.md)                 | All other guides (setup, email, images, brand book)       |
+Additional technical documentation is available in the `docs/` directory.
 
-## Contributing
+| Document | Description |
+|---|---|
+| `PRODUCTION_READINESS_REPORT.md` | Production readiness assessment |
+| `DEPLOYMENT_GUIDE.md` | Deployment and infrastructure |
+| `SECURITY_AUDIT.md` | Security review and findings |
+| `TESTING_REPORT.md` | Testing coverage and results |
+| `FEATURE_AUDIT.md` | Feature assessment |
+| `DOCUMENTATION_INDEX.md` | Documentation index |
 
-Work on a branch, open a pull request, and wait for CI. A database change is a new migration plus a test in `supabase/tests/database/`. See [CONTRIBUTING.md](./CONTRIBUTING.md).
+---
 
-## License
+## Project Information
 
-Proprietary. NERVE Concept Store © 2026.
+| Attribute | Details |
+|---|---|
+| Project | NERVE Concept Store |
+| Industry | E-commerce / Fashion / Streetwear |
+| Origin | Alexandria, Egypt |
+| Founded | 2026 |
+| Website | https://www.nerveey.shop/ |
+| Repository | youssefmoharm/Nervee.shop |
+| Business Model | Online Retail |
+| Payment Method | Cash on Delivery |
+
+---
+
+## Author
+
+**Youssef Moharm**
+
+Developer and creator of the NERVE e-commerce platform.
+
+Interested in Artificial Intelligence, Software Engineering, Full-Stack Development, and building scalable digital products.
+
+GitHub: https://github.com/youssefmoharm
+
+---
+
+<p align="center">
+  <strong>NERVE — Built for a Different Perspective.</strong>
+  <br>
+  © 2026 NERVE Concept Store. All Rights Reserved.
+</p>
