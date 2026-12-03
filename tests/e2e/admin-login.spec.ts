@@ -1,11 +1,11 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 
 /**
  * Admin login functionality.
  * Tests admin authentication flow.
  */
 
-async function fillLoginForm(page: any, email: string, password: string) {
+async function fillLoginForm(page: Page, email: string, password: string) {
   await page.goto('/login', { waitUntil: 'networkidle' });
   await page.getByTestId('login-email-input').fill(email);
   await page.getByTestId('login-password-input').fill(password);
@@ -16,7 +16,7 @@ test.describe('Admin login', () => {
   test('admin login redirects to admin dashboard', async ({ page }) => {
     const ADMIN_EMAIL = process.env.E2E_TEST_ADMIN_EMAIL;
     const ADMIN_PASSWORD = process.env.E2E_TEST_ADMIN_PASSWORD;
-    
+
     // Skip if credentials not configured
     if (!ADMIN_EMAIL || !ADMIN_PASSWORD) {
       // For CI, this should be a visible warning
@@ -35,7 +35,7 @@ test.describe('Admin login', () => {
 
   test('admin login with invalid credentials shows error', async ({ page }) => {
     await fillLoginForm(page, 'invalid@example.com', 'wrongpassword');
-    
+
     // Should stay on login page with error
     await page.waitForURL(/\/login/, { timeout: 10000 });
     await expect(page.getByText(/invalid|incorrect|failed/i)).toBeVisible();
@@ -43,10 +43,10 @@ test.describe('Admin login', () => {
 
   test('admin login form validates required fields', async ({ page }) => {
     await page.goto('/login', { waitUntil: 'networkidle' });
-    
+
     // Try to submit without filling required fields
     await page.getByTestId('login-button').click();
-    
+
     // Browser native validation should block empty submit
     await expect(page.getByTestId('login-button')).toBeEnabled();
   });
@@ -56,17 +56,23 @@ test.describe('Admin login', () => {
     await page.getByTestId('login-email-input').fill('admin@example.com');
     await page.getByTestId('login-password-input').fill('wrongpassword');
     await page.getByTestId('login-button').click();
-    
+
     // Should show error message
     await expect(page.getByText(/not configured|invalid|incorrect|failed/i)).toBeVisible();
   });
 
   test('unauthenticated users are redirected from admin routes', async ({ page }) => {
-    const adminRoutes = ['/admin', '/admin/orders', '/admin/products', '/admin/customers', '/admin/discounts'];
-    
+    const adminRoutes = [
+      '/admin',
+      '/admin/orders',
+      '/admin/products',
+      '/admin/customers',
+      '/admin/discounts',
+    ];
+
     for (const route of adminRoutes) {
       await page.goto(route, { waitUntil: 'networkidle' });
-      
+
       // Should redirect to login
       await page.waitForURL(/\/login/, { timeout: 10000 });
       await expect(page).toHaveURL(/\/login/);
@@ -77,7 +83,7 @@ test.describe('Admin login', () => {
   test('admin login maintains session across pages', async ({ page }) => {
     const ADMIN_EMAIL = process.env.E2E_TEST_ADMIN_EMAIL;
     const ADMIN_PASSWORD = process.env.E2E_TEST_ADMIN_PASSWORD;
-    
+
     // Skip if credentials not configured
     if (!ADMIN_EMAIL || !ADMIN_PASSWORD) {
       if (process.env.CI) {
@@ -88,14 +94,14 @@ test.describe('Admin login', () => {
 
     await fillLoginForm(page, ADMIN_EMAIL, ADMIN_PASSWORD);
     await page.waitForURL(/\/admin|\/account/, { timeout: 15000 });
-    
+
     // Navigate to different admin pages
     await page.goto('/admin/orders', { waitUntil: 'networkidle' });
     await expect(page.url()).toMatch(/\/admin\/orders/);
-    
+
     await page.goto('/admin/products', { waitUntil: 'networkidle' });
     await expect(page.url()).toMatch(/\/admin\/products/);
-    
+
     // Session should still be active
     await expect(page.getByText(/admin/i).or(page.getByText(/dashboard/i))).toBeVisible();
   });

@@ -18,6 +18,11 @@ lerna-debug.log*
 .worktrees/
 .agents/
 
+# Stray full-repo copy dropped in the working tree (untracked duplicate of
+# this project). Never commit it: it would double every source file in git,
+# and Vitest/ESLint must not scan it either (see vite.config.ts exclude).
+nerve-shop-source/
+
 # Root-level patch scratch files
 /*.patch
 

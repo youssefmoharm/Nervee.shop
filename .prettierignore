@@ -11,3 +11,6 @@ supabase/.temp/
 # Vendored / agent scratch
 .freebuff/
 .kilo/
+.agents/
+.nerve-shop-source/
+nerve-shop-source/
