@@ -86,3 +86,9 @@ verify_jwt = true
 
 [functions.update-order-status]
 verify_jwt = true
+
+# Retired: answers 410 to every request (see payment-webhook/handler.ts).
+# Production ran it with verify_jwt = false; requiring a JWT here means the
+# gateway turns away anonymous callers before the function even starts.
+[functions.payment-webhook]
+verify_jwt = true

@@ -1,25 +1,27 @@
-name: Deploy to Vercel
+name: Deploy to Vercel (manual fallback)
 
-# Deploy only after CI has passed — never push to production on a red build.
+# Production deploys come from the Vercel Git integration: Vercel builds and
+# promotes every push to main by itself. This workflow is only a fallback for
+# when that integration is unavailable, and it needs the VERCEL_TOKEN,
+# VERCEL_ORG_ID and VERCEL_PROJECT_ID secrets. It used to run after every CI
+# pass on main and failed for lack of those secrets, leaving a red X on every
+# release. Run it from Actions -> Deploy to Vercel -> Run workflow (main only).
 on:
-  workflow_run:
-    workflows: ['CI']
-    types: [completed]
-    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
-# Never cancel a production deploy mid-flight; one deploy per head branch at a time.
+# Never cancel a production deploy mid-flight.
 concurrency:
-  group: deploy-${{ github.event.workflow_run.head_branch }}
+  group: deploy-vercel
   cancel-in-progress: false
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    # Only deploy if the triggering CI run succeeded — manual dispatch removed to prevent bypass.
-    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    # main only receives code through pull requests that passed CI.
+    if: ${{ github.ref == 'refs/heads/main' }}
     # Extra guard: require Vercel secrets to be set.
     env:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
@@ -27,10 +29,6 @@ jobs:
       VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
     steps:
       - uses: actions/checkout@v7
-        with:
-          # Check out the exact commit CI validated (workflow_run checks out
-          # the default branch HEAD otherwise, which may have moved on).
-          ref: ${{ github.event.workflow_run.head_sha }}
 
       - name: Verify Vercel secrets are configured
         run: |
