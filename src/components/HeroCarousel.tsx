@@ -21,6 +21,15 @@ const sliderImg = (filename: string) => {
   const encodedFilename = encodeURIComponent(filename);
   const url = `${SUPABASE_URL}/storage/v1/object/public/${STORAGE_BUCKET}/slider/${encodedFilename}`;
   console.log(`Slider image URL for ${filename}: ${url}`);
+
+  // Also test the URL immediately
+  if (typeof window !== 'undefined') {
+    const img = new Image();
+    img.onload = () => console.log(`✓ Image "${filename}" loaded successfully`);
+    img.onerror = () => console.error(`✗ Failed to load image "${filename}" from URL: ${url}`);
+    img.src = url;
+  }
+
   return url;
 };
 
@@ -172,22 +181,14 @@ export default function HeroCarousel() {
         aria-hidden="true"
       />
 
-      {/* Dark overlay for better text readability - reduced opacity */}
-      <div className="absolute inset-0 bg-navy/20" aria-hidden="true" />
+      {/* Minimal dark overlay for text readability */}
+      <div className="absolute inset-0 bg-black/10" aria-hidden="true" />
 
-      {/* Brand surface — navy field + signature checker accents */}
-      <div className="absolute inset-0" aria-hidden="true">
-        <div className="absolute inset-0 opacity-[0.05] nv-checker-inv" />
-        <div className="absolute -end-24 -top-24 w-[420px] h-[420px] md:w-[560px] md:h-[560px] bg-navy-2 rotate-12 opacity-80" />
-        <div className="absolute -start-32 -bottom-40 w-[380px] h-[380px] md:w-[520px] md:h-[520px] nv-checker opacity-10" />
-        <div
-          className="absolute inset-y-0 start-0 w-full md:w-1/2 bg-gradient-to-r from-navy/60 via-navy/40 to-transparent"
-          style={{
-            background:
-              'linear-gradient(90deg, rgba(6,23,53,0.6) 0%, rgba(6,23,53,0.4) 42%, rgba(6,23,53,0) 100%)',
-          }}
-        />
-      </div>
+      {/* Light gradient for text area only */}
+      <div
+        className="absolute inset-y-0 start-0 w-full md:w-1/2 bg-gradient-to-r from-black/20 via-black/10 to-transparent"
+        aria-hidden="true"
+      />
 
       {/* Slide indicator bar */}
       <div
