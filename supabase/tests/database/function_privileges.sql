@@ -5,6 +5,8 @@
 --   * no API role can execute a trigger function, and triggers still fire
 --   * the edge functions (service_role) keep the helpers they call
 --   * anon calling place_order_with_idempotency through PostgREST is refused
+-- Migrations 069/070: the chat conversation helpers (ticket, close, metadata)
+-- are for the edge functions only; signed-in users cannot call them.
 \set ON_ERROR_STOP 1
 BEGIN;
 
@@ -17,7 +19,6 @@ DECLARE
     'validate_discount_code', 'vote_review_helpful', 'verify_review_purchase',
     'merge_guest_cart',
     'active_conversations_for_admin', 'tickets_needing_attention_for_admin',
-    'close_conversation', 'create_ticket_from_chat', 'update_conversation_metadata',
     'get_ai_context', 'get_best_sellers', 'get_customer_statistics', 'get_daily_sales',
     'get_daily_sales_summary', 'get_dashboard_overview', 'get_inventory_statistics',
     'get_monthly_sales', 'get_order_status_distribution', 'get_order_status_distribution_rpc',
@@ -57,7 +58,10 @@ BEGIN
     'public.create_unsubscribe_token(text, text)', 'public.should_send_email(text, text)',
     'public.log_email_send(text, text, text, jsonb, text, text)',
     'public.mark_back_in_stock_notified(uuid)', 'public.mark_cart_abandonment_email_sent(text)',
-    'public.mark_cart_abandonment_recovered(text)', 'public.cleanup_expired_idempotency()']) AS f
+    'public.mark_cart_abandonment_recovered(text)', 'public.cleanup_expired_idempotency()',
+    -- 069/070: the chat edge functions keep the conversation helpers.
+    'public.create_ticket_from_chat(uuid, text, text, text, text)',
+    'public.close_conversation(uuid)', 'public.update_conversation_metadata(uuid, text, text)']) AS f
   WHERE NOT has_function_privilege('service_role', f, 'EXECUTE');
   IF v_bad IS NOT NULL THEN
     RAISE EXCEPTION 'FAIL: service_role lost EXECUTE on: %', v_bad;
