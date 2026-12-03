@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Slider Image Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+        }
+        .image-container {
+            margin: 20px 0;
+            border: 1px solid #ccc;
+            padding: 10px;
+        }
+        img {
+            max-width: 300px;
+            max-height: 300px;
+            display: block;
+            margin: 10px 0;
+        }
+        .status {
+            padding: 5px;
+            margin: 5px 0;
+        }
+        .success {
+            background-color: #d4edda;
+            color: #155724;
+        }
+        .error {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+    </style>
+</head>
+<body>
+    <h1>Slider Image Test</h1>
+    <p>Testing if slider images are accessible...</p>
+    
+    <div id="test-results"></div>
+    
+    <script>
+        const images = [
+            'DSC09996.jpg.jpeg',
+            'IMG_6450.jpg.jpeg',
+            'IMG_6508.jpg.jpeg',
+            'IMG_6509.jpg.jpeg'
+        ];
+        
+        const bucket = 'product-images';
+        const supabaseUrl = 'https://gfmxvvjqlhrnmidutjwx.supabase.co';
+        
+        const resultsDiv = document.getElementById('test-results');
+        
+        images.forEach(filename => {
+            const url = `${supabaseUrl}/storage/v1/object/public/${bucket}/slider/${filename}`;
+            const container = document.createElement('div');
+            container.className = 'image-container';
+            
+            const title = document.createElement('h3');
+            title.textContent = `Testing: ${filename}`;
+            container.appendChild(title);
+            
+            const urlText = document.createElement('p');
+            urlText.textContent = `URL: ${url}`;
+            container.appendChild(urlText);
+            
+            const status = document.createElement('div');
+            status.className = 'status';
+            status.textContent = 'Loading...';
+            container.appendChild(status);
+            
+            const img = document.createElement('img');
+            img.src = url;
+            img.alt = filename;
+            
+            img.onload = function() {
+                status.className = 'status success';
+                status.textContent = '✓ Image loaded successfully';
+            };
+            
+            img.onerror = function() {
+                status.className = 'status error';
+                status.textContent = '✗ Failed to load image';
+                
+                // Try alternative filename (without double extension)
+                const altFilename = filename.replace('.jpg.jpeg', '.jpg');
+                const altUrl = `${supabaseUrl}/storage/v1/object/public/${bucket}/slider/${altFilename}`;
+                const altStatus = document.createElement('div');
+                altStatus.className = 'status';
+                altStatus.textContent = `Trying alternative: ${altFilename}`;
+                container.appendChild(altStatus);
+                
+                const altImg = document.createElement('img');
+                altImg.src = altUrl;
+                altImg.alt = altFilename;
+                
+                altImg.onload = function() {
+                    altStatus.className = 'status success';
+                    altStatus.textContent = `✓ Alternative image loaded: ${altFilename}`;
+                };
+                
+                altImg.onerror = function() {
+                    altStatus.className = 'status error';
+                    altStatus.textContent = `✗ Alternative also failed: ${altFilename}`;
+                };
+                
+                container.appendChild(altImg);
+            };
+            
+            container.appendChild(img);
+            resultsDiv.appendChild(container);
+        });
+    </script>
+</body>
+</html>
