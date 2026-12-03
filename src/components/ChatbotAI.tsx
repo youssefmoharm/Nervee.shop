@@ -24,8 +24,27 @@ interface ChatbotProps {
   onClose: () => void;
 }
 
+/** create-support-ticket accepts up to 5000 characters of chat. */
+const MAX_TICKET_DESCRIPTION = 5000;
+const MIN_TICKET_SUBJECT = 5;
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+/** The latest part of the chat, as the ticket's description. */
+function chatTranscript(messages: Message[]): string {
+  const text = messages.map(m => `${m.sender}: ${m.text}`).join('\n');
+  return text.length <= MAX_TICKET_DESCRIPTION
+    ? text
+    : `…${text.slice(-(MAX_TICKET_DESCRIPTION - 1))}`;
+}
+
+function randomId(): string {
+  return typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+    ? crypto.randomUUID()
+    : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
 export default function ChatbotAI({ isOpen, onClose }: ChatbotProps) {
-  const { user } = useAuth();
+  const { user, session } = useAuth();
   const { showToast } = useToast();
   const { t } = useI18n();
   const [messages, setMessages] = useState<Message[]>([]);
@@ -34,7 +53,34 @@ export default function ChatbotAI({ isOpen, onClose }: ChatbotProps) {
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [showEscalation, setShowEscalation] = useState(false);
   const [ticketSubject, setTicketSubject] = useState('');
+  const [contactEmail, setContactEmail] = useState('');
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  // chat-ai ties a guest's conversation to the address its first message
+  // sent and refuses follow-ups with another one, so a guest keeps one
+  // placeholder address for the whole conversation.
+  const guestEmailRef = useRef<string | null>(null);
+
+  const chatEmail = () => {
+    if (user?.email) return user.email;
+    if (!guestEmailRef.current) guestEmailRef.current = `guest-${randomId()}@nerveey.shop`;
+    return guestEmailRef.current;
+  };
+
+  // A signed-in shopper's token lets the chat answer about their own orders
+  // and keeps the conversation theirs; guests send the public key.
+  const requestHeaders = () => ({
+    'Content-Type': 'application/json',
+    apikey: SUPABASE_ANON_KEY,
+    Authorization: `Bearer ${session?.access_token ?? SUPABASE_ANON_KEY}`,
+  });
+
+  // Signing in or out changes who the conversation belongs to, so the next
+  // message starts a new one instead of being refused.
+  const identity = user?.id ?? null;
+  useEffect(() => {
+    setConversationId(null);
+    setShowEscalation(false);
+  }, [identity]);
 
   // Initialize chat with greeting
   useEffect(() => {
@@ -59,7 +105,7 @@ export default function ChatbotAI({ isOpen, onClose }: ChatbotProps) {
     const text = messageText || inputText.trim();
     if (!text || isLoading) return;
 
-    const userEmail = user?.email || `guest-${Date.now()}@nerveey.shop`;
+    const userEmail = chatEmail();
     const customerName = user?.user_metadata?.first_name || 'Customer';
 
     const userMessage: Message = {
@@ -79,11 +125,7 @@ export default function ChatbotAI({ isOpen, onClose }: ChatbotProps) {
       // Call AI chat function
       const response = await fetch(endpoint, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-          apikey: SUPABASE_ANON_KEY,
-        },
+        headers: requestHeaders(),
         body: JSON.stringify({
           conversationId,
           email: userEmail,
@@ -144,8 +186,13 @@ export default function ChatbotAI({ isOpen, onClose }: ChatbotProps) {
     }
   };
 
+  const guestContact = contactEmail.trim();
+  const canCreateTicket =
+    ticketSubject.trim().length >= MIN_TICKET_SUBJECT &&
+    (Boolean(user) || EMAIL_PATTERN.test(guestContact));
+
   const handleCreateTicket = async () => {
-    if (!conversationId || !ticketSubject) {
+    if (!conversationId || !canCreateTicket) {
       showToast(t('Please enter a subject for your support ticket'), 'error');
       return;
     }
@@ -155,15 +202,15 @@ export default function ChatbotAI({ isOpen, onClose }: ChatbotProps) {
 
       const response = await fetch(getEndpoint('CREATE_SUPPORT_TICKET'), {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: requestHeaders(),
         body: JSON.stringify({
           conversationId,
-          email: user?.email || `guest-${Date.now()}@nerveey.shop`,
+          email: chatEmail(),
+          // A guest's conversation only has a placeholder address.
+          ...(user ? {} : { contactEmail: guestContact }),
           customerName: user?.user_metadata?.first_name || 'Customer',
-          subject: ticketSubject,
-          description: messages.map(m => `${m.sender}: ${m.text}`).join('\n'),
+          subject: ticketSubject.trim(),
+          description: chatTranscript(messages),
           priority: 'normal',
         }),
       });
@@ -183,7 +230,7 @@ export default function ChatbotAI({ isOpen, onClose }: ChatbotProps) {
 
       const ticketMsg: Message = {
         id: (Date.now() + 1).toString(),
-        text: `Thank you! Support ticket #${data.ticketNumber} has been created. Our team will review your issue and respond within 24 hours. You can track your ticket from your account page.`,
+        text: `Thank you! Support ticket #${data.ticketNumber} has been created. Our team will review your issue and respond within 24 hours by email.`,
         sender: 'bot',
         timestamp: new Date(),
       };
@@ -228,7 +275,7 @@ export default function ChatbotAI({ isOpen, onClose }: ChatbotProps) {
             </div>
             <div>
               <h3 className="font-medium text-sm">NERVE AI Support</h3>
-              <p className="text-xs text-white/80">Powered by GPT-4</p>
+              <p className="text-xs text-white/80">Powered by Google Gemini</p>
             </div>
           </div>
           <button
@@ -320,12 +367,27 @@ export default function ChatbotAI({ isOpen, onClose }: ChatbotProps) {
               value={ticketSubject}
               onChange={e => setTicketSubject(e.target.value)}
               placeholder="What's your issue about?"
+              aria-label={t('Ticket subject')}
+              maxLength={200}
               className="w-full text-xs border border-yellow-200 rounded px-2 py-1.5 mb-2 focus:outline-none focus:border-yellow-400"
               disabled={isLoading}
             />
+            {!user && (
+              <input
+                type="email"
+                value={contactEmail}
+                onChange={e => setContactEmail(e.target.value)}
+                placeholder="Your email, so we can reply"
+                aria-label={t('Your email address')}
+                autoComplete="email"
+                maxLength={254}
+                className="w-full text-xs border border-yellow-200 rounded px-2 py-1.5 mb-2 focus:outline-none focus:border-yellow-400"
+                disabled={isLoading}
+              />
+            )}
             <button
               onClick={handleCreateTicket}
-              disabled={!ticketSubject || isLoading}
+              disabled={!canCreateTicket || isLoading}
               className="w-full bg-yellow-600 text-white text-xs py-1.5 rounded hover:bg-yellow-700 transition-colors disabled:opacity-50"
             >
               Create Support Ticket

@@ -58,6 +58,8 @@ Set in the Supabase dashboard (Edge Functions → Secrets) or with `supabase sec
 
 Without `RESEND_API_KEY` orders still go through, but nobody gets an email and the failure is only visible in the function logs. Production's `email_logs` table was empty on 2026-12-03, so check this first.
 
+When a shopper asks the support chat for a person, `create-support-ticket` emails the ticket and the chat so far to `SUPPORT_INBOX_EMAIL` (optional; without it, the store's public support address `nerveey.shop@gmail.com`). The dashboard has no ticket list yet, so this email is how the team hears about a ticket. It needs `RESEND_API_KEY` like every other email.
+
 ## 3. Scheduled jobs
 
 Three pg_cron jobs run in the production database (migration 067):

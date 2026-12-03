@@ -578,9 +578,11 @@ export function Privacy() {
         Service providers who help us run the store, each only with what they need for their job:
         Supabase (hosting, database and sign-in), Resend (transactional email), delivery couriers
         (to ship your order), Google Analytics (site usage statistics), Meta (measuring our ad
-        campaigns), Crisp (live chat support) and Sentry (error monitoring). Analytics and ad
-        measurement only run if you accept the analytics cookies described below. We don&apos;t sell
-        your personal data.
+        campaigns), Crisp (live chat support), Google Gemini (our AI support assistant: it sees what
+        you type in the assistant and, when you are signed in, the number, status and total of your
+        five most recent orders) and Sentry (error monitoring). Analytics and ad measurement only
+        run if you accept the analytics cookies described below. We don&apos;t sell your personal
+        data.
       </p>
 
       <h2 className="text-navy font-semibold text-lg pt-2">{t('Your rights')}</h2>
