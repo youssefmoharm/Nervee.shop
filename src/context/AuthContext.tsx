@@ -1,4 +1,5 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useNavigate } from 'react-router-dom';
 import type { AuthError, Session, User } from '@supabase/supabase-js';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { trackSignUp, trackLogin } from '../lib/analytics';
@@ -14,6 +15,9 @@ export const RATE_LIMITED_MESSAGE =
 export const AUTH_UNREACHABLE_MESSAGE =
   'Could not reach the sign-in service. Check your connection and try again.';
 
+/** Where the password-reset email sends the shopper (see ResetPassword.tsx). */
+export const RESET_PASSWORD_PATH = '/reset-password';
+
 function authErrorMessage(error: AuthError | null): string | null {
   if (!error) return null;
   return error.status === 429 ? RATE_LIMITED_MESSAGE : error.message;
@@ -22,7 +26,10 @@ function authErrorMessage(error: AuthError | null): string | null {
 interface AuthContextValue {
   user: User | null;
   session: Session | null;
+  /** UX only: RLS, admin-gated RPCs and the Edge Functions' admin check enforce access. */
   isAdmin: boolean;
+  /** True while the admin check for the signed-in user has not answered yet. */
+  adminLoading: boolean;
   loading: boolean;
   signUp: (
     email: string,
@@ -30,7 +37,7 @@ interface AuthContextValue {
     firstName: string,
     lastName: string,
     meta?: Record<string, unknown>,
-  ) => Promise<{ error: string | null }>;
+  ) => Promise<{ error: string | null; needsEmailConfirmation: boolean }>;
   signIn: (email: string, password: string) => Promise<{ error: string | null }>;
   signOut: () => Promise<void>;
   requestPasswordReset: (email: string) => Promise<{ error: string | null }>;
@@ -43,7 +50,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [adminCheckedFor, setAdminCheckedFor] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+
+  const navigate = useNavigate();
+  const navigateRef = useRef(navigate);
+  useEffect(() => {
+    navigateRef.current = navigate;
+  }, [navigate]);
 
   useEffect(() => {
     if (!isSupabaseConfigured) {
@@ -65,40 +79,56 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     initSession();
 
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, newSession) => {
+    const { data: listener } = supabase.auth.onAuthStateChange((event, newSession) => {
       setSession(newSession);
       setUser(newSession?.user ?? null);
+      // A password-reset link signs the shopper in for the reset. When the link
+      // lands anywhere else (Supabase falls back to the Site URL if the reset
+      // URL is not in its redirect allow-list), take them to the form.
+      if (event === 'PASSWORD_RECOVERY' && window.location.pathname !== RESET_PASSWORD_PATH) {
+        navigateRef.current(RESET_PASSWORD_PATH, { replace: true });
+      }
     });
 
     return () => listener.subscription.unsubscribe();
   }, []);
 
+  // The admin check runs once per signed-in user, not on every token refresh:
+  // a refresh hands over a new user object for the same account, and a failed
+  // re-check used to flip isAdmin off and send an admin out of the dashboard.
+  const userId = user?.id ?? null;
   useEffect(() => {
-    if (!user) {
+    if (!userId) {
       setIsAdmin(false);
+      setAdminCheckedFor(null);
       return;
     }
     let cancelled = false;
     const checkAdmin = async () => {
+      let admin = false;
       try {
-        const { data } = await supabase
+        const { data, error } = await supabase
           .from('admin_users')
           .select('user_id')
-          .eq('user_id', user.id)
+          .eq('user_id', userId)
           .maybeSingle();
-        if (!cancelled) setIsAdmin(!!data);
+        if (error) logError('Failed to check admin status', error);
+        admin = !error && !!data;
       } catch (error) {
-        if (!cancelled) {
-          logError('Failed to check admin status', error);
-          setIsAdmin(false);
-        }
+        logError('Failed to check admin status', error);
+      }
+      if (!cancelled) {
+        setIsAdmin(admin);
+        setAdminCheckedFor(userId);
       }
     };
     checkAdmin();
     return () => {
       cancelled = true;
     };
-  }, [user]);
+  }, [userId]);
+
+  const adminLoading = userId !== null && adminCheckedFor !== userId;
 
   const performSignUp: AuthContextValue['signUp'] = async (
     email,
@@ -107,22 +137,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     lastName,
     meta,
   ) => {
-    if (!isSupabaseConfigured) return { error: NOT_CONFIGURED_MESSAGE };
+    if (!isSupabaseConfigured) {
+      return { error: NOT_CONFIGURED_MESSAGE, needsEmailConfirmation: false };
+    }
 
     // Straight to Supabase Auth, which applies its own limits to the shopper
     // (Authentication → Rate Limits) and, with email confirmation on, answers
     // alike for new and existing addresses. The auth-sign-up Edge Function
     // this used to call added nothing on top (SECURITY_AUDIT.md A-13).
     try {
-      const { error } = await supabase.auth.signUp({
+      const { data, error } = await supabase.auth.signUp({
         email,
         password,
         options: { data: { first_name: firstName, last_name: lastName, ...(meta ?? {}) } },
       });
-      return { error: authErrorMessage(error) };
+      // With "Confirm email" on, Supabase returns no session until the link
+      // is clicked; with it off, the shopper is signed in straight away.
+      return { error: authErrorMessage(error), needsEmailConfirmation: !error && !data?.session };
     } catch (error) {
       logError('Sign-up request failed', error);
-      return { error: AUTH_UNREACHABLE_MESSAGE };
+      return { error: AUTH_UNREACHABLE_MESSAGE, needsEmailConfirmation: false };
     }
   };
 
@@ -155,20 +189,39 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return result;
   };
 
+  /**
+   * Signs out everywhere. When Supabase cannot be reached, supabase-js keeps
+   * the session, so the shopper would still look signed in on this device;
+   * fall back to clearing it locally.
+   */
   const signOut = async () => {
-    await supabase.auth.signOut();
+    let failure: unknown = null;
+    try {
+      const { error } = await supabase.auth.signOut();
+      failure = error;
+    } catch (error) {
+      failure = error;
+    }
+    if (failure) {
+      logError('Sign-out request failed; clearing the session on this device', failure);
+      try {
+        await supabase.auth.signOut({ scope: 'local' });
+      } catch (error) {
+        logError('Local sign-out failed', error);
+      }
+    }
   };
 
   const requestPasswordReset: AuthContextValue['requestPasswordReset'] = async email => {
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/reset-password`,
+      redirectTo: `${window.location.origin}${RESET_PASSWORD_PATH}`,
     });
-    return { error: error?.message ?? null };
+    return { error: authErrorMessage(error) };
   };
 
   const updatePassword: AuthContextValue['updatePassword'] = async newPassword => {
     const { error } = await supabase.auth.updateUser({ password: newPassword });
-    return { error: error?.message ?? null };
+    return { error: authErrorMessage(error) };
   };
 
   return (
@@ -176,7 +229,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       value={{
         user,
         session,
-        isAdmin,
+        isAdmin: isAdmin && !adminLoading,
+        adminLoading,
         loading,
         signUp,
         signIn,
