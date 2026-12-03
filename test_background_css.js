@@ -2,7 +2,7 @@
 const SUPABASE_URL = 'https://gfmxvvjqlhrnmidutjwx.supabase.co';
 const STORAGE_BUCKET = 'product-images';
 
-const sliderImg = (filename) => {
+const sliderImg = filename => {
   const encodedFilename = encodeURIComponent(filename);
   const url = `${SUPABASE_URL}/storage/v1/object/public/${STORAGE_BUCKET}/slider/${encodedFilename}`;
   console.log(`Generated URL for "${filename}": ${url}`);
