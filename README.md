@@ -97,20 +97,22 @@ The browser never decides a price. `create-order` (an Edge Function) validates t
 
 ## Edge Functions
 
-| Function                                          | Called by                  | Auth                                       |
-| ------------------------------------------------- | -------------------------- | ------------------------------------------ |
-| `create-order`                                    | Checkout page              | Public, rate-limited; guest or signed in   |
-| `verify-guest-order`, `resend-guest-verification` | Track-order page           | Public, needs email + order number + token |
-| `request-return`                                  | Account / guest order page | Owner or guest token                       |
-| `update-order-status`                             | Admin → Orders             | Admin JWT                                  |
-| `send-email`                                      | Other functions, admin     | Service role or admin JWT                  |
-| `send-back-in-stock`, `process-abandoned-carts`   | pg_cron (hourly / daily)   | `x-cron-secret`, service role or admin     |
-| `process-restock`                                 | Admin stock updates        | Admin JWT                                  |
-| `back-in-stock`, `record-abandoned-cart`          | Product page, cart         | Public, rate-limited                       |
-| `contact`, `create-support-ticket`, `chat-ai`     | Contact page, support chat | Public, rate-limited                       |
-| `auth-sign-in`, `auth-sign-up`                    | Login and register pages   | Public, rate-limited                       |
-| `handle-unsubscribe`                              | Links in emails            | Unsubscribe token, no rate limit           |
-| `log-admin-activity`                              | Admin dashboard            | Admin JWT                                  |
+| Function                                          | Called by                                                           | Auth                                                  |
+| ------------------------------------------------- | ------------------------------------------------------------------- | ----------------------------------------------------- |
+| `create-order`                                    | Checkout page                                                       | Public, rate-limited; guest or signed in              |
+| `verify-guest-order`, `resend-guest-verification` | Track-order page                                                    | Public, needs email + order number + token            |
+| `request-return`                                  | Account → order page                                                | Order owner (the function also accepts a guest token) |
+| `update-order-status`                             | Admin → Orders                                                      | Admin JWT                                             |
+| `process-restock`                                 | Admin stock updates                                                 | Admin JWT                                             |
+| `send-email`                                      | Other Edge Functions                                                | Service role or admin JWT                             |
+| `send-back-in-stock`, `process-abandoned-carts`   | pg_cron (hourly / daily)                                            | `x-cron-secret`, service role or admin                |
+| `record-abandoned-cart`                           | Bag                                                                 | Public, rate-limited                                  |
+| `contact`, `create-support-ticket`, `chat-ai`     | Contact page, newsletter form, support chat                         | Public, rate-limited                                  |
+| `auth-sign-in`, `auth-sign-up`                    | Login and register pages                                            | Public, rate-limited                                  |
+| `handle-unsubscribe`                              | Unsubscribe page (links in emails)                                  | Unsubscribe token, no rate limit                      |
+| `back-in-stock`                                   | Nothing: the product page writes `back_in_stock_requests` directly  | Public, rate-limited                                  |
+| `log-admin-activity`                              | Nothing, and not deployed: a database trigger records admin changes | Admin JWT                                             |
+| `payment-webhook`                                 | Nothing: retired, refuses every request (410)                       | JWT required                                          |
 
 Per-function JWT settings are in `supabase/config.toml`.
 

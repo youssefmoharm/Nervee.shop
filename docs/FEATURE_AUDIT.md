@@ -59,4 +59,4 @@ Every customer and admin feature, how it was checked in this audit (2026-12-02 t
 
 ## Not in the repository
 
-Four Edge Functions run in production without source in this repository: `payment-webhook`, `create-payment`, `security-test`, `process-order-notifications`. Nothing in the storefront calls them. See [SECURITY_AUDIT.md](./SECURITY_AUDIT.md) (A-08). The repository's `log-admin-activity` function is not deployed and nothing calls it; audit logging is done by the database trigger.
+Three Edge Functions run in production without source in this repository: `create-payment`, `security-test`, `process-order-notifications`. A fourth, `payment-webhook`, let anyone mark an order paid; it is now in the repository as a retired endpoint that refuses every request. Nothing in the storefront calls any of them. See [SECURITY_AUDIT.md](./SECURITY_AUDIT.md) (S-13, A-08). The repository's `log-admin-activity` function is not deployed and nothing calls it; audit logging is done by the database trigger.

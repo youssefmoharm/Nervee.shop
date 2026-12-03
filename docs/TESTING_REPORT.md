@@ -7,7 +7,7 @@ What is tested, the latest results, and what is not covered yet. Results are fro
 | Suite                           | Size                    | Latest result                                                                        | Runs where                                         |
 | ------------------------------- | ----------------------- | ------------------------------------------------------------------------------------ | -------------------------------------------------- |
 | Unit and component (Vitest)     | 25 files, 274 tests     | all pass                                                                             | CI `build` job; `npm run test -- --run`            |
-| Edge Function tests (Deno)      | 38 tests                | all pass                                                                             | CI `build` job; `npm run test:deno`                |
+| Edge Function tests (Deno)      | 41 tests                | all pass                                                                             | CI `build` job; `npm run test:deno`                |
 | Edge Function type-check        | all functions           | pass                                                                                 | CI `build` job (`deno check`)                      |
 | Database: migrations from empty | 67 migrations           | apply cleanly in order                                                               | CI `Database migrations + SQL tests`               |
 | Database: SQL tests             | 13 files                | all pass                                                                             | same job; `scripts/db-harness.sh`                  |
@@ -47,6 +47,7 @@ These ran on the live database in ways that leave no data behind:
 - A signed-in user can query `orders` again (it raised "permission denied" before 066).
 - After 068: anon cannot execute `place_order_with_idempotency`; the service role can; only 2 `SECURITY DEFINER` functions remain callable without signing in.
 - The deployed `create-order` (version 44) is identical to the repository, file for file.
+- The four Edge Functions deployed without source in the repository were read from production. `payment-webhook` let anyone mark an order paid or failed (SECURITY_AUDIT.md S-13); no order shows any sign of it. PR #28 replaces it with a retired version that `tests/deno/payment_webhook.test.ts` keeps inert: every request gets 410 and the code has no database access.
 
 ## Not covered
 
