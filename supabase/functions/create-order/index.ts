@@ -311,7 +311,6 @@ serve(async req => {
 
     // Add correlation ID to response headers for tracing
     const correlationId = generateCorrelationId();
-    req.headers.set('x-correlation-id', correlationId);
     const responseHeaders = {
       ...corsHeaders,
       'X-Correlation-Id': correlationId,
