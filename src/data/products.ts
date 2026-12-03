@@ -460,6 +460,12 @@ type Category_ = 'New Arrivals' | Product['category'];
 // NEW PRODUCTS (Migration 064)
 // ============================================
 
+// Photos uploaded to the public product-images bucket in Supabase Storage.
+const PRODUCT_PHOTOS =
+  'https://gfmxvvjqlhrnmidutjwx.supabase.co/storage/v1/object/public/product-images/';
+const HONEY_PHOTOS = PRODUCT_PHOTOS + 'honey-wide-leg-denim/size%2032/';
+const CARDIGAN_PHOTOS = PRODUCT_PHOTOS + 'heavy-ribbed-cardigan/meduim/';
+
 // Add new products to the products array
 products.push(
   {
@@ -477,8 +483,8 @@ products.push(
       {
         name: 'Dark Wash',
         hex: '#1a1a2e',
-        image: '/products/honey-wide-leg-denim/dark-wash/01-front.jpg',
-        hoverImage: '/products/honey-wide-leg-denim/dark-wash/02-back.jpg',
+        image: HONEY_PHOTOS + '01-front.jpeg',
+        hoverImage: HONEY_PHOTOS + '02-back.jpeg',
       },
     ],
     sizes: pantSizes(),
@@ -493,8 +499,9 @@ products.push(
       'Do not dry clean',
     ],
     gallery: [
-      '/products/honey-wide-leg-denim/dark-wash/01-front.jpg',
-      '/products/honey-wide-leg-denim/dark-wash/02-back.jpg',
+      HONEY_PHOTOS + '01-front.jpeg',
+      HONEY_PHOTOS + '02-back.jpeg',
+      HONEY_PHOTOS + '03-side.jpeg',
     ],
     fitNotes: 'Extra wide-leg fit - designed for a relaxed, exaggerated drape',
   },
@@ -513,8 +520,8 @@ products.push(
       {
         name: 'Ivory Cream',
         hex: '#f5f5dc',
-        image: '/products/heavy-ribbed-cardigan/ivory-cream/01-front.jpg',
-        hoverImage: '/products/heavy-ribbed-cardigan/ivory-cream/02-side.jpg',
+        image: CARDIGAN_PHOTOS + '01-front.jpeg',
+        hoverImage: CARDIGAN_PHOTOS + '02-back.jpeg',
       },
     ],
     sizes: standardSizes(),
@@ -529,8 +536,9 @@ products.push(
       'Do not dry clean',
     ],
     gallery: [
-      '/products/heavy-ribbed-cardigan/ivory-cream/01-front.jpg',
-      '/products/heavy-ribbed-cardigan/ivory-cream/02-side.jpg',
+      CARDIGAN_PHOTOS + '01-front.jpeg',
+      CARDIGAN_PHOTOS + '02-back.jpeg',
+      CARDIGAN_PHOTOS + '03-side.jpeg',
     ],
     fitNotes: 'Relaxed drop-shoulder fit - size down for a more fitted look',
   },
