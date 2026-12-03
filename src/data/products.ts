@@ -1,6 +1,20 @@
 import type { Collection, Product } from '../types';
 
 // Production images are served from Supabase Storage; local placeholder until then.
+const SUPABASE_URL = 'https://gfmxvvjqlhrnmidutjwx.supabase.co';
+const STORAGE_BUCKET = 'product-images'; // Your bucket name
+
+// Helper function to get Supabase Storage URL
+const supabaseImg = (path: string) => {
+  if (path.startsWith('/products/')) {
+    // Construct Supabase Storage URL
+    return `${SUPABASE_URL}/storage/v1/object/public/${STORAGE_BUCKET}${path}`;
+  }
+  // Fallback to placeholder
+  return `/placeholder-product.svg`;
+};
+
+// Keep the old img function for backward compatibility with existing products
 const img = (_productSlug?: string, _color?: string) => `/placeholder-product.svg`;
 
 export const collections: Collection[] = [
@@ -477,8 +491,8 @@ products.push(
       {
         name: 'Dark Wash',
         hex: '#1a1a2e',
-        image: '/products/honey-wide-leg-denim/dark-wash/01-front.jpg',
-        hoverImage: '/products/honey-wide-leg-denim/dark-wash/02-back.jpg',
+        image: supabaseImg('/products/honey-wide-leg-denim/dark-wash/01-front.jpg'),
+        hoverImage: supabaseImg('/products/honey-wide-leg-denim/dark-wash/02-back.jpg'),
       },
     ],
     sizes: pantSizes(),
@@ -493,8 +507,8 @@ products.push(
       'Do not dry clean',
     ],
     gallery: [
-      '/products/honey-wide-leg-denim/dark-wash/01-front.jpg',
-      '/products/honey-wide-leg-denim/dark-wash/02-back.jpg',
+      supabaseImg('/products/honey-wide-leg-denim/dark-wash/01-front.jpg'),
+      supabaseImg('/products/honey-wide-leg-denim/dark-wash/02-back.jpg'),
     ],
     fitNotes: 'Extra wide-leg fit - designed for a relaxed, exaggerated drape',
   },
@@ -513,8 +527,8 @@ products.push(
       {
         name: 'Ivory Cream',
         hex: '#f5f5dc',
-        image: '/products/heavy-ribbed-cardigan/ivory-cream/01-front.jpg',
-        hoverImage: '/products/heavy-ribbed-cardigan/ivory-cream/02-side.jpg',
+        image: supabaseImg('/products/heavy-ribbed-cardigan/ivory-cream/01-front.jpg'),
+        hoverImage: supabaseImg('/products/heavy-ribbed-cardigan/ivory-cream/02-side.jpg'),
       },
     ],
     sizes: standardSizes(),
@@ -529,9 +543,9 @@ products.push(
       'Do not dry clean',
     ],
     gallery: [
-      '/products/heavy-ribbed-cardigan/ivory-cream/01-front.jpg',
-      '/products/heavy-ribbed-cardigan/ivory-cream/02-side.jpg',
+      supabaseImg('/products/heavy-ribbed-cardigan/ivory-cream/01-front.jpg'),
+      supabaseImg('/products/heavy-ribbed-cardigan/ivory-cream/02-side.jpg'),
     ],
     fitNotes: 'Relaxed drop-shoulder fit - size down for a more fitted look',
-  }
+  },
 );

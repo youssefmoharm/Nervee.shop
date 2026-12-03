@@ -9,7 +9,20 @@ interface CarouselSlide {
   description: string;
   ctaLabel: string;
   ctaLink: string;
+  image: string;
 }
+
+const SUPABASE_URL = 'https://gfmxvvjqlhrnmidutjwx.supabase.co';
+const STORAGE_BUCKET = 'product-images'; // CHANGE THIS TO YOUR ACTUAL BUCKET NAME
+
+// Helper function to get Supabase Storage URL for slider images
+const sliderImg = (filename: string) => {
+  // Encode the filename for URLs (spaces become %20)
+  const encodedFilename = encodeURIComponent(filename);
+  const url = `${SUPABASE_URL}/storage/v1/object/public/${STORAGE_BUCKET}/slider/${encodedFilename}`;
+  console.log(`Slider image URL for ${filename}: ${url}`);
+  return url;
+};
 
 /** Editorial slides — no discount claims unless a live promo backs them. */
 const slides: CarouselSlide[] = [
@@ -19,6 +32,7 @@ const slides: CarouselSlide[] = [
     description: 'The pieces that become part of who you are. Shop the new collection.',
     ctaLabel: 'Shop New Drop',
     ctaLink: '/shop?category=New%20Arrivals',
+    image: sliderImg('slide 1.jpeg'), // الفايل نيم الصحيح
   },
   {
     id: 'slide-2',
@@ -26,6 +40,7 @@ const slides: CarouselSlide[] = [
     description: 'Heavyweight cotton staples you reach for first. Cool but chic, always.',
     ctaLabel: 'Shop Core',
     ctaLink: '/collections/core-essentials',
+    image: sliderImg('slide 2.jpeg'), // الفايل نيم الصحيح
   },
   {
     id: 'slide-3',
@@ -33,6 +48,7 @@ const slides: CarouselSlide[] = [
     description: 'Numbered releases. Small batches. Never coming back.',
     ctaLabel: 'Shop Archive',
     ctaLink: '/collections/nerve-archive',
+    image: sliderImg('slide 3.jpeg'), // الفايل نيم الصحيح
   },
   {
     id: 'slide-4',
@@ -40,6 +56,7 @@ const slides: CarouselSlide[] = [
     description: 'Technical cuts built for the pace of the city.',
     ctaLabel: 'Shop Street Form',
     ctaLink: '/collections/street-form',
+    image: sliderImg('slide 4.jpeg'), // الفايل نيم الصحيح
   },
 ];
 
@@ -146,8 +163,20 @@ export default function HeroCarousel() {
       aria-roledescription="carousel"
       aria-label={t('Featured collections')}
     >
-      {/* Brand surface — navy field + signature checker accents (no stock filler art) */}
-      <div className="absolute inset-0 bg-navy" aria-hidden="true">
+      {/* Background image for current slide */}
+      <div
+        className="absolute inset-0 bg-cover bg-center transition-opacity duration-1000"
+        style={{
+          backgroundImage: `url(${slide.image})`,
+        }}
+        aria-hidden="true"
+      />
+
+      {/* Dark overlay for better text readability */}
+      <div className="absolute inset-0 bg-navy/50" aria-hidden="true" />
+
+      {/* Brand surface — navy field + signature checker accents */}
+      <div className="absolute inset-0" aria-hidden="true">
         <div className="absolute inset-0 opacity-[0.07] nv-checker-inv" />
         <div className="absolute -end-24 -top-24 w-[420px] h-[420px] md:w-[560px] md:h-[560px] bg-navy-2 rotate-12" />
         <div className="absolute -start-32 -bottom-40 w-[380px] h-[380px] md:w-[520px] md:h-[520px] nv-checker opacity-20" />
