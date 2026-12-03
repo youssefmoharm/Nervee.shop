@@ -1,4 +1,4 @@
--- Migration 070: every foreign key in public has an index on its columns,
+-- Migration 072: every foreign key in public has an index on its columns,
 -- and no table keeps two identical indexes. Same rules as the Supabase
 -- advisors unindexed_foreign_keys and duplicate_index, so a new migration
 -- that adds a foreign key without an index fails here first.

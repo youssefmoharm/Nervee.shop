@@ -1,11 +1,11 @@
--- Migration 069: "talk to a person" in the support chat creates a ticket.
+-- Migration 071: "talk to a person" in the support chat creates a ticket.
 --   * the service role (create-support-ticket edge function) creates a ticket
 --     for a guest's conversation, with the email the guest typed, a TK-
 --     number and a category, and the conversation waits for a response
 --   * it also creates one for a signed-in shopper's conversation (012's owner
 --     check refused the service role there)
 --   * a second ticket for the same conversation is refused
---   * signed-in users cannot call the conversation helpers (069/070)
+--   * signed-in users cannot call the conversation helpers (071/072)
 \set ON_ERROR_STOP 1
 BEGIN;
 

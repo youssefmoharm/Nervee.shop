@@ -1,4 +1,4 @@
--- Migration 070: Index the remaining foreign keys, drop duplicate indexes and
+-- Migration 072: Index the remaining foreign keys, drop duplicate indexes and
 -- keep the chat helpers server-side (forward-only, idempotent)
 -- Date: 2026-12-03
 --
@@ -18,7 +18,7 @@
 --      change its topic. Only the chat-ai edge function calls
 --      update_conversation_metadata (service role) and nothing calls
 --      close_conversation, so signed-in users lose EXECUTE and nothing the
---      storefront or the dashboard does changes. 069 already made
+--      storefront or the dashboard does changes. 071 already made
 --      create_ticket_from_chat service-role only.
 --
 -- The tables are small, so plain CREATE INDEX holds its lock for moments.

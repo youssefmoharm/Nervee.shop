@@ -1,4 +1,4 @@
--- Migration 069: Asking the support chat for a person creates a ticket again
+-- Migration 071: Asking the support chat for a person creates a ticket again
 -- (forward-only, idempotent)
 -- Date: 2026-12-03
 --
