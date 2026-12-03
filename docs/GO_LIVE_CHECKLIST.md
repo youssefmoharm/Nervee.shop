@@ -44,7 +44,7 @@ tracked below)
       `VITE_SENTRY_DSN` configured.
 - [x] `VITE_APP_URL=https://www.nerveey.shop` is now set in Vercel Production;
       it is included in the current production deployment.
-- [x] Owner-confirmed `nerveey.shop@gmail.com` is set as `VITE_SUPPORT_EMAIL`
+- [x] Owner-confirmed `nerveey.shop58@gmail.com` is set as `VITE_SUPPORT_EMAIL`
       in Vercel Production.
 - [x] GA4 Measurement ID from the owner is set as `VITE_GA_ID` in Vercel
       Production, included in the Ready deployment, and verified not to load

@@ -27,7 +27,7 @@ interface TicketRequest {
 const ALLOWED_PRIORITIES = new Set(['urgent', 'normal', 'low']);
 
 /** The store's public support address (also the chat widget's default). */
-const DEFAULT_SUPPORT_INBOX = 'nerveey.shop@gmail.com';
+const DEFAULT_SUPPORT_INBOX = 'nerveey.shop58@gmail.com';
 
 function sanitize(text: string, max: number): string {
   return text.trim().slice(0, max).replace(/[<>]/g, '');
@@ -292,11 +292,11 @@ function generateConfirmationEmail(ticketNumber: string, subject: string): strin
             <p style="margin: 0; color: #666;"><strong>Subject:</strong></p>
             <p style="margin: 5px 0; font-size: 16px;">${escapeHtml(subject)}</p>
           </div>
-          <p style="color: #666; margin-bottom: 20px;">Our support team will review your ticket and respond within 24 hours.</p>
+          <p style="color: #666; margin-bottom: 20px;">Our support team will review your ticket and reply by email.</p>
         </div>
         <div style="background: #f8f9fa; padding: 20px; text-align: center; color: #666; font-size: 12px;">
           <p style="margin: 0;">NERVE - Cool but Chic</p>
-          <p style="margin: 5px 0 0 0;">hello@nerveey.shop</p>
+          <p style="margin: 5px 0 0 0;">nerveey.shop58@gmail.com</p>
         </div>
       </div>
     </body>

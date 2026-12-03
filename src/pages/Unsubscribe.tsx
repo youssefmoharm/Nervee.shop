@@ -180,10 +180,12 @@ export default function Unsubscribe() {
               <p className="text-xs text-gray-600">
                 {t('Questions? Contact us at')}{' '}
                 <a
-                  href={`mailto:${import.meta.env.VITE_SUPPORT_EMAIL || 'nerveey.shop@gmail.com'}`}
+                  href={`mailto:${
+                    import.meta.env.VITE_SUPPORT_EMAIL || 'nerveey.shop58@gmail.com'
+                  }`}
                   className="text-navy font-semibold"
                 >
-                  {import.meta.env.VITE_SUPPORT_EMAIL || 'nerveey.shop@gmail.com'}
+                  {import.meta.env.VITE_SUPPORT_EMAIL || 'nerveey.shop58@gmail.com'}
                 </a>
               </p>
             </div>
@@ -202,7 +204,7 @@ export default function Unsubscribe() {
             <div className="border-t pt-6 space-y-3">
               <p className="text-sm text-gray-600">{t('Need help?')}</p>
               <a
-                href={`mailto:${import.meta.env.VITE_SUPPORT_EMAIL || 'nerveey.shop@gmail.com'}`}
+                href={`mailto:${import.meta.env.VITE_SUPPORT_EMAIL || 'nerveey.shop58@gmail.com'}`}
                 className="block w-full bg-navy text-white py-2 rounded-lg hover:bg-navy-2 transition text-center font-medium"
               >
                 {t('Contact Support')}

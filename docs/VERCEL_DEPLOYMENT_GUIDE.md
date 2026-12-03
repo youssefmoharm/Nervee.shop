@@ -152,7 +152,7 @@ VITE_SUPPORT_EMAIL=
 | `VITE_SUPABASE_ANON_KEY` | `your_supabase_anon_key_here`          | From .env            |
 | `VITE_ENV`               | `production`                           | For prod             |
 | `VITE_APP_URL`           | `https://www.nerveey.shop`             | Your domain          |
-| `VITE_SUPPORT_EMAIL`     | `nerveey.shop@gmail.com`               | Support email        |
+| `VITE_SUPPORT_EMAIL`     | `nerveey.shop58@gmail.com`               | Support email        |
 | `VITE_SENTRY_DSN`        | (Real DSN from Sentry)                 | Only if using Sentry |
 | `VITE_GA_ID`             | (Your GA4 ID)                          | Only if using GA4    |
 

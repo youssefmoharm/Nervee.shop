@@ -14,7 +14,7 @@ import { formatEGP } from '../lib/format';
 import { trackContact } from '../lib/analytics';
 import { useI18n } from '../lib/i18n';
 
-const SUPPORT_EMAIL = import.meta.env.VITE_SUPPORT_EMAIL || 'nerveey.shop@gmail.com';
+const SUPPORT_EMAIL = import.meta.env.VITE_SUPPORT_EMAIL || 'nerveey.shop58@gmail.com';
 
 /**
  * Coarse inquiry categories for the `contact` analytics event. Only the
@@ -92,7 +92,7 @@ export function Contact() {
   useSEO({
     title: 'Contact Us | NERVE',
     description:
-      'Got questions about sizing, your order, or just want to say hi? Reach NERVE via email or Instagram DM — we usually reply within 24 hours.',
+      'Got questions about sizing, your order, or just want to say hi? Reach NERVE via email or Instagram DM and we will get back to you.',
   });
   const [form, setForm] = useState({ name: '', email: '', subject: '', message: '', website: '' });
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
@@ -131,7 +131,7 @@ export function Contact() {
         </a>
       </p>
       <p className="ps-4 text-navy/60 text-sm">
-        For order inquiries, general questions, or love letters. We usually reply within 24 hours!
+        For order inquiries, general questions, or love letters.
       </p>
 
       <p className="pt-2">
@@ -447,7 +447,7 @@ const shopFaqs = [
   {
     question: 'How do I track my order?',
     answer:
-      'Use the Track Order page with your order number, or check the tracking link emailed once your order ships. You can also email nerveey.shop@gmail.com.',
+      'Use the Track Order page with your order number, or check the tracking link emailed once your order ships. You can also email nerveey.shop58@gmail.com.',
   },
   {
     question: 'Can I cancel my order?',
@@ -477,7 +477,7 @@ const shopFaqs = [
   {
     question: 'How do I contact customer support?',
     answer:
-      'Email nerveey.shop@gmail.com or DM @gotthenerve58 on Instagram. We usually reply within 24 hours, Saturday to Thursday 10 AM – 10 PM.',
+      'Email nerveey.shop58@gmail.com or DM @gotthenerve58 on Instagram. We reply Saturday to Thursday, 10 AM – 10 PM.',
   },
 ];
 

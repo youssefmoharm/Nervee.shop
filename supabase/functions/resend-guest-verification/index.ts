@@ -145,7 +145,7 @@ serve(async req => {
         <p>Hi, here's your updated tracking link for order <strong>#${orderNumber}</strong>:</p>
         <p style="margin:24px 0;"><a href="${trackingLink}" style="background:#061735;color:#fff;padding:12px 24px;text-decoration:none;font-size:13px;">Track Your Order</a></p>
         <p style="color:#71717a;font-size:13px;">This link expires in 30 days. If you didn't request this, you can ignore this email.</p>
-        <p style="color:#71717a;font-size:12px;">NERVE — Cool but Chic · hello@nerveey.shop</p>
+        <p style="color:#71717a;font-size:12px;">NERVE — Cool but Chic · nerveey.shop58@gmail.com</p>
       </div>`;
 
     const sendResult = await sendEmail(email, `Track Order #${orderNumber}`, html, 'transactional');
