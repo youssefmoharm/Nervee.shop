@@ -533,5 +533,5 @@ products.push(
       '/products/heavy-ribbed-cardigan/ivory-cream/02-side.jpg',
     ],
     fitNotes: 'Relaxed drop-shoulder fit - size down for a more fitted look',
-  }
+  },
 );
