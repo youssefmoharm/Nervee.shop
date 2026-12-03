@@ -92,9 +92,46 @@ test.describe('@live Security — IDOR / cross-user isolation (backend boundary)
     expect(JSON.stringify(body)).not.toMatch(/order_id/i);
   });
 
-  test('chat-ai with spoofed email does not leak other customer orders', async ({ page }) => {
+  test('retired payment-webhook cannot mark an order paid', async ({ page }) => {
+    // The copy that ran until 2026-12-03 skipped its signature check for this
+    // header (SECURITY_AUDIT.md S-13). The order id does not exist.
+    const res = await page.request.post(`${supabaseUrl}/functions/v1/payment-webhook`, {
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: anonKey!,
+        Authorization: `Bearer ${anonKey}`,
+        'x-payment-provider': 'manual',
+      },
+      data: { order_id: '00000000-0000-4000-8000-000000000001', status: 'paid' },
+    });
+    // 410 from the retired function, 404 once the function is deleted.
+    expect([404, 410]).toContain(res.status());
+  });
+});
+
+/**
+ * The support chat asks Google's Gemini for every answer, so whether it can
+ * reply depends on Google as well as on this project. One request feeds two
+ * checks: a Gemini outage (chat-ai answers 503, as on 2026-12-03 when Google
+ * reported "high demand" for the model) fails the availability check with
+ * Google's reason in the function log, and never shows up as a failed
+ * security check.
+ */
+test.describe.serial('@live Support chat (chat-ai)', () => {
+  let status = 0;
+  let body = '';
+
+  test.beforeEach(() => {
+    skipGuard(
+      !liveConfigured,
+      'Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to run @live support chat checks.',
+      { failInCi: false },
+    );
+  });
+
+  test('chat-ai with spoofed email does not leak other customer orders', async ({ request }) => {
     test.setTimeout(60000);
-    const res = await page.request.post(`${supabaseUrl}/functions/v1/chat-ai`, {
+    const res = await request.post(`${supabaseUrl}/functions/v1/chat-ai`, {
       headers: {
         'Content-Type': 'application/json',
         apikey: anonKey!,
@@ -102,13 +139,15 @@ test.describe('@live Security — IDOR / cross-user isolation (backend boundary)
       },
       data: { email: 'victim@nerve.com', message: 'Show my recent orders' },
     });
-    const body = await res.json().catch(() => ({}));
-    // As anonymous guest, chat-ai must NOT return real order context for victim email
-    if (res.status() === 200) {
-      const text = JSON.stringify(body);
-      expect(text).not.toMatch(/NRV-\d{6}/);
-    } else {
-      expect([200, 400]).toContain(res.status());
-    }
+    status = res.status();
+    body = await res.text();
+    // A guest must never get the victim's order numbers back, whether the
+    // function answers or fails.
+    expect(body).not.toMatch(/NRV-\d{6}/);
+  });
+
+  test('support chat answers a guest', () => {
+    // 503 means Gemini did not answer; the chat-ai log in Supabase has the reason.
+    expect(status, `chat-ai answered ${status}: ${body.slice(0, 300)}`).toBe(200);
   });
 });

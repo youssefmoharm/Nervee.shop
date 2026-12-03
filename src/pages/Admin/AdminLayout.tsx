@@ -16,15 +16,16 @@ const links = [
 ];
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
-  const { signOut, isAdmin, loading } = useAuth();
+  const { signOut, isAdmin, loading, adminLoading } = useAuth();
+  const checking = loading || adminLoading;
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
   // Redirect non-admins to home
   useEffect(() => {
-    if (!loading && !isAdmin) {
+    if (!checking && !isAdmin) {
       window.location.href = '/';
     }
-  }, [isAdmin, loading]);
+  }, [isAdmin, checking]);
 
   // Admin routes must never be indexed and should not inherit the previous
   // page's title/canonical (AUDIT SEO-03).
@@ -34,8 +35,8 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     robots: 'noindex, nofollow',
   });
 
-  // Show access denied screen during auth check
-  if (loading) {
+  // Show a spinner while the session and the admin check load
+  if (checking) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-white text-navy">
         <div className="text-center">
