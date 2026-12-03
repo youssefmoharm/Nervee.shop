@@ -3,9 +3,11 @@ import { Link, Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
 export default function AdminRoute({ children }: { children: ReactNode }) {
-  const { user, isAdmin, loading } = useAuth();
+  const { user, isAdmin, loading, adminLoading } = useAuth();
 
-  if (loading) {
+  // Until the admin check answers, isAdmin is false for admins too: show the
+  // spinner rather than a moment of "Access Denied".
+  if (loading || adminLoading) {
     return (
       <div className="min-h-screen bg-white flex items-center justify-center">
         <div className="nv-checker w-10 h-10 animate-pulse" />
