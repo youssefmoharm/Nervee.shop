@@ -1,6 +1,12 @@
 # NERVE — Concept Store
 
 <p align="center">
+  <a href="https://www.nerveey.shop/">
+    <img src="https://www.nerveey.shop/assets/images/nerve-logo.webp" alt="NERVE Concept Store" width="280" />
+  </a>
+</p>
+
+<p align="center">
   <strong>Modern Streetwear. Distinct Identity. Seamless Shopping.</strong>
 </p>
 
@@ -14,6 +20,15 @@
   <a href="https://github.com/youssefmoharm/Nervee.shop"><strong>GitHub Repository</strong></a>
 </p>
 
+<p align="center">
+  <a href="https://github.com/youssefmoharm/Nervee.shop/actions/workflows/ci.yml"><img src="https://github.com/youssefmoharm/Nervee.shop/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status" /></a>
+  <a href="https://github.com/youssefmoharm/Nervee.shop/blob/main/LICENSE"><img src="https://img.shields.io/github/license/youssefmoharm/Nervee.shop" alt="License" /></a>
+  <a href="https://img.shields.io/badge/Node.js-%3E%3D22.12-339933?logo=nodedotjs&logoColor=white"><img src="https://img.shields.io/badge/Node.js-%3E%3D22.12-339933?logo=nodedotjs&logoColor=white" alt="Node.js 22.12+" /></a>
+  <a href="https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black"><img src="https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black" alt="React 18" /></a>
+  <a href="https://github.com/youssefmoharm/Nervee.shop/stargazers"><img src="https://img.shields.io/github/stars/youssefmoharm/Nervee.shop" alt="GitHub stars" /></a>
+  <a href="https://github.com/youssefmoharm/Nervee.shop/network/members"><img src="https://img.shields.io/github/forks/youssefmoharm/Nervee.shop" alt="GitHub forks" /></a>
+</p>
+
 ---
 
 ## About NERVE
@@ -25,6 +40,20 @@ The platform was developed to provide customers with a modern, intuitive, and re
 From product discovery and size-specific product variations to checkout, inventory management, and order tracking, NERVE combines modern frontend engineering with a secure and scalable backend architecture.
 
 **Official Website:** https://www.nerveey.shop/
+
+## Screenshots
+
+Live page previews (generated on demand):
+
+| Homepage | Product details |
+|---|---|
+| <a href="https://www.nerveey.shop/"><img src="https://image.thum.io/get/width/1000/crop/760/noanimate/https://www.nerveey.shop/" alt="NERVE homepage preview" /></a> | <a href="https://www.nerveey.shop/product/nerve-core-tee"><img src="https://image.thum.io/get/width/1000/crop/760/noanimate/https://www.nerveey.shop/product/nerve-core-tee" alt="NERVE product details preview" /></a> |
+
+| Shopping cart | Admin dashboard |
+|---|---|
+| <a href="https://www.nerveey.shop/cart"><img src="https://image.thum.io/get/width/1000/crop/760/noanimate/https://www.nerveey.shop/cart" alt="NERVE shopping cart preview" /></a> | <a href="https://www.nerveey.shop/admin"><img src="https://image.thum.io/get/width/1000/crop/760/noanimate/https://www.nerveey.shop/admin" alt="NERVE admin dashboard preview; authentication required" /></a> |
+
+> The admin route is protected. Without an authorized admin session, its preview may show the sign-in or access-control screen.
 
 ---
 
