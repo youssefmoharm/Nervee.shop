@@ -274,6 +274,7 @@ serve(async req => {
           `Order Confirmed — #${fullOrder.order_number}`,
           orderConfirmedEmail(fullOrder, items ?? [], trackingLink),
           'order_confirmation',
+          `order-confirmation-${fullOrder.id}`,
         );
         if (!sendResult.success) {
           console.error('Order confirmation email failed:', sendResult.error);
@@ -289,6 +290,7 @@ serve(async req => {
           `Order Confirmed — #${fullOrder.order_number}`,
           orderConfirmedEmail(fullOrder, items ?? []),
           'order_confirmation',
+          `order-confirmation-${fullOrder.id}`,
         );
         if (!sendResult.success) {
           console.error('Order confirmation email failed:', sendResult.error);
