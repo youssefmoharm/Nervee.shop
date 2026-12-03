@@ -150,39 +150,13 @@ NERVE is built using modern technologies selected for maintainability, performan
 
 ## System Architecture
 
-The platform follows a modern frontend-and-backend architecture.
+The diagram below shows how customers and administrators interact with the React application, how browser requests reach Supabase, and where core data and external integrations are handled.
 
-```text
-                  NERVE E-COMMERCE
-                         |
-             +-----------+-----------+
-             |                       |
-        CUSTOMER                  ADMIN
-             |                       |
-             +-----------+-----------+
-                         |
-                  React Frontend
-                         |
-                  Application Layer
-                         |
-             +-----------+-----------+
-             |                       |
-       Supabase Client          Edge Functions
-             |                       |
-             +-----------+-----------+
-                         |
-                  Supabase Backend
-                         |
-          +--------------+--------------+
-          |              |              |
-      PostgreSQL       Storage        Auth
-          |
-     Row Level Security
-```
+<p align="center">
+  <img src="./docs/architecture.svg" alt="NERVE system architecture diagram" width="100%" />
+</p>
 
-The architecture separates customer-facing functionality from privileged administrative and backend operations.
-
-Sensitive operations, including order creation and stock validation, are handled server-side.
+Checkout and other sensitive operations are validated server-side. The Edge Function verifies the request and delegates order placement to database-side logic, which rechecks prices and stock, applies the applicable discount and shipping rules, and uses idempotency protection to make retries safer.
 
 ---
 
