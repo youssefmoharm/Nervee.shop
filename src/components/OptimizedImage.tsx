@@ -17,6 +17,9 @@ import { safeImageSrc } from '../lib/images';
 interface OptimizedImageProps extends Omit<HTMLAttributes<HTMLImageElement>, 'src' | 'alt'> {
   src?: string;
   alt?: string;
+  /** Optional responsive candidates; dropped (falling back to `src`) if they fail to load. */
+  srcSet?: string;
+  sizes?: string;
   width?: number;
   height?: number;
   aspectRatio?: string;
@@ -38,6 +41,8 @@ interface OptimizedImageProps extends Omit<HTMLAttributes<HTMLImageElement>, 'sr
 export default function OptimizedImage({
   src = '',
   alt = '',
+  srcSet,
+  sizes,
   width,
   height,
   aspectRatio,
@@ -51,12 +56,19 @@ export default function OptimizedImage({
 }: OptimizedImageProps) {
   const [isLoaded, setIsLoaded] = useState(false);
   const [hasError, setHasError] = useState(false);
+  const [srcSetFailed, setSrcSetFailed] = useState(false);
+  const activeSrcSet = srcSet && !srcSetFailed ? srcSet : undefined;
 
   const handleLoad = () => {
     setIsLoaded(true);
   };
 
   const handleError = () => {
+    if (activeSrcSet) {
+      // Optimised variant unavailable (e.g. local preview) — retry the original.
+      setSrcSetFailed(true);
+      return;
+    }
     setHasError(true);
     setIsLoaded(true);
   };
@@ -87,6 +99,8 @@ export default function OptimizedImage({
       <img
         decoding="async"
         src={safeImageSrc(src)}
+        srcSet={activeSrcSet}
+        sizes={activeSrcSet ? sizes : undefined}
         alt={alt}
         width={width}
         height={height}
