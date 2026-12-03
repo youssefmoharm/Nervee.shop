@@ -24,7 +24,7 @@ Full details: [SECURITY_AUDIT.md](./SECURITY_AUDIT.md), [FEATURE_AUDIT.md](./FEA
 
 - **Repository = production.** All 67 migrations (001 to 068, there is no 058) are recorded in production; all 48 database functions match the tested build; the deployed `create-order` matches the repository file for file.
 - **Checkout works on the live database.** A rolled-back test placed order `NRV-100000` (1,150 EGP), returned the same order for the same key, and decremented stock before rolling back.
-- **Tests:** 274 unit tests, 41 Edge Function tests, 13 SQL test files on a database built from every migration, the oversell and double-submit concurrency test, and 10 live smoke checks against www.nerveey.shop after both deploys. All pass.
+- **Tests:** 274 unit tests, 52 Edge Function tests, 13 SQL test files on a database built from every migration, the oversell and double-submit concurrency test, and 10 live smoke checks against www.nerveey.shop after both deploys. All pass.
 - **Security advisor:** errors down from 4 to 2 (both intentional views); functions callable without signing in down from 20 to the 2 the storefront needs.
 
 ## Before announcing the store
@@ -45,7 +45,6 @@ Full details: [SECURITY_AUDIT.md](./SECURITY_AUDIT.md), [FEATURE_AUDIT.md](./FEA
 | Soon          | Require the `build` and `Database migrations + SQL tests` checks before merging to `main`; today a red pull request can be merged, and merging deploys it         | GitHub → Settings → Rules                                                |
 | When ready    | Turn on back-in-stock and abandoned-cart emails (Vault secrets plus `CRON_SECRET`); this emails real customers                                                    | [DEPLOYMENT_GUIDE.md](./DEPLOYMENT_GUIDE.md#3-scheduled-jobs)            |
 | When ready    | A staging Supabase project and `PREVIEW_URL` / `E2E_SUPABASE_*` in GitHub, so the 22 Playwright specs run before each merge                                       | [DEPLOYMENT_GUIDE.md](./DEPLOYMENT_GUIDE.md#7-a-new-environment-staging) |
-| When ready    | Fix Vercel preview deployments (they fail on every pull request); set the Preview environment variables                                                           | Vercel                                                                   |
 | Housekeeping  | Turn on Dependency graph so the dependency review check can pass                                                                                                  | GitHub → Settings → Code security                                        |
 | Decision      | Data retention (the cleanup jobs from migration 007 are not in production), Arabic storefront, reviewer names shown in full                                       | —                                                                        |
 
