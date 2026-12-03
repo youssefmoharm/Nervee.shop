@@ -1,4 +1,4 @@
-export type Size = 'XS' | 'S' | 'M' | 'L' | 'XL' | 'XXL';
+export type Size = string;
 
 export type Badge = 'NEW' | 'BEST SELLER' | 'LIMITED' | 'SALE' | 'RESTOCKED' | null;
 
@@ -21,7 +21,7 @@ export interface Product {
   slug: string;
   name: string;
   category: Category;
-  collectionId: string;
+  collectionId?: string | null;
   price: number;
   compareAtPrice?: number;
   currency: 'EGP';
