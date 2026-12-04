@@ -198,7 +198,7 @@ CREATE POLICY "Allow admin upload" ON storage.objects
 **_REMOVED_**
 npm run dev
 
-````
+```
 
 Navigate to:
 
@@ -226,7 +226,7 @@ Navigate to:
 
 ### Issue: Placeholder Always Showing
 
-**Cause:** Supabase not configured  
+**Cause:** Supabase not configured
 **Solution:**
 
 1. Check `.env.local` has `VITE_API_URL` and `VITE_ANON_KEY`
@@ -235,7 +235,7 @@ Navigate to:
 
 ### Issue: Images Load But Wrong Size
 
-**Cause:** Responsive srcSet not working  
+**Cause:** Responsive srcSet not working
 **Solution:**
 
 1. Clear browser cache
@@ -244,7 +244,7 @@ Navigate to:
 
 ### Issue: WebP/AVIF Not Loading
 
-**Cause:** Browser doesn't support format  
+**Cause:** Browser doesn't support format
 **Solution:**
 
 1. Automatic fallback to JPEG (expected behavior)
@@ -253,7 +253,7 @@ Navigate to:
 
 ### Issue: Console Warnings About Images
 
-**Cause:** Image failed to load  
+**Cause:** Image failed to load
 **Solution:**
 
 1. Check file exists in Supabase Storage
@@ -343,3 +343,4 @@ Navigate to:
 ---
 
 **Note:** Images will work with placeholders immediately. You can replace them later with real product images in Supabase Storage using the exact folder structure described above.
+```

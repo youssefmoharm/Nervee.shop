@@ -768,7 +768,8 @@ test.describe('Admin — home page section items @mocked', () => {
     await expect(page.getByTestId('content-editor-home_sections')).toBeVisible({
       timeout: 15000,
     });
-    expect(listArgs).toMatchObject({ p_status: 'active' });
+    // The product picker's list call can land just after the editor paints.
+    await expect.poll(() => listArgs, { timeout: 10000 }).toMatchObject({ p_status: 'active' });
 
     // New drop: pick a product and give it its own thumbnail.
     await expect(page.getByText('No products picked: the 8 newest products show.')).toBeVisible();

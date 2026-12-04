@@ -11,15 +11,15 @@ tracked below)
 
 ## 1. Verification gates — ✅
 
-| Gate                    | Status | Evidence                                          |
-| ----------------------- | ------ | ------------------------------------------------- |
-| `npm run typecheck`     | ✅     | tsc, 0 errors                                     |
-| `npm run lint`          | ✅     | 0 errors, 38 warnings                             |
-| `npm run format:check`  | ✅     | prettier clean (incl. this file)                  |
-| `npm run test -- --run` | ✅     | 271/271 pass (25 files)                           |
-| `npx playwright test`   | ✅     | 255 pass / 0 fail / 24 skipped (3 browsers)       |
-| `npm run build`         | ✅     | CI and Git-backed production deployment are Ready |
-| `npm audit`             | ✅     | 0 vulnerabilities                                 |
+| Gate                    | Status | Evidence                                              |
+| ----------------------- | ------ | ----------------------------------------------------- |
+| `npm run typecheck`     | ✅     | tsc, 0 errors                                         |
+| `npm run lint`          | ✅     | 0 errors, 38 warnings                                 |
+| `npm run format:check`  | ✅     | prettier clean (incl. this file)                      |
+| `npm run test -- --run` | ✅     | 271/271 pass (25 files)                               |
+| `npx playwright test`   | ✅     | 255 pass / 0 fail / 24 skipped (3 browsers)           |
+| `npm run build`         | ✅     | CI and Git-backed production deployment are Ready     |
+| `npm audit`             | ✅     | 0 vulnerabilities                                     |
 | Audit campaign          | ✅     | all launch-critical IDs fixed (report in git history) |
 
 ## 2. Database migrations — ✅ / security follow-up required

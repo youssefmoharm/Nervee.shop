@@ -13,20 +13,20 @@
 
 ## Guides
 
-| Document                                                       | Purpose                             |
-| -------------------------------------------------------------- | ----------------------------------- |
-| **[ARCHITECTURE.md](./ARCHITECTURE.md)**                      | Design decisions and architecture   |
-| **[SETUP.md](./SETUP.md)**                                     | Local environment and Supabase      |
-| **[ENVIRONMENT_VARIABLES.md](./ENVIRONMENT_VARIABLES.md)**     | Full environment variable reference |
-| **[SUPABASE_SETUP.md](./SUPABASE_SETUP.md)**                   | Database schema and migrations      |
-| **[VERCEL_DEPLOYMENT_GUIDE.md](./VERCEL_DEPLOYMENT_GUIDE.md)** | Vercel hosting                      |
-| **[IMAGE_SETUP_GUIDE.md](./IMAGE_SETUP_GUIDE.md)**             | Product image pipeline              |
-| **[EMAIL_AUTOMATION_README.md](./EMAIL_AUTOMATION_README.md)** | Email automation overview           |
-| **[EMAIL_AUTOMATION_SETUP.md](./EMAIL_AUTOMATION_SETUP.md)**   | Email configuration                 |
+| Document                                                       | Purpose                                                |
+| -------------------------------------------------------------- | ------------------------------------------------------ |
+| **[ARCHITECTURE.md](./ARCHITECTURE.md)**                       | Design decisions and architecture                      |
+| **[SETUP.md](./SETUP.md)**                                     | Local environment and Supabase                         |
+| **[ENVIRONMENT_VARIABLES.md](./ENVIRONMENT_VARIABLES.md)**     | Full environment variable reference                    |
+| **[SUPABASE_SETUP.md](./SUPABASE_SETUP.md)**                   | Database schema and migrations                         |
+| **[VERCEL_DEPLOYMENT_GUIDE.md](./VERCEL_DEPLOYMENT_GUIDE.md)** | Vercel hosting                                         |
+| **[IMAGE_SETUP_GUIDE.md](./IMAGE_SETUP_GUIDE.md)**             | Product image pipeline                                 |
+| **[EMAIL_AUTOMATION_README.md](./EMAIL_AUTOMATION_README.md)** | Email automation overview                              |
+| **[EMAIL_AUTOMATION_SETUP.md](./EMAIL_AUTOMATION_SETUP.md)**   | Email configuration                                    |
 | **[ADMIN_DASHBOARD.md](./ADMIN_DASHBOARD.md)**                 | Admin control center: roles, pages, metric definitions |
-| **[BrandBook.md](./BrandBook.md)**                             | Brand voice and visual identity     |
-| **[SECURITY_IMPLEMENTATION.md](./SECURITY_IMPLEMENTATION.md)** | Security controls in detail         |
-| **[TESTING.md](./TESTING.md)**                                 | Manual pre-launch testing checklist |
+| **[BrandBook.md](./BrandBook.md)**                             | Brand voice and visual identity                        |
+| **[SECURITY_IMPLEMENTATION.md](./SECURITY_IMPLEMENTATION.md)** | Security controls in detail                            |
+| **[TESTING.md](./TESTING.md)**                                 | Manual pre-launch testing checklist                    |
 
 ## Community
 
