@@ -36,7 +36,7 @@ export default function Loader({ onDone }: { onDone: () => void }) {
           alt="NERVE"
           width={960}
           height={321}
-          className="h-16 md:h-20 w-auto mx-auto mb-4"
+          className="h-16 md:h-20 w-auto mx-auto mb-4 brightness-0 invert"
           onError={e => {
             // Fallback to text logo if image fails to load
             e.currentTarget.style.display = 'none';
