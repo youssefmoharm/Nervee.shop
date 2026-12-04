@@ -263,7 +263,7 @@ describe('Shop — filters, sorting and URL state', () => {
     await user.click(within(sidebar()).getByRole('button', { name: 'Navy' }));
     await waitFor(() => expect(router.state.location.search).toContain('colors=Navy'));
 
-    const group = screen.getByRole('group', { name: 'Active filters' });
+    const group = await screen.findByRole('group', { name: 'Active filters' });
     await user.click(within(group).getByRole('button', { name: /Remove filter: Navy/ }));
     await waitFor(() => expect(router.state.location.search).not.toContain('colors'));
     await waitFor(() => expect(cardNames()).toHaveLength(3));

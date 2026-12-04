@@ -113,6 +113,7 @@ END;
 $function$;
 
 -- ── Missing foreign-key indexes ────────────────────────────────────────────
+-- NOTE: these duplicate indexes from 072 and are dropped again in 088.
 CREATE INDEX IF NOT EXISTS idx_order_return_requests_customer_id ON public.order_return_requests (customer_id);
 CREATE INDEX IF NOT EXISTS idx_order_return_requests_resolved_by ON public.order_return_requests (resolved_by);
 CREATE INDEX IF NOT EXISTS idx_order_status_history_changed_by ON public.order_status_history (changed_by);
