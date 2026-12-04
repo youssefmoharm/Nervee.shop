@@ -59,6 +59,16 @@ function sortSizes(sizes: ProductVariantAvailability[]): ProductVariantAvailabil
   return [...sizes].sort((a, b) => SIZE_ORDER.indexOf(a.size) - SIZE_ORDER.indexOf(b.size));
 }
 
+/** Alt text per image URL (products.image_alts, edited in the admin), keyed by the URL the storefront renders. */
+function imageAltsFrom(raw: unknown): Record<string, string> | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const out: Record<string, string> = {};
+  for (const [url, alt] of Object.entries(raw as Record<string, unknown>)) {
+    if (typeof alt === 'string' && alt.trim()) out[safeImageSrc(url)] = alt.trim().slice(0, 200);
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
 /**
  * Transform Supabase row to Product type (without sizes — filled by attachAvailability)
  */
@@ -80,10 +90,15 @@ function transformProduct(row: ProductRow): Product {
     description: row.description,
     material: row.material || '',
     care: row.care || [],
-    gallery:
-      (row.gallery as string[] | undefined)?.map(safeImageSrc) ||
-      (row.product_colors as ProductColorRow[] | undefined)?.map(c => safeImageSrc(c.image)) ||
-      [],
+    // An empty gallery array is truthy, so check length before falling back to colour images.
+    gallery: (() => {
+      const g = ((row.gallery as string[] | null | undefined) ?? []).filter(Boolean);
+      if (g.length) return g.map(safeImageSrc);
+      return ((row.product_colors as ProductColorRow[] | undefined) ?? [])
+        .map(c => safeImageSrc(c.image))
+        .filter(Boolean);
+    })(),
+    imageAlts: imageAltsFrom((row as { image_alts?: unknown }).image_alts),
     isBestSeller: row.is_best_seller || false,
     createdAt: row.created_at,
     fitNotes: row.fit_notes || undefined,

@@ -52,7 +52,7 @@ test.describe('Admin — product CRUD', () => {
     await expect(page.getByTestId('admin-dashboard')).toBeVisible();
     await page.getByRole('link', { name: /^products$/i }).click();
     await page.waitForURL(/\/admin\/products/, { timeout: 10000 });
-    await expect(page.getByRole('heading', { name: /^products$/i })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: /^products$/i })).toBeVisible();
   });
 
   test('create a product via the admin form and return to the list', async ({ page }) => {
@@ -68,7 +68,7 @@ test.describe('Admin — product CRUD', () => {
     await expect(page.getByTestId('new-product-link')).toBeVisible();
     await page.getByTestId('new-product-link').click();
     await page.waitForURL(/\/admin\/products\/new/, { timeout: 10000 });
-    await expect(page.getByRole('heading', { name: /new product/i })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: /new product/i })).toBeVisible();
 
     const stamp = Date.now();
     const name = `E2E Fixture ${stamp}`;
@@ -118,7 +118,7 @@ test.describe('Admin — product CRUD', () => {
 
     await firstEdit.click();
     await page.waitForURL(/\/admin\/products\/[^/]+/, { timeout: 10000 });
-    await expect(page.getByRole('heading', { name: /edit product/i })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: /edit product/i })).toBeVisible();
     await expect(page.getByTestId('product-name-input')).toBeVisible();
     await expect(page.getByTestId('product-save-button')).toBeVisible();
   });

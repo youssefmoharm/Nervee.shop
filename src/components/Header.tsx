@@ -6,6 +6,7 @@ import { Menu, Search, ShoppingBag, User, X } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { useI18n } from '../lib/i18n';
+import AnnouncementBar from './AnnouncementBar';
 
 const links = [
   { to: '/shop', label: 'Shop' },
@@ -58,6 +59,7 @@ export default function Header({ onSearch }: { onSearch: () => void }) {
           solid ? 'bg-navy/95 backdrop-blur-md border-b border-white/10' : 'bg-transparent'
         }`}
       >
+        <AnnouncementBar />
         <div className="mx-auto max-w-[1600px] px-5 md:px-8">
           <div className="flex items-center justify-between h-16 md:h-20">
             <Link to="/" className="flex items-center">

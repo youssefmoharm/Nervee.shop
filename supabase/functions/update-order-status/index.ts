@@ -11,7 +11,9 @@
 // Deploy:
 //   supabase functions deploy update-order-status
 //
-// Admin-only: verified via requireAdmin() against admin_users.
+// Admin-only: requireAdmin() checks the role grants orders.write (moving an
+// order to 'refunded' needs orders.refund; the database additionally
+// requires verified refunds covering the amount collected).
 
 import { serve } from 'https://deno.land/std@0.224.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
@@ -37,13 +39,25 @@ serve(async req => {
   );
 
   try {
-    const admin = await requireAdmin(req, supabase);
-    if (!admin) return json({ error: 'Admin access required.' }, 403, corsHeaders);
-
     const { orderId, status, trackingNumber, trackingUrl, reason } = await req.json();
     if (!orderId || !VALID_STATUSES.includes(status)) {
       return json({ error: 'orderId and a valid status are required.' }, 400, corsHeaders);
     }
+
+    const admin = await requireAdmin(
+      req,
+      supabase,
+      status === 'refunded' ? 'orders.refund' : 'orders.write',
+    );
+    if (!admin) {
+      return json({ error: 'Your role does not allow changing order status.' }, 403, corsHeaders);
+    }
+
+    const { data: before } = await supabase
+      .from('orders')
+      .select('status')
+      .eq('id', orderId)
+      .maybeSingle();
 
     const { data: order, error } = await supabase.rpc('update_order_status', {
       p_order_id: orderId,
@@ -56,6 +70,12 @@ serve(async req => {
 
     if (error || !order) {
       return json({ error: error?.message ?? 'Could not update this order.' }, 400, corsHeaders);
+    }
+
+    // Re-saving the same status (e.g. to add a tracking number) must not
+    // email the customer a second time.
+    if (before?.status === status) {
+      return json({ order, emailed: false }, 200, corsHeaders);
     }
 
     const { data: items } = await supabase

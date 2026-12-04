@@ -59,7 +59,9 @@ serve(async req => {
     const supabase = createClient(supabaseUrl, serviceRoleKey);
 
     if (!isServiceRole) {
-      const admin = await requireAdmin(req, supabase);
+      // Admins may only send customer email when their role handles
+      // customer communication.
+      const admin = await requireAdmin(req, supabase, ['support.write', 'marketing.write']);
       isAuthorized = !!admin;
     }
 

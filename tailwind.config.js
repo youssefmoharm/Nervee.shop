@@ -15,6 +15,23 @@ export default {
         success: '#16A34A',
         warning: '#EA580C',
         info: '#2563EB',
+        // Admin dashboard tokens: values live in src/admin/theme.css so the
+        // light and dark themes swap in one place.
+        admin: {
+          bg: 'rgb(var(--a-bg) / <alpha-value>)',
+          surface: 'rgb(var(--a-surface) / <alpha-value>)',
+          subtle: 'rgb(var(--a-subtle) / <alpha-value>)',
+          border: 'rgb(var(--a-border) / <alpha-value>)',
+          text: 'rgb(var(--a-text) / <alpha-value>)',
+          muted: 'rgb(var(--a-muted) / <alpha-value>)',
+          faint: 'rgb(var(--a-faint) / <alpha-value>)',
+          accent: 'rgb(var(--a-accent) / <alpha-value>)',
+          primary: 'rgb(var(--a-primary) / <alpha-value>)',
+          'primary-fg': 'rgb(var(--a-primary-fg) / <alpha-value>)',
+          good: 'rgb(var(--a-good) / <alpha-value>)',
+          warn: 'rgb(var(--a-warn) / <alpha-value>)',
+          bad: 'rgb(var(--a-bad) / <alpha-value>)',
+        },
       },
       fontFamily: {
         display: ['"Anton"', 'sans-serif'],

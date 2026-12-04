@@ -14,6 +14,7 @@ import {
 import { formatEGP } from '../lib/format';
 import { trackContact } from '../lib/analytics';
 import { useI18n } from '../lib/i18n';
+import { safeLink, useSiteContent } from '../lib/siteContent';
 
 const SUPPORT_EMAIL = import.meta.env.VITE_SUPPORT_EMAIL || 'nerveey.shop58@gmail.com';
 
@@ -88,8 +89,25 @@ function PolicyNav({ current }: { current: 'shipping' | 'returns' | 'faq' }) {
   );
 }
 
+/** "@handle" from an Instagram profile URL, or null. */
+function instagramHandle(url: string): string | null {
+  try {
+    const seg = new URL(url).pathname.split('/').filter(Boolean)[0];
+    return seg ? `@${seg}` : null;
+  } catch {
+    return null;
+  }
+}
+
 export function Contact() {
   const { t } = useI18n();
+  // Managed in Admin → Content → Contact details / Social links.
+  const contact = useSiteContent('contact');
+  const social = useSiteContent('social');
+  const email = contact.email || SUPPORT_EMAIL;
+  const instagram = safeLink(social.instagram);
+  const igHandle = instagram ? instagramHandle(instagram) : null;
+  const whatsappDigits = contact.whatsapp.replace(/\D/g, '');
   useSEO({
     title: 'Contact Us | NERVE',
     description:
@@ -127,30 +145,62 @@ export function Contact() {
 
       <p>
         <strong>Email Us:</strong>{' '}
-        <a href={`mailto:${SUPPORT_EMAIL}`} className="underline hover:text-navy/80">
-          {SUPPORT_EMAIL}
+        <a href={`mailto:${email}`} className="underline hover:text-navy/80">
+          {email}
         </a>
       </p>
       <p className="ps-4 text-navy/60 text-sm">
         For order inquiries, general questions, or love letters.
       </p>
 
-      <p className="pt-2">
-        <strong>Instagram DM:</strong>{' '}
-        <a
-          href="https://www.instagram.com/gotthenerve58/"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="underline hover:text-navy/80"
-        >
-          @gotthenerve58
-        </a>
-      </p>
-      <p className="ps-4 text-navy/60 text-sm">
-        Fastest way to reach us! Slide into our DMs for quick chats or sizing advice.
-      </p>
+      {instagram && (
+        <>
+          <p className="pt-2">
+            <strong>Instagram DM:</strong>{' '}
+            <a
+              href={instagram}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline hover:text-navy/80"
+            >
+              {igHandle ?? 'Instagram'}
+            </a>
+          </p>
+          <p className="ps-4 text-navy/60 text-sm">
+            Fastest way to reach us! Slide into our DMs for quick chats or sizing advice.
+          </p>
+        </>
+      )}
 
-      <p className="pt-4 text-navy/60 text-sm">Available Saturday to Thursday, 10 AM – 10 PM</p>
+      {contact.phone && (
+        <p className="pt-2">
+          <strong>Phone:</strong>{' '}
+          <a
+            href={`tel:${contact.phone.replace(/[^\d+]/g, '')}`}
+            className="underline hover:text-navy/80"
+            dir="ltr"
+          >
+            {contact.phone}
+          </a>
+        </p>
+      )}
+
+      {whatsappDigits.length >= 8 && (
+        <p className="pt-2">
+          <strong>WhatsApp:</strong>{' '}
+          <a
+            href={`https://wa.me/${whatsappDigits}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline hover:text-navy/80"
+            dir="ltr"
+          >
+            {contact.whatsapp}
+          </a>
+        </p>
+      )}
+
+      {contact.hours && <p className="pt-4 text-navy/60 text-sm">Available {contact.hours}</p>}
 
       <h2 className="text-navy font-semibold text-lg pt-6">{t('Send Us a Message')}</h2>
 
@@ -485,6 +535,15 @@ const shopFaqs = [
 
 export function Faq() {
   const { t } = useI18n();
+  // Extra questions published from Admin → Content → FAQ (appended after the built-in answers).
+  const extraFaqs = useSiteContent('faq').items.filter(
+    f =>
+      typeof f.question === 'string' &&
+      typeof f.answer === 'string' &&
+      f.question.trim() &&
+      f.answer.trim(),
+  );
+  const email = useSiteContent('contact').email || SUPPORT_EMAIL;
   useSEO({
     title: 'FAQ | NERVE — Shipping, Returns & Sizing',
     description: `Answers about NERVE shipping costs, delivery times, cash on delivery, returns, exchanges, sizing, and how to reach us. Free standard shipping over ${formatEGP(
@@ -493,18 +552,18 @@ export function Faq() {
   });
   useStructuredData({
     '@context': 'https://schema.org',
-    ...getFAQSchema([...faqItems, ...shopFaqs]),
+    ...getFAQSchema([...faqItems, ...shopFaqs, ...extraFaqs]),
   });
   const deliveryFaqs = shopFaqs.slice(0, 6); // timing, cost, where, COD, track, cancel
   const returnFaqs = shopFaqs.slice(6, 9); // returns, refunds, size
-  const moreFaqs = shopFaqs.slice(9); // based, contact
+  const moreFaqs = [...shopFaqs.slice(9), ...extraFaqs]; // based, contact, then admin-published
   return (
     <Shell title="FAQ" wide>
       <PolicyNav current="faq" />
       <p>
         Quick answers on shipping, returns, sizing, and orders. Still stuck? Email{' '}
-        <a href={`mailto:${SUPPORT_EMAIL}`} className="underline hover:text-navy/80">
-          {SUPPORT_EMAIL}
+        <a href={`mailto:${email}`} className="underline hover:text-navy/80">
+          {email}
         </a>
         .
       </p>
@@ -598,9 +657,12 @@ export function Privacy() {
         We use essential cookies and local storage to keep you signed in, remember your cart and
         keep checkout working — these are always on. If you accept in the cookie banner, we also
         load two analytics tools: Google Analytics (how the site is used) and Meta Pixel (whether
-        our ads lead to orders). If you choose &quot;Essential only&quot;, neither is loaded. You
-        can change your choice at any time by clearing this site&apos;s data in your browser
-        settings — the banner will ask again on your next visit.
+        our ads lead to orders). We also keep our own shop statistics (pages and products viewed,
+        items added to the bag, checkouts started and orders placed) with a random per-tab ID, the
+        page address, the referring website and your device type, but no name, email or IP address;
+        these are deleted after 400 days. If you choose &quot;Essential only&quot;, none of this is
+        collected. You can change your choice at any time by clearing this site&apos;s data in your
+        browser settings — the banner will ask again on your next visit.
       </p>
 
       <h2 className="text-navy font-semibold text-lg pt-2">{t('Contact')}</h2>

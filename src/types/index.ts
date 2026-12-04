@@ -34,6 +34,8 @@ export interface Product {
   material: string;
   care: string[];
   gallery: string[];
+  /** Admin-written alt text keyed by image URL */
+  imageAlts?: Record<string, string>;
   isBestSeller: boolean;
   createdAt: string;
   fitNotes?: string;
@@ -176,7 +178,8 @@ export interface CartItem {
 
 export interface AdminUser {
   userId: string;
-  role: 'admin' | 'super_admin';
+  /** Role key from admin_roles (migration 078), e.g. super_admin, store_manager. */
+  role: string;
   createdAt: string;
 }
 

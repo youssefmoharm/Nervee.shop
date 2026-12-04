@@ -720,9 +720,13 @@ export default function ProductDetail() {
                 src={activeSrc}
                 srcSet={optimizedSrcSet(activeSrc)}
                 sizes={MAIN_IMAGE_SIZES}
-                alt={`${product.name} — ${color?.name || ''}${
-                  shownGallery?.shownSize ? ` ${t('size')} ${shownGallery.shownSize}` : ''
-                } ${t('view')} ${activeImage + 1}`}
+                alt={
+                  // Alt text written in the admin wins; otherwise describe the view.
+                  product.imageAlts?.[activeSrc] ||
+                  `${product.name} — ${color?.name || ''}${
+                    shownGallery?.shownSize ? ` ${t('size')} ${shownGallery.shownSize}` : ''
+                  } ${t('view')} ${activeImage + 1}`
+                }
                 priority
               />
               {galleryImages.length > 1 && (
@@ -779,7 +783,7 @@ export default function ProductDetail() {
                     src={g}
                     srcSet={optimizedSrcSet(g, 640)}
                     sizes={THUMB_SIZES}
-                    alt={`${product.name} — ${t('thumbnail')} ${i + 1}`}
+                    alt={product.imageAlts?.[g] || `${product.name} — ${t('thumbnail')} ${i + 1}`}
                     className="w-full h-full object-cover"
                   />
                 </button>

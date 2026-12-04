@@ -1,0 +1,79 @@
+/* NERVE admin theme. Loaded only with the lazy admin bundle.
+   Tokens are space-separated RGB so Tailwind's admin-* colors support
+   opacity modifiers (bg-admin-accent/10). Dark mode is its own set of
+   values, not an inversion. */
+
+.nv-admin {
+  color-scheme: light;
+  --a-bg: 245 246 248;
+  --a-surface: 255 255 255;
+  --a-subtle: 240 242 246;
+  --a-border: 225 229 235;
+  --a-text: 6 23 53;
+  --a-muted: 82 94 115;
+  --a-faint: 124 135 154;
+  --a-accent: 37 125 224;
+  --a-primary: 6 23 53;
+  --a-primary-fg: 255 255 255;
+  --a-good: 0 122 51;
+  --a-warn: 161 98 7;
+  --a-bad: 196 43 43;
+  font-family: 'Inter', system-ui, sans-serif;
+  background: rgb(var(--a-bg));
+  color: rgb(var(--a-text));
+  -webkit-font-smoothing: antialiased;
+}
+
+.nv-admin[data-theme='dark'] {
+  color-scheme: dark;
+  --a-bg: 5 10 20;
+  --a-surface: 14 23 41;
+  --a-subtle: 20 31 54;
+  --a-border: 34 47 72;
+  --a-text: 232 236 243;
+  --a-muted: 158 170 189;
+  --a-faint: 115 128 150;
+  --a-accent: 51 140 237;
+  --a-primary: 232 236 243;
+  --a-primary-fg: 6 23 53;
+  --a-good: 74 222 128;
+  --a-warn: 251 191 36;
+  --a-bad: 248 113 113;
+}
+
+.nv-admin ::selection {
+  background: rgb(var(--a-accent) / 0.25);
+}
+
+.nv-admin :focus-visible {
+  outline: 2px solid rgb(var(--a-accent));
+  outline-offset: 2px;
+}
+
+.nv-admin .nv-num {
+  font-variant-numeric: tabular-nums;
+}
+
+.nv-admin .nv-scrollbar::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.nv-admin .nv-scrollbar::-webkit-scrollbar-thumb {
+  background: rgb(var(--a-border));
+  border-radius: 8px;
+}
+
+/* Recharts: keep the axis and grid recessive in both themes. */
+.nv-admin .recharts-cartesian-axis-tick-value {
+  fill: rgb(var(--a-faint));
+  font-size: 11px;
+}
+.nv-admin .recharts-cartesian-grid line {
+  stroke: rgb(var(--a-border));
+}
+
+@media print {
+  .nv-admin-noprint {
+    display: none !important;
+  }
+}

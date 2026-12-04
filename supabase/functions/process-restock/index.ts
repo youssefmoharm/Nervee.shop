@@ -8,7 +8,8 @@
 // Deploy:
 //   supabase functions deploy process-restock
 //
-// Admin-only: verified via requireAdmin() against admin_users.
+// Admin-only: requireAdmin() checks the role grants inventory.write or
+// marketing.write.
 
 import { serve } from 'https://deno.land/std@0.224.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
@@ -28,8 +29,10 @@ serve(async req => {
   );
 
   try {
-    const admin = await requireAdmin(req, supabase);
-    if (!admin) return json({ error: 'Admin access required.' }, 403, corsHeaders);
+    const admin = await requireAdmin(req, supabase, ['inventory.write', 'marketing.write']);
+    if (!admin) {
+      return json({ error: 'Your role does not allow sending restock emails.' }, 403, corsHeaders);
+    }
 
     const { productId, size } = await req.json();
     if (!productId || !size)

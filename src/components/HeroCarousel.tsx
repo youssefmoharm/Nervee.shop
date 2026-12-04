@@ -4,12 +4,9 @@ import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
 import { useI18n } from '../lib/i18n';
 import type { CatalogFacets } from '../services/productService';
-import {
-  optimizedSrcSet,
-  optimizedUrl,
-  preloadImage,
-  publicImageUrl,
-} from '../services/variantImageService';
+import { optimizedSrcSet, optimizedUrl, preloadImage } from '../services/variantImageService';
+import { CONTENT_DEFAULTS, safeLink, useSiteContent, type HeroSlide } from '../lib/siteContent';
+import ContentLink from './ContentLink';
 
 interface CarouselSlide {
   id: string;
@@ -19,48 +16,38 @@ interface CarouselSlide {
   ctaLink: string;
   /** Collection the CTA opens; while it has no products the CTA opens the shop instead. */
   collectionId?: string;
-  /** Path inside the product-images bucket. */
-  imagePath: string;
+  /** Photo URL (Supabase Storage) or site path; empty shows the plain navy hero. */
+  image: string;
 }
 
-/** Editorial slides — no discount claims unless a live promo backs them. */
-export const slides: CarouselSlide[] = [
-  {
-    id: 'slide-1',
-    eyebrow: 'New Season',
-    description: 'The pieces that become part of who you are. Shop the new collection.',
-    ctaLabel: 'Shop New Drop',
-    ctaLink: '/shop?category=New%20Arrivals',
-    imagePath: 'slider/slide 1.jpeg',
-  },
-  {
-    id: 'slide-2',
-    eyebrow: 'Core Essentials',
-    description: 'Heavyweight cotton staples you reach for first. Cool but chic, always.',
-    ctaLabel: 'Shop Core',
-    ctaLink: '/collections/core-essentials',
-    collectionId: 'core-essentials',
-    imagePath: 'slider/slide 2.jpeg',
-  },
-  {
-    id: 'slide-3',
-    eyebrow: 'Nerve Archive',
-    description: 'Numbered releases. Small batches. Never coming back.',
-    ctaLabel: 'Shop Archive',
-    ctaLink: '/collections/nerve-archive',
-    collectionId: 'nerve-archive',
-    imagePath: 'slider/slide 3.jpeg',
-  },
-  {
-    id: 'slide-4',
-    eyebrow: 'Street Form',
-    description: 'Technical cuts built for the pace of the city.',
-    ctaLabel: 'Shop Street Form',
-    ctaLink: '/collections/street-form',
-    collectionId: 'street-form',
-    imagePath: 'slider/slide 4.jpeg',
-  },
-];
+function toSlide(s: HeroSlide, i: number): CarouselSlide {
+  const link = s.cta_link;
+  return {
+    id: `slide-${i + 1}`,
+    eyebrow: s.eyebrow,
+    description: s.description ?? '',
+    ctaLabel: s.cta_label || 'Shop now',
+    ctaLink: link,
+    collectionId: /^\/collections\/([a-z0-9-]+)\/?$/.exec(link)?.[1],
+    // Only site paths and https URLs (Supabase Storage) are used as photos.
+    image: safeLink(s.image) ?? '',
+  };
+}
+
+/** The built-in slides (slider photos in Storage), used until Admin → Content publishes others. */
+export const slides: CarouselSlide[] = CONTENT_DEFAULTS.home_hero.slides.map(toSlide);
+
+/**
+ * Editorial slides — managed in Admin → Content → Home hero. No discount
+ * claims unless a live promo backs them.
+ */
+function useSlides(): CarouselSlide[] {
+  const { slides: published } = useSiteContent('home_hero');
+  const valid = published.filter(
+    s => s && typeof s.eyebrow === 'string' && s.eyebrow.trim() && safeLink(s.cta_link),
+  );
+  return valid.length ? valid.map(toSlide) : slides;
+}
 
 /**
  * Where a slide's main button goes. A collection with nothing on sale (or
@@ -81,7 +68,7 @@ export function slideCta(
 const HERO_SIZES = '(min-width: 768px) 60vw, 100vw';
 
 function slideImage(slide: CarouselSlide) {
-  const original = publicImageUrl(slide.imagePath);
+  const original = slide.image;
   return {
     original,
     src: optimizedUrl(original, 1920),
@@ -94,8 +81,11 @@ const AUTOPLAY_MS = 6000;
 
 export default function HeroCarousel({ facets }: { facets?: CatalogFacets | null }) {
   const { t } = useI18n();
+  const slides = useSlides();
+  const count = slides.length;
   const [failed, setFailed] = useState<Set<string>>(() => new Set());
-  const [currentSlide, setCurrentSlide] = useState(0);
+  const [rawSlide, setCurrentSlide] = useState(0);
+  const currentSlide = rawSlide % count;
   const [isPaused, setIsPaused] = useState(false);
   const [userPaused, setUserPaused] = useState(false);
   const resumeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -124,30 +114,30 @@ export default function HeroCarousel({ facets }: { facets?: CatalogFacets | null
   }, []);
 
   const nextSlide = useCallback(() => {
-    setCurrentSlide(prev => (prev + 1) % slides.length);
+    setCurrentSlide(prev => (prev + 1) % count);
     clearResumeTimer();
     resumeTimerRef.current = setTimeout(() => {
       resumeTimerRef.current = null;
     }, AUTOPLAY_MS);
-  }, []);
+  }, [count]);
 
   const prevSlide = useCallback(() => {
-    setCurrentSlide(prev => (prev - 1 + slides.length) % slides.length);
+    setCurrentSlide(prev => (prev - 1 + count) % count);
     clearResumeTimer();
     resumeTimerRef.current = setTimeout(() => {
       resumeTimerRef.current = null;
     }, AUTOPLAY_MS);
-  }, []);
+  }, [count]);
 
   const autoplayActive = !prefersReducedMotion && !isPaused && !userPaused;
 
   useEffect(() => {
     if (!autoplayActive) return;
     const interval = setInterval(() => {
-      setCurrentSlide(prev => (prev + 1) % slides.length);
+      setCurrentSlide(prev => (prev + 1) % count);
     }, AUTOPLAY_MS);
     return () => clearInterval(interval);
-  }, [autoplayActive]);
+  }, [autoplayActive, count]);
 
   // Attach interaction handlers via the ref (section is non-interactive in JSX —
   // arrow keys / hover pause only apply while the hero itself is engaged).
@@ -191,9 +181,11 @@ export default function HeroCarousel({ facets }: { facets?: CatalogFacets | null
 
   // Warm the next slide's photo so the switch does not show an empty frame.
   useEffect(() => {
-    const next = slideImage(slides[(currentSlide + 1) % slides.length]);
-    void preloadImage(next.src, { srcSet: next.srcSet, sizes: HERO_SIZES, timeoutMs: 10000 });
-  }, [currentSlide]);
+    const next = slideImage(slides[(currentSlide + 1) % count]);
+    if (next.src) {
+      void preloadImage(next.src, { srcSet: next.srcSet, sizes: HERO_SIZES, timeoutMs: 10000 });
+    }
+  }, [currentSlide, count, slides]);
 
   return (
     <section
@@ -206,28 +198,34 @@ export default function HeroCarousel({ facets }: { facets?: CatalogFacets | null
         The whole photo is shown (object-contain), never cropped: slide photos
         are portrait and the hero is wide. A blurred copy fills the sides.
       */}
-      <img
-        key={`${slide.id}-backdrop`}
-        src={failed.has(slide.id) ? image.original : image.backdrop}
-        alt=""
-        aria-hidden="true"
-        decoding="async"
-        data-testid="hero-backdrop"
-        className="absolute inset-0 h-full w-full object-cover scale-110 blur-2xl brightness-75"
-      />
-      <img
-        key={slide.id}
-        src={failed.has(slide.id) ? image.original : image.src}
-        srcSet={failed.has(slide.id) ? undefined : image.srcSet}
-        sizes={HERO_SIZES}
-        alt=""
-        aria-hidden="true"
-        decoding="async"
-        data-testid="hero-photo"
-        {...fetchPriority(currentSlide === 0 ? 'high' : 'auto')}
-        onError={() => setFailed(prev => (prev.has(slide.id) ? prev : new Set(prev).add(slide.id)))}
-        className="absolute inset-0 h-full w-full object-contain object-center md:object-right"
-      />
+      {image.original && (
+        <img
+          key={`${slide.id}-backdrop`}
+          src={failed.has(slide.id) ? image.original : image.backdrop}
+          alt=""
+          aria-hidden="true"
+          decoding="async"
+          data-testid="hero-backdrop"
+          className="absolute inset-0 h-full w-full object-cover scale-110 blur-2xl brightness-75"
+        />
+      )}
+      {image.original && (
+        <img
+          key={slide.id}
+          src={failed.has(slide.id) ? image.original : image.src}
+          srcSet={failed.has(slide.id) ? undefined : image.srcSet}
+          sizes={HERO_SIZES}
+          alt=""
+          aria-hidden="true"
+          decoding="async"
+          data-testid="hero-photo"
+          {...fetchPriority(currentSlide === 0 ? 'high' : 'auto')}
+          onError={() =>
+            setFailed(prev => (prev.has(slide.id) ? prev : new Set(prev).add(slide.id)))
+          }
+          className="absolute inset-0 h-full w-full object-contain object-center md:object-right"
+        />
+      )}
 
       {/* Readability: darken behind the text only (bottom on phones, left on wider screens) */}
       <div
@@ -256,12 +254,12 @@ export default function HeroCarousel({ facets }: { facets?: CatalogFacets | null
             {t(slide.description)}
           </p>
           <div className="flex flex-wrap items-center gap-3">
-            <Link
+            <ContentLink
               to={cta.link}
               className="inline-flex items-center justify-center bg-white text-navy nv-eyebrow px-7 py-3.5 hover:bg-mist transition-colors"
             >
               {t(cta.label)}
-            </Link>
+            </ContentLink>
             {!cta.isShopAll && (
               <Link
                 to="/shop"

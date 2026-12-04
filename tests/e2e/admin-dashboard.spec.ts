@@ -26,7 +26,7 @@ test.describe('Admin dashboard', () => {
 
     // Should see admin dashboard elements
     await expect(page.getByTestId('admin-dashboard')).toBeVisible({ timeout: 10000 });
-    await expect(page.getByRole('heading', { name: /dashboard/i })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: /dashboard/i })).toBeVisible();
   });
 
   test('admin dashboard shows KPI metrics', async ({ page }) => {
@@ -73,7 +73,7 @@ test.describe('Admin dashboard', () => {
 
     // Navigate to orders page
     await page.goto('/admin/orders', { waitUntil: 'load' });
-    await expect(page.getByRole('heading', { name: /orders/i })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: /orders/i })).toBeVisible();
 
     // Should show orders table
     await expect(page.getByTestId('orders-table')).toBeVisible({ timeout: 10000 });
@@ -154,7 +154,7 @@ test.describe('Admin dashboard', () => {
 
     // Navigate to products page
     await page.goto('/admin/products', { waitUntil: 'load' });
-    await expect(page.getByRole('heading', { name: /products/i })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: /products/i })).toBeVisible();
 
     // Should show products table or empty state
     await expect(
@@ -189,7 +189,7 @@ test.describe('Admin dashboard', () => {
     if (hasNewProduct > 0) {
       await newProductButton.first().click();
       await page.waitForURL(/\/admin\/products\/new/, { timeout: 10000 });
-      await expect(page.getByRole('heading', { name: /new product/i })).toBeVisible();
+      await expect(page.getByRole('heading', { level: 1, name: /new product/i })).toBeVisible();
 
       // Should show product form with required fields
       await expect(page.getByTestId('product-name-input')).toBeVisible();
@@ -235,7 +235,7 @@ test.describe('Admin dashboard', () => {
 
     // Navigate to customers page
     await page.goto('/admin/customers', { waitUntil: 'load' });
-    await expect(page.getByRole('heading', { name: /customers/i })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: /customers/i })).toBeVisible();
 
     // Should show customers table
     await expect(page.getByTestId('customers-table')).toBeVisible({ timeout: 10000 });
