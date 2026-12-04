@@ -468,7 +468,7 @@ export default function ProductDetail() {
     return (
       <div className="bg-white text-navy min-h-screen pt-24 md:pt-28 pb-28 md:pb-24">
         <div className="mx-auto max-w-[1600px] px-5 md:px-8">
-          <div className="grid md:grid-cols-2 gap-8 md:gap-14">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-14">
             <div>
               <div className="relative aspect-[4/5] bg-mist overflow-hidden mb-3">
                 <Skeleton className="w-full h-full" />
@@ -700,7 +700,7 @@ export default function ProductDetail() {
   return (
     <div className="bg-white text-navy min-h-screen pt-24 md:pt-28 pb-28 md:pb-24">
       <div className="mx-auto max-w-[1600px] px-5 md:px-8">
-        <div className="grid md:grid-cols-2 gap-8 md:gap-14">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-14">
           {/* Gallery */}
           <div>
             <div
@@ -1104,8 +1104,9 @@ export default function ProductDetail() {
               )}
             </div>
 
-            {/* Quantity + CTAs */}
-            <div className="mt-8 flex gap-3">
+            {/* Quantity + CTAs. Wraps on narrow phones so "Add to bag" keeps a
+                readable width and the row never scrolls sideways. */}
+            <div className="mt-8 flex flex-wrap gap-3">
               <div className="flex items-center border border-navy/25">
                 <button
                   type="button"
@@ -1135,7 +1136,7 @@ export default function ProductDetail() {
                 disabled={isSoldOut}
                 data-testid="add-to-bag-button"
                 aria-disabled={isSoldOut}
-                className={`flex-1 nv-eyebrow py-4 transition-colors flex items-center justify-center gap-2 ${
+                className={`flex-1 min-w-[9rem] nv-eyebrow py-4 transition-colors flex items-center justify-center gap-2 ${
                   isSoldOut
                     ? 'bg-navy/20 text-navy/60 cursor-not-allowed'
                     : addedPulse

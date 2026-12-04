@@ -331,7 +331,7 @@ export const productService = {
         .select(PRODUCT_SELECT)
         .eq('slug', slug)
         .eq('is_active', true)
-        .single();
+        .maybeSingle();
 
       if (error) throw error;
       if (!data) return undefined;

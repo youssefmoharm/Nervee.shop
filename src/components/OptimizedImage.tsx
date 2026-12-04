@@ -12,7 +12,7 @@
  */
 
 import { useState, HTMLAttributes } from 'react';
-import { safeImageSrc } from '../lib/images';
+import { fetchPriority, safeImageSrc } from '../lib/images';
 
 interface OptimizedImageProps extends Omit<HTMLAttributes<HTMLImageElement>, 'src' | 'alt'> {
   src?: string;
@@ -105,6 +105,7 @@ export default function OptimizedImage({
         width={width}
         height={height}
         loading={determineLoading()}
+        {...fetchPriority(priority ? 'high' : undefined)}
         onLoad={handleLoad}
         onError={handleError}
         className={`

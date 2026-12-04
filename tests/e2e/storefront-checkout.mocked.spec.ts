@@ -301,6 +301,20 @@ test.describe('Bag and COD checkout @mocked', () => {
     await expect(page.getByTestId('cart-page-subtotal')).toHaveText(money(1300));
   });
 
+  test('the product page never scrolls sideways on a 320px phone', async ({ page }) => {
+    await mockBackend(page);
+    await page.setViewportSize({ width: 320, height: 720 });
+    await page.goto('/product/heavy-ribbed-cardigan');
+    await expect(page.getByTestId('size-option').first()).toBeVisible();
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+    // "Add to bag" keeps a readable width instead of being squeezed.
+    const addBox = await page.getByTestId('add-to-bag-button').boundingBox();
+    expect(addBox?.width ?? 0).toBeGreaterThanOrEqual(140);
+  });
+
   test('asks for a size before adding, and shows "Only 1 left" for the last piece', async ({
     page,
   }) => {

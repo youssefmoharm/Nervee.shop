@@ -997,8 +997,8 @@ export default function Shop() {
                       view === 'grid' ? 'grid-cols-2 md:grid-cols-3' : 'grid-cols-1 max-w-md'
                     }`}
                   >
-                    {displayed.map(p => (
-                      <ProductCard key={p.id} product={p} />
+                    {displayed.map((p, i) => (
+                      <ProductCard key={p.id} product={p} priority={i < 2} />
                     ))}
                   </div>
                   {displayCount < visible.length && (
