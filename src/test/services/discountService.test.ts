@@ -50,7 +50,7 @@ describe('discountService.validate', () => {
     expect(discountService.calculateDiscount(r.discount!, 2500)).toBe(100);
   });
 
-  it('falls back to the subtotal validator before migration 077', async () => {
+  it('falls back to the subtotal validator before migration 079', async () => {
     rpc
       .mockResolvedValueOnce({ data: null, error: { code: 'PGRST202', message: 'not found' } })
       .mockResolvedValueOnce({

@@ -1,4 +1,4 @@
--- Migrations 078-081: the signals admins act on.
+-- Migrations 080-083: the signals admins act on.
 --   * notifications are created by real events, scoped by permission, and
 --     honour read state and per-admin preferences
 --   * storefront content goes live only through draft -> publish, with an
@@ -361,7 +361,7 @@ BEGIN
   END IF;
 END $$;
 
--- 5. Support workflow (migration 082) -----------------------------------------
+-- 5. Support workflow (migration 084) -----------------------------------------
 INSERT INTO support_tickets (id, ticket_number, email, customer_name, subject, description, category)
 VALUES ('c2000000-0000-4000-8000-000000000001', 'SIG-T-1', 'sig.buyer@example.test', 'Sig', 'Where is my order?',
   'It has been a week', 'normal');

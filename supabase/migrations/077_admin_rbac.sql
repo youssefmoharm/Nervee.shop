@@ -1,4 +1,4 @@
--- Migration 075: admin roles & permissions (RBAC), permission-based RLS,
+-- Migration 077: admin roles & permissions (RBAC), permission-based RLS,
 -- append-only audit log.
 --
 -- WHY: until now every row in admin_users had identical, unlimited power and
@@ -21,7 +21,7 @@
 --     delete audit history.
 --   * The legacy analytics RPCs (get_*) are no longer callable by signed-in
 --     users: any admin could read revenue through them regardless of role.
---     The new dashboard uses the permission-checked admin_* RPCs (081).
+--     The new dashboard uses the permission-checked admin_* RPCs (083).
 --
 -- Rollback: restore the previous policies from 044-066 and re-grant the
 -- get_* RPCs; admin_users.role values other than admin/super_admin must be

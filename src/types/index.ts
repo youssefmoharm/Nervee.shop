@@ -176,7 +176,7 @@ export interface CartItem {
 
 export interface AdminUser {
   userId: string;
-  /** Role key from admin_roles (migration 075), e.g. super_admin, store_manager. */
+  /** Role key from admin_roles (migration 077), e.g. super_admin, store_manager. */
   role: string;
   createdAt: string;
 }

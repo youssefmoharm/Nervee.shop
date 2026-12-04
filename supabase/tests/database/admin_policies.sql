@@ -1,5 +1,5 @@
 -- Admin RLS policies on customers / order_items (migration 038, audit SEC-01;
--- permission-based since migration 075)
+-- permission-based since migration 077)
 --
 -- Guards the regression that broke Admin → Customers, the Dashboard customer
 -- count, review-author embeds for admins, and admin order line-item reads:

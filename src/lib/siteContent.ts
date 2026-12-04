@@ -3,7 +3,7 @@ import { supabase } from './supabase';
 
 /**
  * Storefront content managed from the admin (tables site_content /
- * site_content_drafts / site_content_versions, migration 079). The
+ * site_content_drafts / site_content_versions, migration 081). The
  * storefront reads only published content and falls back to these defaults
  * when a key was never published or the request fails, so the shop always
  * renders. Content is rendered as plain text; links are restricted to site

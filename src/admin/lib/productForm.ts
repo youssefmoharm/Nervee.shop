@@ -8,7 +8,7 @@ import {
 
 /**
  * Product editor state, validation and the payload sent to
- * admin_save_product. The rules mirror the database (migration 076), which
+ * admin_save_product. The rules mirror the database (migration 078), which
  * re-checks every one of them; checking here first gives field-level
  * messages before anything is written.
  */

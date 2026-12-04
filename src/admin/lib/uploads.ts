@@ -1,7 +1,7 @@
 import { supabase } from '../../lib/supabase';
 import { toAdminError } from './rpc';
 
-/** Buckets and limits match migration 079 (5 MB, JPEG/PNG/WebP/AVIF). */
+/** Buckets and limits match migration 081 (5 MB, JPEG/PNG/WebP/AVIF). */
 export type ImageBucket = 'product-images' | 'collection-images' | 'content-images';
 
 const TYPES: Record<string, string> = {

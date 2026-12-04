@@ -185,7 +185,7 @@ RESET ROLE;
 DO $$
 BEGIN
   IF (SELECT stock_quantity FROM product_inventory WHERE product_id = 'tap-p1') <> 5 THEN RAISE EXCEPTION 'FAIL: admin stock update lost'; END IF;
-  -- Since migration 076 stock changes are audited by the inventory ledger.
+  -- Since migration 078 stock changes are audited by the inventory ledger.
   IF NOT EXISTS (SELECT 1 FROM admin_activity_log WHERE resource_type = 'product_inventory' AND action = 'inventory.adjusted') THEN
     RAISE EXCEPTION 'FAIL: admin inventory change not audited';
   END IF;
