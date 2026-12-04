@@ -248,7 +248,8 @@ const money = (n: number) => `EGP ${n.toLocaleString('en-US')}`;
 async function addToBag(page: Page, slug: string, size: string, color?: string) {
   await page.goto(`/product/${slug}`);
   await expect(page.getByTestId('add-to-bag-button')).toBeVisible();
-  if (color) await page.getByRole('button', { name: `Select color: ${color}` }).click();
+  // The product's own swatch; related-product cards below have their own.
+  if (color) await page.locator(`[data-testid="color-option"][title="${color}"]`).click();
   await page
     .getByTestId('size-option')
     .filter({ hasText: new RegExp(`^\\s*${size}\\s*$`) })
