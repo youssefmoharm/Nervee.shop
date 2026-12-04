@@ -1,7 +1,14 @@
-﻿import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
 import { useI18n } from '../lib/i18n';
+import type { CatalogFacets } from '../services/productService';
+import {
+  optimizedSrcSet,
+  optimizedUrl,
+  preloadImage,
+  publicImageUrl,
+} from '../services/variantImageService';
 
 interface CarouselSlide {
   id: string;
@@ -9,30 +16,21 @@ interface CarouselSlide {
   description: string;
   ctaLabel: string;
   ctaLink: string;
-  image: string;
+  /** Collection the CTA opens; while it has no products the CTA opens the shop instead. */
+  collectionId?: string;
+  /** Path inside the product-images bucket. */
+  imagePath: string;
 }
 
-const SUPABASE_URL = 'https://gfmxvvjqlhrnmidutjwx.supabase.co';
-const STORAGE_BUCKET = 'product-images'; // CHANGE THIS TO YOUR ACTUAL BUCKET NAME
-
-// Helper function to get Supabase Storage URL for slider images
-const sliderImg = (filename: string) => {
-  // Encode the filename for URLs (spaces become %20)
-  const encodedFilename = encodeURIComponent(filename);
-  const url = `${SUPABASE_URL}/storage/v1/object/public/${STORAGE_BUCKET}/slider/${encodedFilename}`;
-  console.log(`Slider image URL for ${filename}: ${url}`);
-  return url;
-};
-
 /** Editorial slides — no discount claims unless a live promo backs them. */
-const slides: CarouselSlide[] = [
+export const slides: CarouselSlide[] = [
   {
     id: 'slide-1',
     eyebrow: 'New Season',
     description: 'The pieces that become part of who you are. Shop the new collection.',
     ctaLabel: 'Shop New Drop',
     ctaLink: '/shop?category=New%20Arrivals',
-    image: sliderImg('slide 1.jpeg'), // الفايل نيم الصحيح
+    imagePath: 'slider/slide 1.jpeg',
   },
   {
     id: 'slide-2',
@@ -40,7 +38,8 @@ const slides: CarouselSlide[] = [
     description: 'Heavyweight cotton staples you reach for first. Cool but chic, always.',
     ctaLabel: 'Shop Core',
     ctaLink: '/collections/core-essentials',
-    image: sliderImg('slide 2.jpeg'), // الفايل نيم الصحيح
+    collectionId: 'core-essentials',
+    imagePath: 'slider/slide 2.jpeg',
   },
   {
     id: 'slide-3',
@@ -48,7 +47,8 @@ const slides: CarouselSlide[] = [
     description: 'Numbered releases. Small batches. Never coming back.',
     ctaLabel: 'Shop Archive',
     ctaLink: '/collections/nerve-archive',
-    image: sliderImg('slide 3.jpeg'), // الفايل نيم الصحيح
+    collectionId: 'nerve-archive',
+    imagePath: 'slider/slide 3.jpeg',
   },
   {
     id: 'slide-4',
@@ -56,14 +56,43 @@ const slides: CarouselSlide[] = [
     description: 'Technical cuts built for the pace of the city.',
     ctaLabel: 'Shop Street Form',
     ctaLink: '/collections/street-form',
-    image: sliderImg('slide 4.jpeg'), // الفايل نيم الصحيح
+    collectionId: 'street-form',
+    imagePath: 'slider/slide 4.jpeg',
   },
 ];
 
+/**
+ * Where a slide's main button goes. A collection with nothing on sale (or
+ * while the catalog is loading) sends shoppers to the shop instead of an
+ * empty page; if the catalog cannot be read, the slide keeps its own link.
+ */
+export function slideCta(
+  slide: CarouselSlide,
+  facets: CatalogFacets | null | undefined,
+): { label: string; link: string; isShopAll: boolean } {
+  const live =
+    !slide.collectionId || facets === null || !!facets?.collectionIds.has(slide.collectionId);
+  return live
+    ? { label: slide.ctaLabel, link: slide.ctaLink, isShopAll: false }
+    : { label: 'Shop all', link: '/shop', isShopAll: true };
+}
+
+const HERO_SIZES = '100vw';
+
+function slideImage(slide: CarouselSlide) {
+  const original = publicImageUrl(slide.imagePath);
+  return {
+    original,
+    src: optimizedUrl(original, 1920),
+    srcSet: optimizedSrcSet(original),
+  };
+}
+
 const AUTOPLAY_MS = 6000;
 
-export default function HeroCarousel() {
+export default function HeroCarousel({ facets }: { facets?: CatalogFacets | null }) {
   const { t } = useI18n();
+  const [failed, setFailed] = useState<Set<string>>(() => new Set());
   const [currentSlide, setCurrentSlide] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [userPaused, setUserPaused] = useState(false);
@@ -155,6 +184,14 @@ export default function HeroCarousel() {
   }, [nextSlide, prevSlide]);
 
   const slide = slides[currentSlide];
+  const image = slideImage(slide);
+  const cta = slideCta(slide, facets);
+
+  // Warm the next slide's photo so the switch does not show an empty frame.
+  useEffect(() => {
+    const next = slideImage(slides[(currentSlide + 1) % slides.length]);
+    void preloadImage(next.src, { srcSet: next.srcSet, sizes: HERO_SIZES, timeoutMs: 10000 });
+  }, [currentSlide]);
 
   return (
     <section
@@ -163,13 +200,18 @@ export default function HeroCarousel() {
       aria-roledescription="carousel"
       aria-label={t('Featured collections')}
     >
-      {/* Background image for current slide */}
-      <div
-        className="absolute inset-0 bg-cover bg-center transition-opacity duration-1000"
-        style={{
-          backgroundImage: `url(${slide.image})`,
-        }}
+      {/* Background photo for the current slide, resized by the image optimiser */}
+      <img
+        key={slide.id}
+        src={failed.has(slide.id) ? image.original : image.src}
+        srcSet={failed.has(slide.id) ? undefined : image.srcSet}
+        sizes={HERO_SIZES}
+        alt=""
         aria-hidden="true"
+        decoding="async"
+        fetchPriority={currentSlide === 0 ? 'high' : 'auto'}
+        onError={() => setFailed(prev => (prev.has(slide.id) ? prev : new Set(prev).add(slide.id)))}
+        className="absolute inset-0 h-full w-full object-cover object-center"
       />
 
       {/* Dark overlay for better text readability - reduced opacity */}
@@ -211,17 +253,19 @@ export default function HeroCarousel() {
           </p>
           <div className="flex flex-wrap items-center gap-3">
             <Link
-              to={slide.ctaLink}
+              to={cta.link}
               className="inline-flex items-center justify-center bg-white text-navy nv-eyebrow px-7 py-3.5 hover:bg-mist transition-colors"
             >
-              {t(slide.ctaLabel)}
+              {t(cta.label)}
             </Link>
-            <Link
-              to="/shop"
-              className="inline-flex items-center justify-center border border-white/40 text-white nv-eyebrow px-7 py-3.5 hover:bg-white/10 transition-colors"
-            >
-              {t('Shop all')}
-            </Link>
+            {!cta.isShopAll && (
+              <Link
+                to="/shop"
+                className="inline-flex items-center justify-center border border-white/40 text-white nv-eyebrow px-7 py-3.5 hover:bg-white/10 transition-colors"
+              >
+                {t('Shop all')}
+              </Link>
+            )}
           </div>
         </div>
 
