@@ -1,113 +1,97 @@
-import { sizeCharts, type SizeChart } from '../../data/sizingData';
+import { cardiganSizeChart, formatCm, type ProductSizeChart } from '../../data/sizingData';
 import { useI18n } from '../../lib/i18n';
 
 /**
- * Single rendering of the size chart table. Data always comes from
+ * Single rendering of a product size chart. Data always comes from
  * `src/data/sizingData.ts` (the one source of truth) — modal, page, and
- * calculator must not re-declare columns.
+ * calculator must not re-declare columns or values.
  */
 export default function SizeChartTable({
   variant = 'default',
-  chart = sizeCharts.default,
+  chart = cardiganSizeChart,
+  showModels = true,
 }: {
   variant?: 'default' | 'page' | 'tool';
-  chart?: SizeChart[];
+  chart?: ProductSizeChart;
+  showModels?: boolean;
 }) {
   const { t } = useI18n();
-  if (variant === 'tool') {
-    return (
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm border-collapse">
-          <thead>
-            <tr className="bg-mist">
-              <th className="border border-navy/10 px-3 py-2 text-start">{t('Size')}</th>
-              <th className="border border-navy/10 px-3 py-2 text-start">{t('Chest')}</th>
-              <th className="border border-navy/10 px-3 py-2 text-start">{t('Waist')}</th>
-              <th className="border border-navy/10 px-3 py-2 text-start">{t('Length')}</th>
-              <th className="border border-navy/10 px-3 py-2 text-start">{t('Fit')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {chart.map(size => (
-              <tr key={size.size} className="hover:bg-mist/50">
-                <td className="border border-navy/10 px-3 py-2 font-semibold">{size.size}</td>
-                <td className="border border-navy/10 px-3 py-2">{size.chest}</td>
-                <td className="border border-navy/10 px-3 py-2">{size.waist}</td>
-                <td className="border border-navy/10 px-3 py-2">{size.length}</td>
-                <td className="border border-navy/10 px-3 py-2 text-navy/70">{size.fit}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    );
-  }
 
-  if (variant === 'page') {
-    return (
-      <div className="overflow-x-auto">
-        <table className="w-full border-collapse">
-          <thead>
-            <tr className="bg-navy text-white">
-              <th className="border border-navy/20 px-4 py-3 text-start font-semibold">
-                {t('Size')}
-              </th>
-              <th className="border border-navy/20 px-4 py-3 text-start font-semibold">
-                {t('Chest')}
-              </th>
-              <th className="border border-navy/20 px-4 py-3 text-start font-semibold">
-                {t('Waist')}
-              </th>
-              <th className="border border-navy/20 px-4 py-3 text-start font-semibold">
-                {t('Length')}
-              </th>
-              <th className="border border-navy/20 px-4 py-3 text-start font-semibold">
-                {t('Fit')}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {chart.map((size, i) => (
-              <tr key={size.size} className={i % 2 === 0 ? 'bg-white' : 'bg-mist/50'}>
-                <td className="border border-navy/10 px-4 py-3 font-semibold text-navy">
-                  {size.size}
-                </td>
-                <td className="border border-navy/10 px-4 py-3 text-navy/80">{size.chest}</td>
-                <td className="border border-navy/10 px-4 py-3 text-navy/80">{size.waist}</td>
-                <td className="border border-navy/10 px-4 py-3 text-navy/80">{size.length}</td>
-                <td className="border border-navy/10 px-4 py-3 text-navy/70">{size.fit}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    );
-  }
+  const styles = {
+    tool: {
+      table: 'w-full text-sm border-collapse',
+      headRow: 'bg-mist',
+      th: 'border border-navy/10 px-3 py-2 text-start',
+      row: () => 'hover:bg-mist/50',
+      sizeTd: 'border border-navy/10 px-3 py-2 font-semibold',
+      td: 'border border-navy/10 px-3 py-2',
+    },
+    page: {
+      table: 'w-full border-collapse',
+      headRow: 'bg-navy text-white',
+      th: 'border border-navy/20 px-4 py-3 text-start font-semibold',
+      row: (i: number) => (i % 2 === 0 ? 'bg-white' : 'bg-mist/50'),
+      sizeTd: 'border border-navy/10 px-4 py-3 font-semibold text-navy',
+      td: 'border border-navy/10 px-4 py-3 text-navy/80',
+    },
+    default: {
+      table: 'w-full text-sm border-collapse',
+      headRow: 'border-b border-navy/20',
+      th: 'text-start py-2.5 nv-eyebrow text-[10px]',
+      row: () => 'border-b border-navy/10',
+      sizeTd: 'py-2.5 font-semibold',
+      td: 'py-2.5 text-navy/70',
+    },
+  }[variant];
 
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-sm border-collapse">
-        <thead>
-          <tr className="border-b border-navy/20">
-            <th className="text-start py-2.5 nv-eyebrow text-[10px]">{t('Size')}</th>
-            <th className="text-start py-2.5 nv-eyebrow text-[10px]">{t('Chest')}</th>
-            <th className="text-start py-2.5 nv-eyebrow text-[10px]">{t('Waist')}</th>
-            <th className="text-start py-2.5 nv-eyebrow text-[10px]">{t('Length')}</th>
-            <th className="text-start py-2.5 nv-eyebrow text-[10px]">{t('Fit')}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {chart.map(row => (
-            <tr key={row.size} className="border-b border-navy/10">
-              <td className="py-2.5 font-semibold">{row.size}</td>
-              <td className="py-2.5 text-navy/70">{row.chest}</td>
-              <td className="py-2.5 text-navy/70">{row.waist}</td>
-              <td className="py-2.5 text-navy/70">{row.length}</td>
-              <td className="py-2.5 text-navy/70">{row.fit}</td>
+    <div>
+      <div className="overflow-x-auto">
+        <table className={styles.table} data-testid={`size-chart-${chart.id}`}>
+          <caption className="sr-only">
+            {t('{title} size chart, garment measurements in centimeters', { title: chart.title })}
+          </caption>
+          <thead>
+            <tr className={styles.headRow}>
+              <th scope="col" className={styles.th}>
+                {t('Size')}
+              </th>
+              {chart.columns.map(col => (
+                <th key={col.key} scope="col" className={styles.th}>
+                  {t(col.label)} (cm)
+                </th>
+              ))}
             </tr>
+          </thead>
+          <tbody>
+            {chart.rows.map((row, i) => (
+              <tr key={row.size} className={styles.row(i)}>
+                <th scope="row" className={`${styles.sizeTd} text-start`}>
+                  {row.size}
+                </th>
+                {chart.columns.map(col => (
+                  <td key={col.key} className={styles.td}>
+                    {formatCm(row.values[col.key])}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {showModels && chart.models.length > 0 && (
+        <ul className="mt-3 space-y-1 text-xs text-navy/70">
+          {chart.models.map(m => (
+            <li key={`${m.wearing}-${m.heightCm}`}>
+              {t('Model {height} cm, {weight} kg, wearing {size}', {
+                height: m.heightCm,
+                weight: m.weightKg,
+                size: m.wearing,
+              })}
+            </li>
           ))}
-        </tbody>
-      </table>
+        </ul>
+      )}
     </div>
   );
 }

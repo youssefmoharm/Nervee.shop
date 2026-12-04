@@ -1,15 +1,20 @@
 import { X } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import FocusTrap from 'focus-trap-react';
 import SizeChartTable from './SizeChartTable';
+import { sizeCharts, type ProductSizeChart } from '../../data/sizingData';
 import { useI18n } from '../../lib/i18n';
 import { useEscapeKey } from '../../hooks/useEscapeKey';
 
 interface SizeGuideModalProps {
   onClose: () => void;
+  /** The product's own chart. When unknown, every chart is shown. */
+  chart?: ProductSizeChart | null;
 }
 
-export default function SizeGuideModal({ onClose }: SizeGuideModalProps) {
+export default function SizeGuideModal({ onClose, chart }: SizeGuideModalProps) {
   const { t } = useI18n();
+  const charts = chart ? [chart] : Object.values(sizeCharts);
 
   useEscapeKey(true, onClose);
 
@@ -41,28 +46,40 @@ export default function SizeGuideModal({ onClose }: SizeGuideModalProps) {
             <div className="p-6">
               <p className="text-sm text-navy/60 mb-5">
                 {t(
-                  "All measurements in centimeters, taken flat. NERVE runs true to size — if you're between sizes, size up for an oversized fit or down for something more fitted.",
+                  'All measurements are of the garment in centimeters, taken flat. Compare them with a piece you already own, or use the size calculator on our Size Guide page.',
                 )}
               </p>
-              <SizeChartTable />
-
-              <div className="mt-6 space-y-3 text-sm text-navy/70">
-                <p>
-                  <strong className="text-navy">{t('How to measure:')}</strong>
-                </p>
-                <p>
-                  <strong className="text-navy">{t('Chest')}</strong> —{' '}
-                  {t('measure around the fullest part of your chest, keeping the tape level.')}
-                </p>
-                <p>
-                  <strong className="text-navy">{t('Waist')}</strong> —{' '}
-                  {t('measure around your natural waistline.')}
-                </p>
-                <p>
-                  <strong className="text-navy">{t('Length')}</strong> —{' '}
-                  {t('measure from the highest point of the shoulder to the hem.')}
-                </p>
+              <div className="space-y-8">
+                {charts.map(c => (
+                  <section key={c.id} aria-labelledby={`size-chart-title-${c.id}`}>
+                    <h3
+                      id={`size-chart-title-${c.id}`}
+                      className="text-sm font-semibold text-navy mb-3"
+                    >
+                      {t(c.title)}
+                    </h3>
+                    <SizeChartTable chart={c} />
+                    <div className="mt-4 space-y-2 text-sm text-navy/70">
+                      <p>
+                        <strong className="text-navy">{t('How we measure:')}</strong>
+                      </p>
+                      {c.columns.map(col => (
+                        <p key={col.key}>
+                          <strong className="text-navy">{t(col.label)}</strong> —{' '}
+                          {t(c.columnNotes[col.key])}
+                        </p>
+                      ))}
+                    </div>
+                  </section>
+                ))}
               </div>
+              <Link
+                to="/size-guide"
+                onClick={onClose}
+                className="mt-6 inline-block text-sm underline text-navy hover:opacity-70"
+              >
+                {t('Find your size with the size calculator')}
+              </Link>
             </div>
           </div>
         </div>

@@ -1,6 +1,14 @@
 import { useState } from 'react';
 import { X, Check } from 'lucide-react';
-import { getRecommendedSize, materialFitGuides, faqItems } from '../../data/sizingData';
+import {
+  materialFitGuides,
+  faqItems,
+  recommendCardiganSize,
+  recommendPantsSize,
+  sizeCharts,
+  type SizeChartId,
+  type SizeRecommendation,
+} from '../../data/sizingData';
 import SizeChartTable from './SizeChartTable';
 import { useI18n } from '../../lib/i18n';
 
@@ -8,18 +16,27 @@ interface SizeGuideToolProps {
   isOpen: boolean;
   onClose: () => void;
   productMaterial?: string;
+  /** Which product's chart to start on. */
+  initialChart?: SizeChartId;
 }
 
 type MeasurementUnit = 'cm' | 'inches';
 
-export default function SizeGuideTool({ isOpen, onClose, productMaterial }: SizeGuideToolProps) {
+export default function SizeGuideTool({
+  isOpen,
+  onClose,
+  productMaterial,
+  initialChart = 'cardigan',
+}: SizeGuideToolProps) {
   const { t } = useI18n();
-  const [step, setStep] = useState<'form' | 'result' | 'chart'>('form');
+  const [step, setStep] = useState<'form' | 'result'>('form');
+  const [chartId, setChartId] = useState<SizeChartId>(initialChart);
   const [unit, setUnit] = useState<MeasurementUnit>('cm');
   const [chest, setChest] = useState('');
   const [waist, setWaist] = useState('');
-  const [length, setLength] = useState('');
-  const [recommendation, setRecommendation] = useState<ReturnType<typeof getRecommendedSize>>(null);
+  const [hip, setHip] = useState('');
+  const [recommendation, setRecommendation] = useState<SizeRecommendation | null>(null);
+  const chart = sizeCharts[chartId];
 
   if (!isOpen) return null;
 
@@ -28,20 +45,30 @@ export default function SizeGuideTool({ isOpen, onClose, productMaterial }: Size
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
-    let chestCm = parseFloat(chest);
-    let waistCm = parseFloat(waist);
-    let lengthCm = parseFloat(length);
+    const toCm = (value: string) => {
+      const n = parseFloat(value);
+      return unit === 'inches' ? inchesToCm(n) : n;
+    };
 
-    if (unit === 'inches') {
-      chestCm = inchesToCm(chestCm);
-      waistCm = inchesToCm(waistCm);
-      lengthCm = inchesToCm(lengthCm);
-    }
-
-    const rec = getRecommendedSize(chestCm, waistCm, lengthCm);
+    const rec =
+      chartId === 'cardigan'
+        ? recommendCardiganSize(toCm(chest))
+        : recommendPantsSize(toCm(waist), hip ? toCm(hip) : undefined);
+    if (!rec) return;
     setRecommendation(rec);
     setStep('result');
   };
+
+  const resetForm = () => {
+    setStep('form');
+    setChest('');
+    setWaist('');
+    setHip('');
+  };
+
+  const unitLabel = unit === 'cm' ? 'cm' : 'in';
+  const inputClass =
+    'flex-1 px-3 py-2 border border-navy/20 rounded focus:outline-none focus:ring-2 focus:ring-navy';
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
@@ -69,9 +96,31 @@ export default function SizeGuideTool({ isOpen, onClose, productMaterial }: Size
                   {t('Enter Your Measurements')}
                 </h3>
 
+                {/* Product picker */}
+                <div className="flex gap-2 mb-4" role="group" aria-label={t('Product')}>
+                  {(Object.keys(sizeCharts) as SizeChartId[]).map(id => (
+                    <button
+                      key={id}
+                      type="button"
+                      aria-pressed={chartId === id}
+                      onClick={() => {
+                        setChartId(id);
+                        resetForm();
+                      }}
+                      className={`px-4 py-2 rounded font-medium transition-colors ${
+                        chartId === id ? 'bg-navy text-white' : 'bg-mist text-navy hover:bg-mist/75'
+                      }`}
+                    >
+                      {t(id === 'cardigan' ? 'Rib cardigan' : 'Honey denim pants')}
+                    </button>
+                  ))}
+                </div>
+
                 {/* Unit toggle */}
                 <div className="flex gap-2 mb-6">
                   <button
+                    type="button"
+                    aria-pressed={unit === 'cm'}
                     onClick={() => setUnit('cm')}
                     className={`px-4 py-2 rounded font-medium transition-colors ${
                       unit === 'cm' ? 'bg-navy text-white' : 'bg-mist text-navy hover:bg-mist/75'
@@ -80,6 +129,8 @@ export default function SizeGuideTool({ isOpen, onClose, productMaterial }: Size
                     {t('Centimeters')}
                   </button>
                   <button
+                    type="button"
+                    aria-pressed={unit === 'inches'}
                     onClick={() => setUnit('inches')}
                     className={`px-4 py-2 rounded font-medium transition-colors ${
                       unit === 'inches'
@@ -92,86 +143,94 @@ export default function SizeGuideTool({ isOpen, onClose, productMaterial }: Size
                 </div>
 
                 <form onSubmit={handleSubmit} className="space-y-4">
-                  {/* Chest */}
-                  <div>
-                    <label
-                      htmlFor="chest-input"
-                      className="block text-sm font-medium text-navy mb-1"
-                    >
-                      {t('Chest Measurement')}
-                    </label>
-                    <div className="flex gap-2">
-                      <input
-                        id="chest-input"
-                        type="number"
-                        value={chest}
-                        onChange={e => setChest(e.target.value)}
-                        placeholder="e.g., 96"
-                        className="flex-1 px-3 py-2 border border-navy/20 rounded focus:outline-none focus:ring-2 focus:ring-navy"
-                        required
-                      />
-                      <span className="px-3 py-2 bg-mist text-navy font-medium rounded">
-                        {unit === 'cm' ? 'cm' : 'in'}
-                      </span>
+                  {chartId === 'cardigan' ? (
+                    <div>
+                      <label
+                        htmlFor="chest-input"
+                        className="block text-sm font-medium text-navy mb-1"
+                      >
+                        {t('Chest Measurement')}
+                      </label>
+                      <div className="flex gap-2">
+                        <input
+                          id="chest-input"
+                          type="number"
+                          inputMode="decimal"
+                          min="1"
+                          step="any"
+                          value={chest}
+                          onChange={e => setChest(e.target.value)}
+                          placeholder={unit === 'cm' ? 'e.g., 90' : 'e.g., 35'}
+                          className={inputClass}
+                          required
+                        />
+                        <span className="px-3 py-2 bg-mist text-navy font-medium rounded">
+                          {unitLabel}
+                        </span>
+                      </div>
+                      <p className="text-xs text-navy/60 mt-1">
+                        {t('Measure around the fullest part of your chest, keeping the tape level')}
+                      </p>
                     </div>
-                    <p className="text-xs text-navy/60 mt-1">
-                      Measure around the fullest part of your chest
-                    </p>
-                  </div>
-
-                  {/* Waist */}
-                  <div>
-                    <label
-                      htmlFor="waist-input"
-                      className="block text-sm font-medium text-navy mb-1"
-                    >
-                      {t('Waist Measurement')}
-                    </label>
-                    <div className="flex gap-2">
-                      <input
-                        id="waist-input"
-                        type="number"
-                        value={waist}
-                        onChange={e => setWaist(e.target.value)}
-                        placeholder="e.g., 81"
-                        className="flex-1 px-3 py-2 border border-navy/20 rounded focus:outline-none focus:ring-2 focus:ring-navy"
-                        required
-                      />
-                      <span className="px-3 py-2 bg-mist text-navy font-medium rounded">
-                        {unit === 'cm' ? 'cm' : 'in'}
-                      </span>
-                    </div>
-                    <p className="text-xs text-navy/60 mt-1">
-                      Measure at the narrowest part of your waist
-                    </p>
-                  </div>
-
-                  {/* Length */}
-                  <div>
-                    <label
-                      htmlFor="length-input"
-                      className="block text-sm font-medium text-navy mb-1"
-                    >
-                      {t('Desired Length')}
-                    </label>
-                    <div className="flex gap-2">
-                      <input
-                        id="length-input"
-                        type="number"
-                        value={length}
-                        onChange={e => setLength(e.target.value)}
-                        placeholder="e.g., 70"
-                        className="flex-1 px-3 py-2 border border-navy/20 rounded focus:outline-none focus:ring-2 focus:ring-navy"
-                        required
-                      />
-                      <span className="px-3 py-2 bg-mist text-navy font-medium rounded">
-                        {unit === 'cm' ? 'cm' : 'in'}
-                      </span>
-                    </div>
-                    <p className="text-xs text-navy/60 mt-1">
-                      From your shoulder to desired shirt length
-                    </p>
-                  </div>
+                  ) : (
+                    <>
+                      <div>
+                        <label
+                          htmlFor="waist-input"
+                          className="block text-sm font-medium text-navy mb-1"
+                        >
+                          {t('Waist Measurement')}
+                        </label>
+                        <div className="flex gap-2">
+                          <input
+                            id="waist-input"
+                            type="number"
+                            inputMode="decimal"
+                            min="1"
+                            step="any"
+                            value={waist}
+                            onChange={e => setWaist(e.target.value)}
+                            placeholder={unit === 'cm' ? 'e.g., 82' : 'e.g., 32'}
+                            className={inputClass}
+                            required
+                          />
+                          <span className="px-3 py-2 bg-mist text-navy font-medium rounded">
+                            {unitLabel}
+                          </span>
+                        </div>
+                        <p className="text-xs text-navy/60 mt-1">
+                          {t('Measure around your natural waist, where you wear your jeans')}
+                        </p>
+                      </div>
+                      <div>
+                        <label
+                          htmlFor="hip-input"
+                          className="block text-sm font-medium text-navy mb-1"
+                        >
+                          {t('Hip Measurement (optional)')}
+                        </label>
+                        <div className="flex gap-2">
+                          <input
+                            id="hip-input"
+                            type="number"
+                            inputMode="decimal"
+                            min="1"
+                            step="any"
+                            value={hip}
+                            onChange={e => setHip(e.target.value)}
+                            placeholder={unit === 'cm' ? 'e.g., 100' : 'e.g., 39'}
+                            className={inputClass}
+                          />
+                          <span className="px-3 py-2 bg-mist text-navy font-medium rounded">
+                            {unitLabel}
+                          </span>
+                        </div>
+                        <p className="text-xs text-navy/60 mt-1">
+                          {t('Measure around the fullest part of your hips')}
+                        </p>
+                      </div>
+                    </>
+                  )}
 
                   <button
                     type="submit"
@@ -184,8 +243,11 @@ export default function SizeGuideTool({ isOpen, onClose, productMaterial }: Size
 
               {/* Size Chart Preview */}
               <div>
-                <h3 className="text-lg font-semibold text-navy mb-4">{t('Size Chart')}</h3>
-                <SizeChartTable variant="tool" />
+                <h3 className="text-lg font-semibold text-navy mb-1">{t('Size Chart')}</h3>
+                <p className="text-xs text-navy/60 mb-3">
+                  {t('{title}: garment measurements in cm, taken flat', { title: chart.title })}
+                </p>
+                <SizeChartTable variant="tool" chart={chart} />
               </div>
 
               {/* Material fit guide */}
@@ -231,25 +293,38 @@ export default function SizeGuideTool({ isOpen, onClose, productMaterial }: Size
                     <Check className="text-white" size={28} />
                   </div>
                 </div>
+                <p className="text-sm text-navy/70 mb-1">{t(chart.title)}</p>
                 <h3 className="text-2xl font-bold text-navy mb-2">
                   {t('Size')} {recommendation.size}
                 </h3>
-                <p className="text-lg text-navy/80 mb-4">{recommendation.reason}</p>
-                <p className="text-sm text-navy/70 italic">{recommendation.fit}</p>
+                <p className="text-base text-navy/80">{recommendation.reason}</p>
               </div>
 
               <div className="space-y-4">
                 <h3 className="text-lg font-semibold text-navy">{t('What This Means')}</h3>
                 <div className="space-y-2 text-sm text-navy/80">
-                  <p>
-                    ✓ Your recommended size is <strong>{recommendation.size}</strong> based on your
-                    measurements
-                  </p>
-                  <p>
-                    ✓ This size offers a <strong>{recommendation.fit.toLowerCase()}</strong> fit
-                  </p>
-                  <p>✓ If you prefer a tighter fit, go down one size. For a looser fit, go up.</p>
+                  {chartId === 'cardigan' ? (
+                    <p>
+                      ✓{' '}
+                      {t(
+                        'The rib cardigan has a relaxed cut. Size down if you prefer a closer fit.',
+                      )}
+                    </p>
+                  ) : (
+                    <p>
+                      ✓{' '}
+                      {t(
+                        'The honey denim pants are an extra wide leg, so pick the size that fits your waist.',
+                      )}
+                    </p>
+                  )}
+                  {recommendation.aboveRange && (
+                    <p>
+                      ✓ {t('Need help with sizing? Contact us before ordering and we will help.')}
+                    </p>
+                  )}
                 </div>
+                <SizeChartTable variant="tool" chart={chart} />
               </div>
 
               {productMaterial && materialFitGuides[productMaterial.toLowerCase()] && (
@@ -263,12 +338,7 @@ export default function SizeGuideTool({ isOpen, onClose, productMaterial }: Size
 
               <div className="flex gap-2">
                 <button
-                  onClick={() => {
-                    setStep('form');
-                    setChest('');
-                    setWaist('');
-                    setLength('');
-                  }}
+                  onClick={resetForm}
                   className="flex-1 px-4 py-3 border border-navy rounded font-semibold text-navy hover:bg-navy/10 transition-colors"
                 >
                   {t('Try Again')}
