@@ -36,6 +36,7 @@ import { ecommerce, trackVariantSelection } from '../lib/analytics';
 import { logError } from '../lib/logger';
 import ProductCard from '../components/product/ProductCard';
 import SizeGuideModal from '../components/product/SizeGuideModal';
+import { getSizeChartForProduct } from '../data/sizingData';
 import ReviewPhotoGallery from '../components/product/ReviewPhotoGallery';
 import CompleteTheLook from '../components/product/CompleteTheLook';
 import PersonalizedRecommendations from '../components/home/PersonalizedRecommendations';
@@ -1771,7 +1772,12 @@ export default function ProductDetail() {
         </FocusTrap>
       )}
 
-      {sizeGuideOpen && <SizeGuideModal onClose={() => setSizeGuideOpen(false)} />}
+      {sizeGuideOpen && (
+        <SizeGuideModal
+          chart={getSizeChartForProduct(product)}
+          onClose={() => setSizeGuideOpen(false)}
+        />
+      )}
     </div>
   );
 }

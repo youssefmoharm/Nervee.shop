@@ -3,7 +3,7 @@ import { ChevronRight, HelpCircle } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import SizeGuideTool from '../components/product/SizeGuideTool';
 import SizeChartTable from '../components/product/SizeChartTable';
-import { materialFitGuides, faqItems, fitDescriptions } from '../data/sizingData';
+import { materialFitGuides, faqItems, sizeCharts } from '../data/sizingData';
 import { useSEO } from '../lib/seo';
 import Button from '../components/ui/Button';
 import { useI18n } from '../lib/i18n';
@@ -15,7 +15,7 @@ export default function SizeGuide() {
   useSEO({
     title: 'Size Guide | NERVE',
     description:
-      'Find your perfect fit with NERVE size charts, measurement guide, and fit notes for Slim, Regular, and Oversized styles.',
+      'NERVE size charts for the rib cardigan (S, M, L) and honey denim pants (30 to 38), with model sizes and a size calculator.',
   });
 
   // The app body is `bg-navy text-paper`, so every white surface has to
@@ -46,36 +46,46 @@ export default function SizeGuide() {
           </Button>
         </div>
 
-        {/* Fit Types */}
-        <section className="mb-12 bg-mist rounded-lg p-6 md:p-8">
-          <h2 className="text-2xl font-bold text-navy mb-6">{t('Fit Guide')}</h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {Object.entries(fitDescriptions).map(([fit, description]) => (
-              <div key={fit} className="bg-white rounded-lg p-4">
-                <h3 className="text-lg font-semibold text-navy mb-2">{fit}</h3>
-                <p className="text-navy/70 text-sm">{description}</p>
-              </div>
-            ))}
-          </div>
-        </section>
+        {/* Size charts, one per product */}
+        {Object.values(sizeCharts).map(chart => (
+          <section
+            key={chart.id}
+            className="mb-12"
+            aria-labelledby={`size-guide-chart-${chart.id}`}
+          >
+            <h2 id={`size-guide-chart-${chart.id}`} className="text-2xl font-bold text-navy mb-2">
+              {t(chart.title)}
+            </h2>
+            <p className="text-navy/70 text-sm mb-6">
+              {t('Garment measurements in centimeters, taken flat.')}
+            </p>
+            <SizeChartTable variant="page" chart={chart} />
+            <div className="mt-6 bg-mist rounded-lg p-6">
+              <h3 className="text-lg font-semibold text-navy mb-3">{t('How we measure')}</h3>
+              <dl className="space-y-2 text-sm">
+                {chart.columns.map(col => (
+                  <div key={col.key}>
+                    <dt className="inline font-semibold text-navy">{t(col.label)}: </dt>
+                    <dd className="inline text-navy/80">{t(chart.columnNotes[col.key])}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          </section>
+        ))}
 
-        {/* Size Chart */}
-        <section className="mb-12">
-          <h2 className="text-2xl font-bold text-navy mb-6">{t('Size Chart')}</h2>
-          <SizeChartTable variant="page" />
-        </section>
-
-        {/* How to Measure */}
+        {/* How to Measure yourself */}
         <section className="mb-12 bg-blue-50 border border-blue-200 rounded-lg p-6 md:p-8">
-          <h2 className="text-2xl font-bold text-navy mb-6">{t('How to Measure')}</h2>
+          <h2 className="text-2xl font-bold text-navy mb-6">{t('How to Measure Yourself')}</h2>
           <div className="space-y-6">
             <div className="flex gap-4">
               <div className="text-4xl font-bold text-blue-600 flex-shrink-0 w-12">1</div>
               <div>
-                <h3 className="text-lg font-semibold text-navy mb-2">{t('Chest')}</h3>
+                <h3 className="text-lg font-semibold text-navy mb-2">{t('Chest (cardigan)')}</h3>
                 <p className="text-navy/80">
-                  Measure around the fullest part of your chest while wearing a well-fitting shirt.
-                  Keep the tape measure snug but not tight.
+                  {t(
+                    'Measure around the fullest part of your chest over a thin top. Keep the tape level and snug but not tight.',
+                  )}
                 </p>
               </div>
             </div>
@@ -83,10 +93,11 @@ export default function SizeGuide() {
             <div className="flex gap-4">
               <div className="text-4xl font-bold text-blue-600 flex-shrink-0 w-12">2</div>
               <div>
-                <h3 className="text-lg font-semibold text-navy mb-2">{t('Waist')}</h3>
+                <h3 className="text-lg font-semibold text-navy mb-2">{t('Waist (pants)')}</h3>
                 <p className="text-navy/80">
-                  Measure at the narrowest part of your waist, just above your natural waist line.
-                  Don&apos;t pull the tape too tight.
+                  {t(
+                    'Measure around your natural waist, where the waistband of your jeans sits. Don’t pull the tape too tight.',
+                  )}
                 </p>
               </div>
             </div>
@@ -94,13 +105,20 @@ export default function SizeGuide() {
             <div className="flex gap-4">
               <div className="text-4xl font-bold text-blue-600 flex-shrink-0 w-12">3</div>
               <div>
-                <h3 className="text-lg font-semibold text-navy mb-2">{t('Length')}</h3>
+                <h3 className="text-lg font-semibold text-navy mb-2">{t('Hip (pants)')}</h3>
                 <p className="text-navy/80">
-                  Measure from your shoulder (top of your shoulder seam) down to your desired shirt
-                  length. This helps ensure the perfect proportions for your body.
+                  {t(
+                    'Stand with your feet together and measure around the fullest part of your hips.',
+                  )}
                 </p>
               </div>
             </div>
+
+            <p className="text-sm text-navy/70">
+              {t(
+                'Tip: lay a cardigan or pair of jeans you love flat and measure it the same way as our charts, then pick the closest size.',
+              )}
+            </p>
           </div>
         </section>
 
