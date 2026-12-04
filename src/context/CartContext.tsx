@@ -207,17 +207,23 @@ export function CartProvider({ children }: { children: ReactNode }) {
       );
     }
     if (user) {
-      void cartService.removeLine(productId, color, size).catch(err => {
-        // Revert the optimistic update on error
-        const removedLine = lines.find(
-          l => l.productId === productId && l.color === color && l.size === size,
-        );
-        if (removedLine) {
-          setLines(prev => [...prev, removedLine]);
-        }
-        showToast(t('Failed to remove item. Please try again.'), 'error');
-        logError('Cart DB sync failed after removeLine:', err);
-      });
+      if (user) setIsLoading(true);
+      void cartService
+        .removeLine(productId, color, size)
+        .catch(err => {
+          // Revert the optimistic update on error
+          const removedLine = lines.find(
+            l => l.productId === productId && l.color === color && l.size === size,
+          );
+          if (removedLine) {
+            setLines(prev => [...prev, removedLine]);
+          }
+          showToast(t('Failed to remove item. Please try again.'), 'error');
+          logError('Cart DB sync failed after removeLine:', err);
+        })
+        .finally(() => {
+          setIsLoading(false);
+        });
     }
   };
 
@@ -235,12 +241,18 @@ export function CartProvider({ children }: { children: ReactNode }) {
     );
 
     if (user) {
-      void cartService.updateQuantity(productId, color, size, safeQuantity).catch(err => {
-        // Revert the optimistic update on error
-        setLines(prevLines);
-        showToast(t('Failed to update quantity. Please try again.'), 'error');
-        logError('Cart DB sync failed after updateQuantity:', err);
-      });
+      setIsLoading(true);
+      void cartService
+        .updateQuantity(productId, color, size, safeQuantity)
+        .catch(err => {
+          // Revert the optimistic update on error
+          setLines(prevLines);
+          showToast(t('Failed to update quantity. Please try again.'), 'error');
+          logError('Cart DB sync failed after updateQuantity:', err);
+        })
+        .finally(() => {
+          setIsLoading(false);
+        });
     }
   };
 
@@ -311,6 +323,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       value={{
         lines,
         isOpen,
+        isLoading,
         openCart: () => setIsOpen(true),
         closeCart: () => setIsOpen(false),
         addLine,

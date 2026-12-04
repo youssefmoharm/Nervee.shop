@@ -5,8 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build && npm run verify:placeholders",
+    "build": "tsc -b && vite build && npm run verify:placeholders && npm run verify:sitemap",
     "prebuild": "node scripts/generate-sitemap.mjs",
+    "verify:sitemap": "node scripts/verify-sitemap.mjs",
     "verify:placeholders": "node scripts/verify-no-placeholders.mjs",
     "preview": "vite preview",
     "test": "vitest",

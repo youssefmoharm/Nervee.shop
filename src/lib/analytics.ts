@@ -883,7 +883,21 @@ export function usePageTracking() {
  * Convenience functions for common e-commerce events
  * ------------------------------------------------------------------------- */
 
+/**
+ * E-commerce tracking convenience functions.
+ *
+ * Usage in components:
+ *   import { ecommerce } from '../../lib/analytics';
+ *   useEffect(() => {
+ *     ecommerce.viewProduct(id, name, category, price);
+ *   }, [id]);
+ */
 export const ecommerce = {
+  /**
+   * Track product page view.
+   * Call once when product detail page loads (use effect with product ID dependency).
+   * De-duplicated per product to prevent double-counting on route changes.
+   */
   viewProduct: (
     productId: string,
     productName: string,
