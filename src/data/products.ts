@@ -1,6 +1,20 @@
 import type { Collection, Product } from '../types';
 
 // Production images are served from Supabase Storage; local placeholder until then.
+const SUPABASE_URL = 'https://gfmxvvjqlhrnmidutjwx.supabase.co';
+const STORAGE_BUCKET = 'product-images'; // Your bucket name
+
+// Helper function to get Supabase Storage URL
+const supabaseImg = (path: string) => {
+  if (path.startsWith('/products/')) {
+    // Construct Supabase Storage URL
+    return `${SUPABASE_URL}/storage/v1/object/public/${STORAGE_BUCKET}${path}`;
+  }
+  // Fallback to placeholder
+  return `/placeholder-product.svg`;
+};
+
+// Keep the old img function for backward compatibility with existing products
 const img = (_productSlug?: string, _color?: string) => `/placeholder-product.svg`;
 
 export const collections: Collection[] = [
@@ -32,6 +46,19 @@ export const collections: Collection[] = [
 
 const sizesFull = (excluded: string[] = []) =>
   (['XS', 'S', 'M', 'L', 'XL', 'XXL'] as const).map(size => ({
+    size,
+    inStock: !excluded.includes(size),
+  }));
+
+// Helper functions for new products with variable sizes
+const pantSizes = (excluded: string[] = []) =>
+  (['30', '32', '34', '36', '38'] as const).map(size => ({
+    size,
+    inStock: !excluded.includes(size),
+  }));
+
+const standardSizes = (excluded: string[] = []) =>
+  (['S', 'M', 'L'] as const).map(size => ({
     size,
     inStock: !excluded.includes(size),
   }));
@@ -442,3 +469,83 @@ export const categories: Category_[] = [
   'Accessories',
 ];
 type Category_ = 'New Arrivals' | Product['category'];
+
+// ============================================
+// NEW PRODUCTS (Migration 064)
+// ============================================
+
+// Add new products to the products array
+products.push(
+  {
+    id: 'honey-wide-leg-denim',
+    slug: 'honey-wide-leg-denim',
+    name: 'HONEY Extra Wide-Leg Denim',
+    category: 'Denim',
+    collectionId: null,
+    price: 2850,
+    currency: 'EGP',
+    badge: 'NEW',
+    isBestSeller: false,
+    createdAt: '2026-12-03',
+    colors: [
+      {
+        name: 'Dark Wash',
+        hex: '#1a1a2e',
+        image: supabaseImg('/products/honey-wide-leg-denim/dark-wash/01-front.jpg'),
+        hoverImage: supabaseImg('/products/honey-wide-leg-denim/dark-wash/02-back.jpg'),
+      },
+    ],
+    sizes: pantSizes(),
+    description:
+      'Dark-wash, Unisex, 100% cotton denim cut in an exaggerated wide-leg fit. Elevated with a custom melting honey-drip patch detail on the back pocket and contrast stitching for an effortless streetwear staple.',
+    material: '100% Cotton',
+    care: [
+      'Machine wash cold with similar colors',
+      'Do not bleach',
+      'Tumble dry low',
+      'Iron on reverse if needed',
+      'Do not dry clean',
+    ],
+    gallery: [
+      supabaseImg('/products/honey-wide-leg-denim/dark-wash/01-front.jpg'),
+      supabaseImg('/products/honey-wide-leg-denim/dark-wash/02-back.jpg'),
+    ],
+    fitNotes: 'Extra wide-leg fit - designed for a relaxed, exaggerated drape',
+  },
+  {
+    id: 'heavy-ribbed-cardigan',
+    slug: 'heavy-ribbed-cardigan',
+    name: 'Heavy-Ribbed Cardigan',
+    category: 'Hoodies',
+    collectionId: null,
+    price: 2450,
+    currency: 'EGP',
+    badge: 'NEW',
+    isBestSeller: true,
+    createdAt: '2026-12-03',
+    colors: [
+      {
+        name: 'Ivory Cream',
+        hex: '#f5f5dc',
+        image: supabaseImg('/products/heavy-ribbed-cardigan/ivory-cream/01-front.jpg'),
+        hoverImage: supabaseImg('/products/heavy-ribbed-cardigan/ivory-cream/02-side.jpg'),
+      },
+    ],
+    sizes: standardSizes(),
+    description:
+      'Heavy-ribbed unisex cardigan in Ivory Cream featuring a signature button high neck and relaxed drop-shoulder fit. Crafted from a soft-finish cotton / acrylic blend designed to resist pilling and hold its shape.',
+    material: '60% Cotton, 40% Acrylic',
+    care: [
+      'Machine wash cold, gentle cycle',
+      'Do not bleach',
+      'Lay flat to dry',
+      'Do not iron ribbed texture',
+      'Do not dry clean',
+    ],
+    gallery: [
+      supabaseImg('/products/heavy-ribbed-cardigan/ivory-cream/01-front.jpg'),
+      supabaseImg('/products/heavy-ribbed-cardigan/ivory-cream/02-side.jpg'),
+    ],
+    fitNotes: 'Relaxed drop-shoulder fit - size down for a more fitted look',
+  },
+);

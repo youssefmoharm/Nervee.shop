@@ -1,4 +1,4 @@
--- Migration 073: storefront content management, operating expenses,
+-- Migration 079: storefront content management, operating expenses,
 -- customer segments, upload hardening.
 --
 --   * site_content: what the storefront renders (public read). Admins edit
@@ -245,9 +245,13 @@ BEGIN
   INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
   VALUES ('content-images', 'content-images', true, 5242880, ARRAY['image/jpeg', 'image/png', 'image/webp', 'image/avif'])
   ON CONFLICT (id) DO NOTHING;
+  -- product-images keeps its own settings: the owner also uploads phone
+  -- photos straight to Storage (per-size folders, migration 074), some of
+  -- them as application/octet-stream, which a MIME or 5 MB limit would refuse.
+  -- The dashboard checks type and size itself before uploading there.
   UPDATE storage.buckets SET file_size_limit = 5242880,
     allowed_mime_types = ARRAY['image/jpeg', 'image/png', 'image/webp', 'image/avif']
-  WHERE id IN ('product-images', 'collection-images', 'content-images');
+  WHERE id IN ('collection-images', 'content-images');
 
   DROP POLICY IF EXISTS "Admins write product-images" ON storage.objects;
   DROP POLICY IF EXISTS "Admins update product-images" ON storage.objects;

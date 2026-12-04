@@ -4,6 +4,7 @@ import { Lock } from 'lucide-react';
 import './theme.css';
 import AdminRoute from '../components/AdminRoute';
 import { useAuth } from '../context/AuthContext';
+import { useSEO } from '../hooks/useSEO';
 import { AdminAccessProvider, useAccess, type Permission } from './lib/access';
 import { ReportRangeProvider } from './lib/dates';
 import { AdminThemeProvider } from './lib/theme';
@@ -186,6 +187,13 @@ function SignedInAdmin() {
  * admin-membership gate; roles and permissions come from admin_my_access.
  */
 export default function AdminApp() {
+  // Admin routes must never be indexed and must not inherit the previous
+  // page's title or canonical URL (AUDIT SEO-03).
+  useSEO({
+    title: 'Admin — NERVE',
+    description: 'NERVE store administration.',
+    robots: 'noindex, nofollow',
+  });
   return (
     <AdminThemeProvider>
       {resolved => (

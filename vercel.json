@@ -4,6 +4,19 @@
   "outputDirectory": "dist",
   "cleanUrls": false,
   "installCommand": "npm install",
+  "images": {
+    "sizes": [256, 640, 960, 1280, 1920],
+    "qualities": [75],
+    "formats": ["image/webp"],
+    "minimumCacheTTL": 86400,
+    "remotePatterns": [
+      {
+        "protocol": "https",
+        "hostname": "gfmxvvjqlhrnmidutjwx.supabase.co",
+        "pathname": "^/storage/v1/object/public/product-images/.*$"
+      }
+    ]
+  },
   "headers": [
     {
       "source": "/assets/vendor-(.*)",

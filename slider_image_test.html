@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Slider Image Test</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        padding: 20px;
+        background: #f5f5f5;
+      }
+      .image-container {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+        margin-top: 20px;
+      }
+      .image-item {
+        background: white;
+        padding: 20px;
+        border-radius: 8px;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+      }
+      .image-item img {
+        width: 100%;
+        height: 300px;
+        object-fit: cover;
+        margin-bottom: 10px;
+      }
+      .status {
+        padding: 5px 10px;
+        border-radius: 4px;
+        font-size: 14px;
+        margin-top: 10px;
+      }
+      .success {
+        background: #d4edda;
+        color: #155724;
+      }
+      .error {
+        background: #f8d7da;
+        color: #721c24;
+      }
+      .url {
+        font-size: 12px;
+        color: #666;
+        word-break: break-all;
+        margin: 10px 0;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Slider Image Test</h1>
+    <p>Testing if slider images load from Supabase Storage</p>
+
+    <div class="image-container" id="imageContainer">
+      <div class="image-item">
+        <h3>Slide 1</h3>
+        <div class="url">Loading URL...</div>
+        <img id="img1" alt="Slide 1" />
+        <div class="status" id="status1">Checking...</div>
+      </div>
+      <div class="image-item">
+        <h3>Slide 2</h3>
+        <div class="url">Loading URL...</div>
+        <img id="img2" alt="Slide 2" />
+        <div class="status" id="status2">Checking...</div>
+      </div>
+      <div class="image-item">
+        <h3>Slide 3</h3>
+        <div class="url">Loading URL...</div>
+        <img id="img3" alt="Slide 3" />
+        <div class="status" id="status3">Checking...</div>
+      </div>
+      <div class="image-item">
+        <h3>Slide 4</h3>
+        <div class="url">Loading URL...</div>
+        <img id="img4" alt="Slide 4" />
+        <div class="status" id="status4">Checking...</div>
+      </div>
+    </div>
+
+    <script>
+      const SUPABASE_URL = 'https://gfmxvvjqlhrnmidutjwx.supabase.co';
+      const BUCKET = 'product-images';
+
+      const sliderImages = ['slide 1.jpeg', 'slide 2.jpeg', 'slide 3.jpeg', 'slide 4.jpeg'];
+
+      async function testImage(index) {
+        const filename = sliderImages[index];
+        const encodedFilename = encodeURIComponent(filename);
+        const url = `${SUPABASE_URL}/storage/v1/object/public/${BUCKET}/slider/${encodedFilename}`;
+
+        const imgElement = document.getElementById(`img${index + 1}`);
+        const statusElement = document.getElementById(`status${index + 1}`);
+        const urlElement = imgElement.previousElementSibling;
+
+        urlElement.textContent = url;
+        imgElement.src = url;
+
+        return new Promise(resolve => {
+          imgElement.onload = function () {
+            statusElement.textContent = '✓ Image loaded successfully';
+            statusElement.className = 'status success';
+            resolve(true);
+          };
+
+          imgElement.onerror = function () {
+            statusElement.textContent = '✗ Failed to load image';
+            statusElement.className = 'status error';
+
+            // Try without encoding
+            const plainUrl = `${SUPABASE_URL}/storage/v1/object/public/${BUCKET}/slider/${filename}`;
+            urlElement.textContent = `Trying plain URL: ${plainUrl}`;
+            imgElement.src = plainUrl;
+
+            imgElement.onload = function () {
+              statusElement.textContent = '✓ Image loaded (without encoding)';
+              statusElement.className = 'status success';
+              resolve(true);
+            };
+
+            imgElement.onerror = function () {
+              statusElement.textContent = '✗ Both encoded and plain URLs failed';
+              statusElement.className = 'status error';
+              resolve(false);
+            };
+          };
+        });
+      }
+
+      async function testAllImages() {
+        console.log('Testing all slider images...');
+        const results = [];
+
+        for (let i = 0; i < sliderImages.length; i++) {
+          const result = await testImage(i);
+          results.push(result);
+        }
+
+        const allLoaded = results.every(r => r);
+        console.log(`All images loaded: ${allLoaded}`);
+
+        if (allLoaded) {
+          document.body.innerHTML +=
+            '<h2 style="color: green;">✓ All images load successfully!</h2>';
+        } else {
+          document.body.innerHTML += '<h2 style="color: red;">✗ Some images failed to load</h2>';
+        }
+      }
+
+      // Start testing when page loads
+      window.onload = testAllImages;
+    </script>
+  </body>
+</html>

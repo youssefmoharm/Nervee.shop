@@ -1,4 +1,4 @@
--- Migration 075: analytics, finance, customer intelligence, search, activity
+-- Migration 081: analytics, finance, customer intelligence, search, activity
 -- and system-health RPCs for the admin control center.
 --
 -- Every function is SECURITY DEFINER, checks the caller's permission first,
@@ -519,7 +519,7 @@ BEGIN
           'threshold', COALESCE(pi.low_stock_threshold, 5),
           'reserved', COALESCE((SELECT sum(oi.quantity) FROM order_items oi JOIN orders o ON o.id = oi.order_id
             WHERE o.status IN ('placed', 'processing') AND oi.product_id = pi.product_id AND oi.size = pi.size), 0))
-          ORDER BY array_position(ARRAY['XS', 'S', 'M', 'L', 'XL', 'XXL'], pi.size))
+          ORDER BY public.size_sort_key(pi.size))
         FROM product_inventory pi WHERE pi.product_id = p_product_id), '[]'::jsonb),
       'series', COALESCE((SELECT jsonb_agg(jsonb_build_object('bucket', to_char(d.b, 'YYYY-MM-DD'),
           'units', COALESCE(s.units, 0), 'revenue', COALESCE(s.revenue, 0)) ORDER BY d.b)
@@ -528,7 +528,7 @@ BEGIN
         LEFT JOIN (SELECT date_trunc('day', placed_at AT TIME ZONE v_tz) AS b, sum(quantity) AS units, sum(subtotal) AS revenue
           FROM inrange GROUP BY 1) s ON s.b = d.b), '[]'::jsonb),
       'by_size', COALESCE((SELECT jsonb_agg(jsonb_build_object('key', size, 'units', units, 'revenue', revenue)
-          ORDER BY array_position(ARRAY['XS', 'S', 'M', 'L', 'XL', 'XXL'], size))
+          ORDER BY public.size_sort_key(size))
         FROM (SELECT size, sum(quantity) AS units, sum(subtotal) AS revenue FROM inrange GROUP BY size) z), '[]'::jsonb),
       'by_color', COALESCE((SELECT jsonb_agg(jsonb_build_object('key', color, 'units', units, 'revenue', revenue) ORDER BY units DESC)
         FROM (SELECT COALESCE(NULLIF(color, ''), 'Unspecified') AS color, sum(quantity) AS units, sum(subtotal) AS revenue

@@ -106,6 +106,9 @@ export default defineConfig({
       '**/.kilo/**',
       '**/.freebuff/**',
       '**/.worktrees/**',
+      // Stray full-repo copy sitting untracked in the working tree; it contains
+      // its own copy of src/ and would otherwise run every spec twice.
+      '**/nerve-shop-source/**',
       '**/playwright-report/**',
       '**/test-results/**',
     ],

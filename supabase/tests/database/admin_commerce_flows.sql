@@ -1,4 +1,4 @@
--- Migrations 070-075 end to end on real records:
+-- Migrations 076-081 end to end on real records:
 --   catalog drafts/publishing, the inventory ledger, discount parity between
 --   the cart preview and checkout, COD capture on delivery, verified refunds,
 --   and the finance / KPI / timeseries sums built from those orders.
@@ -62,8 +62,50 @@ BEGIN
     "category":"Hoodies","description":"Brushed fleece hoodie","material":"Cotton",
     "colors":[{"name":"Grey","hex":"#888888","image":"https://img.example.test/hoodie.jpg"}],
     "sizes":[{"size":"L","initial_quantity":3}]}');
+
+  -- Free-text sizes (migration 069: denim is sold in 30, 32 ...).
+  PERFORM admin_save_product('{"name":"Flow Denim","slug":"flow-denim","status":"active","price":2850,
+    "category":"Denim","description":"Wide-leg dark-wash denim","material":"Cotton",
+    "colors":[{"name":"Dark Wash","hex":"#1a1a2e","image":"https://img.example.test/denim.jpg"}],
+    "sizes":[{"size":"32","initial_quantity":4},{"size":"30","initial_quantity":2},{"size":"ONE SIZE"}]}');
+  IF (SELECT array_agg(size ORDER BY size) FROM product_inventory WHERE product_id = 'flow-denim')
+       IS DISTINCT FROM ARRAY['30', '32', 'ONE SIZE'] THEN
+    RAISE EXCEPTION 'FAIL: free-text sizes not saved';
+  END IF;
+  IF (SELECT jsonb_path_query_array(x.szs, '$.size') FROM (
+        SELECT f->'sizes' AS szs FROM jsonb_array_elements(admin_inventory_overview('Flow Denim')->'rows') f) x)
+       <> '["30", "32", "ONE SIZE"]'::jsonb THEN
+    RAISE EXCEPTION 'FAIL: sizes not in display order';
+  END IF;
+  BEGIN
+    PERFORM admin_save_product('{"id":"flow-denim","name":"Flow Denim","slug":"flow-denim","status":"active",
+      "price":2850,"category":"Denim","description":"Wide-leg dark-wash denim","material":"Cotton",
+      "colors":[{"name":"Dark Wash","hex":"#1a1a2e","image":"https://img.example.test/denim.jpg"}],
+      "sizes":[{"size":"30"},{"size":"32"},{"size":"ONE SIZE"},{"size":"<b>"}]}');
+    RAISE EXCEPTION 'FAIL: malformed size accepted';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM LIKE 'FAIL:%' THEN RAISE; END IF;
+  END;
+  BEGIN
+    PERFORM admin_save_product('{"id":"flow-denim","name":"Flow Denim","slug":"flow-denim","status":"active",
+      "price":2850,"category":"Denim","description":"Wide-leg dark-wash denim","material":"Cotton",
+      "colors":[{"name":"Dark Wash","hex":"#1a1a2e","image":"https://img.example.test/denim.jpg"}],
+      "sizes":[{"size":"30"},{"size":"32"},{"size":"ONE SIZE"},{"size":"one size"}]}');
+    RAISE EXCEPTION 'FAIL: same size in two spellings accepted';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM LIKE 'FAIL:%' THEN RAISE; END IF;
+  END;
 END $$;
 RESET ROLE;
+
+DO $$
+BEGIN
+  IF (SELECT array_agg(s ORDER BY size_sort_key(s))
+        FROM unnest(ARRAY['32', 'XL', 'one size', 'S', '9.5', '30', 'XXS']) s)
+       IS DISTINCT FROM ARRAY['XXS', 'S', 'XL', '9.5', '30', '32', 'one size'] THEN
+    RAISE EXCEPTION 'FAIL: size_sort_key order';
+  END IF;
+END $$;
 
 SELECT pg_temp.as_role('anon');
 SET LOCAL ROLE anon;

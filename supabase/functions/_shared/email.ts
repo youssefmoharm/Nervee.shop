@@ -140,7 +140,7 @@ function layout(preheader: string, bodyHtml: string): string {
       </tr>
       <tr>
         <td style="padding:20px 32px;border-top:1px solid #e5e5e5;color:#71717a;font-size:12px;">
-          NERVE — Cool but Chic · hello@nerveey.shop
+          NERVE — Cool but Chic · nerveey.shop58@gmail.com
         </td>
       </tr>
     </table>
@@ -261,7 +261,7 @@ export function orderCancelledEmail(order: OrderForEmail) {
     <p style="font-size:14px;color:#3f3f46;">Hi ${escapeHtml(order.first_name)}, order #${
       order.order_number
     } has been cancelled. Any reserved items have been released back into stock.</p>
-    <p style="font-size:13px;color:#71717a;margin-top:16px;">Questions? hello@nerveey.shop</p>
+    <p style="font-size:13px;color:#71717a;margin-top:16px;">Questions? nerveey.shop58@gmail.com</p>
     `,
   );
 }

@@ -1,4 +1,4 @@
--- Migration 074: first-party storefront events for conversion analytics.
+-- Migration 080: first-party storefront events for conversion analytics.
 --
 -- Conversion rates, most-viewed products and funnel drop-off cannot be
 -- computed from orders alone. The storefront (only for visitors who granted

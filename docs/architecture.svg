@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="920" viewBox="0 0 1400 920" role="img" aria-labelledby="title desc">
+<title id="title">NERVE e-commerce system architecture</title>
+<desc id="desc">Architecture diagram showing customers and administrators using a React and TypeScript frontend, Supabase client and Edge Functions, and Supabase PostgreSQL, Auth, and Storage services, with Resend, Vercel, Sentry, and consent-aware analytics integrations.</desc>
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#071827"/><stop offset="1" stop-color="#102b35"/></linearGradient>
+  <linearGradient id="mint" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#1ac5a0"/><stop offset="1" stop-color="#0c8f82"/></linearGradient>
+  <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#000" flood-opacity=".24"/></filter>
+  <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#68d9c1"/></marker>
+  <style>
+    .heading{font:700 34px Inter,Arial,sans-serif;fill:#f4f7f8;letter-spacing:2px}
+    .sub{font:16px Inter,Arial,sans-serif;fill:#a9c1c7}
+    .label{font:700 19px Inter,Arial,sans-serif;fill:#f6fbfa}
+    .small{font:14px Inter,Arial,sans-serif;fill:#c5d7d8}
+    .tiny{font:12px Inter,Arial,sans-serif;fill:#a9c1c7}
+    .box{fill:#142f3b;stroke:#2b5360;stroke-width:1.5;rx:16;filter:url(#shadow)}
+    .green{fill:url(#mint);stroke:#4fe0bd;stroke-width:1}
+    .line{stroke:#68d9c1;stroke-width:3;fill:none;marker-end:url(#arrow)}
+    .dash{stroke:#6c9b9f;stroke-width:2;stroke-dasharray:7 7;fill:none}
+  </style>
+</defs>
+<rect width="1400" height="920" fill="url(#bg)"/>
+<text x="700" y="62" text-anchor="middle" class="heading">NERVE · SYSTEM ARCHITECTURE</text>
+<text x="700" y="94" text-anchor="middle" class="sub">Storefront, administration, backend services &amp; external integrations</text>
+
+<!-- Actors -->
+<rect x="245" y="132" width="360" height="92" class="box"/>
+<text x="425" y="169" text-anchor="middle" class="label">CUSTOMERS</text>
+<text x="425" y="197" text-anchor="middle" class="small">Browse · Cart · Checkout · Account · Orders</text>
+<rect x="795" y="132" width="360" height="92" class="box"/>
+<text x="975" y="169" text-anchor="middle" class="label">STORE ADMIN</text>
+<text x="975" y="197" text-anchor="middle" class="small">Products · Inventory · Orders · Customers · Insights</text>
+
+<!-- Frontend -->
+<path d="M425 224 V260 H700 V284" class="line"/>
+<path d="M975 224 V260 H700" class="line"/>
+<rect x="310" y="286" width="780" height="122" class="green" rx="18" filter="url(#shadow)"/>
+<text x="700" y="329" text-anchor="middle" class="label">REACT + TYPESCRIPT FRONTEND</text>
+<text x="700" y="359" text-anchor="middle" class="small">Vite · Tailwind CSS · React Router</text>
+<text x="700" y="385" text-anchor="middle" class="small">Responsive storefront + protected admin interface</text>
+
+<!-- API split -->
+<path d="M700 408 V445 H425 V475" class="line"/>
+<path d="M700 445 H975 V475" class="line"/>
+<rect x="190" y="478" width="470" height="128" class="box"/>
+<text x="425" y="518" text-anchor="middle" class="label">SUPABASE CLIENT</text>
+<text x="425" y="548" text-anchor="middle" class="small">Auth session · Catalogue reads · Storage access</text>
+<text x="425" y="575" text-anchor="middle" class="tiny">Access governed by PostgreSQL Row Level Security</text>
+<rect x="740" y="478" width="470" height="128" class="box"/>
+<text x="975" y="518" text-anchor="middle" class="label">SUPABASE EDGE FUNCTIONS</text>
+<text x="975" y="548" text-anchor="middle" class="small">Checkout · Order operations · Returns · Notifications</text>
+<text x="975" y="575" text-anchor="middle" class="tiny">Deno runtime · Server-side validation · Rate limiting</text>
+
+<!-- Database services -->
+<path d="M425 606 V642 H700 V665" class="line"/>
+<path d="M975 606 V642 H700" class="line"/>
+<rect x="135" y="670" width="350" height="132" class="box"/>
+<text x="310" y="710" text-anchor="middle" class="label">POSTGRESQL</text>
+<text x="310" y="741" text-anchor="middle" class="small">Products · Orders · Stock · Customers</text>
+<text x="310" y="769" text-anchor="middle" class="tiny">RLS · Migrations · SQL functions · Idempotency</text>
+<rect x="525" y="670" width="350" height="132" class="box"/>
+<text x="700" y="710" text-anchor="middle" class="label">SUPABASE AUTH</text>
+<text x="700" y="741" text-anchor="middle" class="small">Customer sessions · Admin authorization</text>
+<text x="700" y="769" text-anchor="middle" class="tiny">Protected account and admin routes</text>
+<rect x="915" y="670" width="350" height="132" class="box"/>
+<text x="1090" y="710" text-anchor="middle" class="label">SUPABASE STORAGE</text>
+<text x="1090" y="741" text-anchor="middle" class="small">Product and variant imagery</text>
+<text x="1090" y="769" text-anchor="middle" class="tiny">Bucket policies and controlled access</text>
+
+<!-- integrations footer -->
+<path d="M975 606 V630 H1300 V835" class="dash"/>
+<text x="700" y="850" text-anchor="middle" class="label">PLATFORM &amp; EXTERNAL INTEGRATIONS</text>
+<rect x="110" y="870" width="260" height="38" rx="10" fill="#1c3944" stroke="#41636c"/><text x="240" y="895" text-anchor="middle" class="small">Vercel · Frontend hosting</text>
+<rect x="405" y="870" width="260" height="38" rx="10" fill="#1c3944" stroke="#41636c"/><text x="535" y="895" text-anchor="middle" class="small">Resend · Transactional email</text>
+<rect x="700" y="870" width="260" height="38" rx="10" fill="#1c3944" stroke="#41636c"/><text x="830" y="895" text-anchor="middle" class="small">Sentry · Error monitoring</text>
+<rect x="995" y="870" width="295" height="38" rx="10" fill="#1c3944" stroke="#41636c"/><text x="1142" y="895" text-anchor="middle" class="small">GA + Meta · Consent-aware analytics</text>
+</svg>

@@ -1,181 +1,379 @@
-# NERVE E-Commerce Platform
+# NERVE — Concept Store
 
-A production-ready e-commerce platform for NERVE, an Egyptian fashion concept store. Built with React, TypeScript, Vite, Tailwind CSS, and Supabase.
+<p align="center">
+  <a href="https://www.nerveey.shop/">
+    <img src="https://www.nerveey.shop/assets/images/nerve-logo.webp" alt="NERVE Concept Store" width="280" />
+  </a>
+</p>
 
-## Features
+<p align="center">
+  <strong>Modern Streetwear. Distinct Identity. Seamless Shopping.</strong>
+</p>
 
-- Full-featured shopping experience (browse, search, filter, cart, wishlist)
-- Customer authentication & accounts (Supabase Auth)
-- Cash on Delivery (Egyptian market)
-- Admin dashboard (products, orders, customers, discount codes)
-- Transactional email via Resend
-- Inventory management & order fulfillment
-- Responsive image pipeline with Supabase Storage
-- Premium brand-consistent UI (navy/white, Anton typography)
-- Fully responsive mobile-first design
-- WCAG 2.1 accessible
+<p align="center">
+  An Egyptian streetwear e-commerce platform built to deliver a seamless online shopping experience through modern web technologies, secure backend infrastructure, and intelligent store management.
+</p>
 
-## Tech Stack
+<p align="center">
+  <a href="https://www.nerveey.shop/"><strong>Visit NERVE Store</strong></a>
+  ·
+  <a href="https://github.com/youssefmoharm/Nervee.shop"><strong>GitHub Repository</strong></a>
+</p>
 
-**Frontend:**
+<p align="center">
+  <a href="https://github.com/youssefmoharm/Nervee.shop/actions/workflows/ci.yml"><img src="https://github.com/youssefmoharm/Nervee.shop/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status" /></a>
+  <a href="https://github.com/youssefmoharm/Nervee.shop/blob/main/LICENSE"><img src="https://img.shields.io/github/license/youssefmoharm/Nervee.shop" alt="License" /></a>
+  <a href="https://img.shields.io/badge/Node.js-%3E%3D22.12-339933?logo=nodedotjs&logoColor=white"><img src="https://img.shields.io/badge/Node.js-%3E%3D22.12-339933?logo=nodedotjs&logoColor=white" alt="Node.js 22.12+" /></a>
+  <a href="https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black"><img src="https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black" alt="React 18" /></a>
+  <a href="https://github.com/youssefmoharm/Nervee.shop/stargazers"><img src="https://img.shields.io/github/stars/youssefmoharm/Nervee.shop" alt="GitHub stars" /></a>
+  <a href="https://github.com/youssefmoharm/Nervee.shop/network/members"><img src="https://img.shields.io/github/forks/youssefmoharm/Nervee.shop" alt="GitHub forks" /></a>
+</p>
 
-- React 18 + TypeScript
-- Vite (build tool)
-- Tailwind CSS (styling)
-- React Router (navigation)
-- Lucide React (icons)
+---
 
-**Backend & Infrastructure:**
+## About NERVE
 
-- Supabase (PostgreSQL, Auth, Storage)
-- Supabase Edge Functions (Deno)
-- Cash on Delivery (COD) checkout across Egypt
-- Resend (transactional email)
-- Vercel (hosting)
+**NERVE Concept Store** is a contemporary Egyptian streetwear brand founded in Alexandria in 2026.
 
-## Quick Start
+The platform was developed to provide customers with a modern, intuitive, and reliable online shopping experience while giving administrators complete control over store operations.
 
-### Prerequisites
+From product discovery and size-specific product variations to checkout, inventory management, and order tracking, NERVE combines modern frontend engineering with a secure and scalable backend architecture.
 
-- Node.js `>=22.12.0` (see `.nvmrc`; `nvm use` picks the right version)
-- npm
-- Supabase account (free tier)
+**Official Website:** https://www.nerveey.shop/
 
-### Installation
+## Key Features
 
-## Documentation
+### Customer Experience
 
-- **[SETUP.md](./docs/SETUP.md)** - Complete setup guide (Supabase, deployment)
-- **[ARCHITECTURE.md](./ARCHITECTURE.md)** - Design decisions & architecture
-- **[SECURITY_IMPLEMENTATION.md](./docs/SECURITY_IMPLEMENTATION.md)** - Security details
-- **[TESTING.md](./docs/TESTING.md)** - Testing checklist
-- **[PRODUCTION_READINESS.md](./docs/PRODUCTION_READINESS.md)** - Deploy checklist
-- **[ADMIN_DASHBOARD.md](./docs/ADMIN_DASHBOARD.md)** - Admin dashboard guide
+- Modern and responsive storefront.
+- Dynamic product catalogue.
+- Product details and image galleries.
+- Size and product variant selection.
+- Size-specific product images.
+- Shopping cart and quantity management.
+- Wishlist functionality.
+- Product comparison.
+- Advanced product search and filtering.
+- Customer authentication and account management.
+- Order history and order tracking.
+- Guest checkout.
+- Cash on Delivery (COD).
+- Discount codes and promotional offers.
+- Return request functionality.
+- Newsletter subscriptions.
+- Customer support and contact forms.
+
+### Admin Dashboard
+
+A dedicated administration interface designed to manage the entire e-commerce operation.
+
+- Product creation, editing, and deletion.
+- Inventory and stock management.
+- Product size and variant management.
+- Order management and status updates.
+- Customer management.
+- Return request management.
+- Discount and coupon management.
+- Newsletter management.
+- Contact message management.
+- Store analytics and performance monitoring.
+- Administrative activity tracking.
+
+### Backend & Infrastructure
+
+- Supabase PostgreSQL database.
+- Supabase Authentication.
+- Supabase Storage.
+- Row Level Security (RLS).
+- Supabase Edge Functions.
+- Server-side order validation.
+- Inventory consistency and stock protection.
+- Idempotent checkout processing.
+- Rate limiting for public endpoints.
+- Automated email notifications.
+- Database migrations and automated SQL tests.
+
+### Performance, SEO & Security
+
+- Responsive design across devices.
+- SEO metadata and sitemap generation.
+- Optimized image delivery.
+- Accessibility considerations.
+- Sentry error monitoring.
+- Google Analytics integration.
+- Meta Pixel integration with cookie consent.
+- Automated testing and CI workflows.
+- Security auditing and dependency checks.
+
+---
+
+## Technology Stack
+
+NERVE is built using modern technologies selected for maintainability, performance, and scalability.
+
+| Category             | Technologies                   |
+| -------------------- | ------------------------------ |
+| Frontend             | React 18, TypeScript           |
+| Build Tool           | Vite 8                         |
+| Styling              | Tailwind CSS 3                 |
+| Routing              | React Router 7                 |
+| Backend              | Supabase                       |
+| Database             | PostgreSQL                     |
+| Authentication       | Supabase Auth                  |
+| Storage              | Supabase Storage               |
+| Serverless Functions | Supabase Edge Functions (Deno) |
+| Email                | Resend                         |
+| Charts & Analytics   | Chart.js, Recharts             |
+| Error Monitoring     | Sentry                         |
+| Testing              | Vitest, Playwright             |
+| Mocking              | MSW                            |
+| Deployment           | Vercel                         |
+| Version Control      | Git & GitHub                   |
+
+---
+
+## System Architecture
+
+The diagram below shows how customers and administrators interact with the React application, how browser requests reach Supabase, and where core data and external integrations are handled.
+
+<p align="center">
+  <img src="./docs/architecture.svg" alt="NERVE system architecture diagram" width="100%" />
+</p>
+
+Checkout and other sensitive operations are validated server-side. The Edge Function verifies the request and delegates order placement to database-side logic, which rechecks prices and stock, applies the applicable discount and shipping rules, and uses idempotency protection to make retries safer.
+
+---
 
 ## Project Structure
 
-```
-nerve/
+```text
+Nervee.shop/
+│
+├── public/
+│
 ├── src/
-│   ├── components/    # Reusable UI components
-│   ├── context/       # React Context providers
-│   ├── pages/         # Page components
-│   ├── services/      # API service layer
-│   ├── lib/           # Utility libraries
-│   └── types/         # TypeScript types
+│   ├── components/
+│   ├── pages/
+│   │   └── Admin/
+│   ├── context/
+│   ├── services/
+│   ├── lib/
+│   └── ...
+│
 ├── supabase/
-│   ├── migrations/    # Database migrations (applied in lexical order)
-│   ├── schema.sql     # Database schema
-│   └── functions/     # Edge Functions
-└── tests/             # Test files (unit tests live in src/test, e2e in tests/e2e)
+│   ├── migrations/
+│   ├── functions/
+│   │   └── _shared/
+│   ├── tests/
+│   │   ├── database/
+│   │   └── harness/
+│   ├── config.toml
+│   └── seed.sql
+│
+├── tests/
+│   ├── e2e/
+│   └── deno/
+│
+├── scripts/
+│
+├── docs/
+│
+├── .env.example
+├── package.json
+├── vite.config.ts
+├── tsconfig.json
+└── README.md
 ```
 
-````
+---
 
-## Database Setup
+## Getting Started
 
-1. Create a Supabase project at [supabase.com](https://supabase.com)
-2. Apply **all** migrations in `supabase/migrations/` — they run in lexical
-   order (`001_…` through `057_…`), never edit one that has already run:
+Follow these instructions to run the project locally.
 
-   ```sh
-   supabase link --project-ref <your-ref>
-   supabase db push --linked --include-all
-````
+### Prerequisites
 
-(Or paste them one by one into the SQL Editor in lexical order.)
+Make sure you have installed:
 
-3. Run `supabase/seed.sql` for sample data
+- Node.js 22.12 or later.
+- npm 10 or later.
+- Git.
+- A Supabase project for backend connectivity.
 
-See [SUPABASE_SETUP.md](./docs/SUPABASE_SETUP.md) for details.
+### 1. Clone the Repository
 
-## Edge Functions
+```bash
+git clone https://github.com/youssefmoharm/Nervee.shop.git
 
-Functions live under `supabase/functions/` (one directory per function) and
-deploy with:
-
-```sh
-supabase functions deploy
+cd Nervee.shop
 ```
 
-For the COD-only launch there are 18 edge functions: `auth-sign-in`,
-`auth-sign-up`, `create-order`, `update-order-status`, `send-email`,
-`contact`, `back-in-stock`, `send-back-in-stock`, `process-restock`,
-`process-abandoned-carts`, `record-abandoned-cart`, `handle-unsubscribe`,
-`log-admin-activity`, `chat-ai`, `create-support-ticket`, `verify-guest-order`,
-`resend-guest-verification`, `request-return`. The `_shared/` directory holds
-common utilities. Payment functions are out of scope — the store is Cash on
-Delivery only.
+### 2. Install Dependencies
 
-Database migrations: 57 total (001 through 057).
+```bash
+npm ci
+```
 
-## Environment Variables
+### 3. Configure Environment Variables
 
-Create `.env` from `.env.example` (never commit `.env`):
+Create your local environment file:
+
+```bash
+cp .env.example .env.local
+```
+
+Configure the required variables:
 
 ```env
-VITE_SUPABASE_URL=your-supabase-project-url
-VITE_SUPABASE_ANON_KEY=your-supabase-anon-key
-VITE_GA_ID=your-google-analytics-id
-VITE_ENV=development
+VITE_SUPABASE_URL=https://your-project.supabase.co
+VITE_SUPABASE_ANON_KEY=your-publishable-anon-key
 ```
 
-Edge Functions require these secrets (set via Supabase dashboard):
+**Important:** Never expose service-role keys, database passwords, API secrets, or other private credentials through frontend environment variables.
 
-**_REMOVED_**
-supabase secrets set RESEND_API_KEY=your-resend-api-key
-supabase secrets set RESEND_FROM_EMAIL="NERVE <orders@yourdomain.com>"
-supabase secrets set STORE_URL=https://www.nerveey.shop
+Server-side secrets must be configured in Supabase.
 
+### 4. Start the Development Server
+
+```bash
+npm run dev
 ```
 
-## Security
+Open:
 
-- Row Level Security (RLS) enabled on all tables
-- Distributed rate limiting
-- Input validation & sanitization
-- SQL injection prevention via parameterized queries
+```text
+http://localhost:5173
+```
 
-See [SECURITY_IMPLEMENTATION.md](./SECURITY_IMPLEMENTATION.md) for full details.
+---
+
+## Available Scripts
+
+| Command                 | Description                         |
+| ----------------------- | ----------------------------------- |
+| `npm run dev`           | Start development server            |
+| `npm run build`         | Generate production build           |
+| `npm run preview`       | Preview production build            |
+| `npm run typecheck`     | Run TypeScript checks               |
+| `npm run lint`          | Run ESLint                          |
+| `npm run test -- --run` | Execute unit tests                  |
+| `npm run test:watch`    | Run tests in watch mode             |
+| `npm run test:coverage` | Generate test coverage              |
+| `npm run test:e2e`      | Execute Playwright tests            |
+| `npm run test:deno`     | Execute Edge Function tests         |
+| `npm run test:sql`      | Run SQL tests                       |
+| `npm run format`        | Format project files                |
+| `npm run format:check`  | Verify formatting                   |
+| `npm run verify:seo`    | Verify SEO configuration            |
+| `npm run ci`            | Run the main CI validation pipeline |
+
+---
+
+## Database & Security
+
+The backend uses Supabase PostgreSQL with Row Level Security.
+
+Security principles include:
+
+- Database access controlled through RLS policies.
+- Customers can access their own protected information.
+- Administrative operations require appropriate authorization.
+- Sensitive checkout operations execute server-side.
+- Product prices and inventory are validated independently of browser input.
+- Order creation uses idempotency protection.
+- Public Edge Functions implement rate limiting.
+- Database migrations provide a version-controlled schema.
+- Automated database tests validate critical operations.
+
+The platform currently supports **Cash on Delivery**. It does not collect or store credit card information.
+
+---
 
 ## Deployment
 
-1. Deploy to Vercel (recommended):
+The production architecture uses:
 
-   ***REMOVED***
-   npm install -g vercel
-   vercel --prod
-```
+| Service  | Responsibility                                           |
+| -------- | -------------------------------------------------------- |
+| Vercel   | Frontend hosting and deployment                          |
+| Supabase | Database, authentication, storage, and backend functions |
+| Resend   | Transactional email delivery                             |
+| Sentry   | Error monitoring                                         |
 
-2. Add environment variables in Vercel dashboard
-3. Run [PRODUCTION_READINESS.md](./PRODUCTION_READINESS.md) checklist
+Production deployments are integrated with GitHub.
 
-## Testing
+Changes merged into the main branch trigger the configured deployment workflows.
 
-**_REMOVED_**
-npm run test -- --run # Unit/component tests (Vitest + Testing Library + MSW)
-npm run test:e2e # E2E tests (Playwright — excludes @live specs)
-npm run ci # Full local CI: typecheck + lint + unit tests + build
+For deployment instructions, environment configuration, scheduled jobs, and rollback procedures, refer to:
 
-```
+`docs/DEPLOYMENT_GUIDE.md`
 
-- **Unit/component tests** (`src/test/**`, `tests/security.test.ts`):
-  pure-function coverage (Egyptian validation, checkout totals, password
-  strength, checkout session persistence), real Login/Checkout page
-  rendering, and one MSW-backed test documenting how the client surfaces an
-  HTTP 429 from `create-order`.
-- **E2E** (`tests/e2e/**`): user journeys, axe-core accessibility scans,
-  cookie-consent gating, contrast checks. Specs tagged `@live` hit the
-  production site/backend and are excluded from normal runs — the nightly
-  `live-smoke.yml` workflow sets `PLAYWRIGHT_LIVE=1` and runs only those.
-- **Server-side controls** (Postgres RLS, edge-function rate limiting)
-  live in Supabase and are verified by the `@live` specs, not by vitest.
+---
 
-## Contributing
+## Testing & Quality Assurance
 
-This is a proprietary project. For internal development team only.
+Testing is an important part of maintaining platform reliability.
 
-## License
+The project includes:
 
-Proprietary - NERVE Concept Store © 2026
-```
+- Unit and component testing.
+- End-to-end testing with Playwright.
+- Database and SQL testing.
+- Supabase Edge Function testing.
+- TypeScript validation.
+- ESLint checks.
+- Production build validation.
+- Automated placeholder image verification.
+- Security and dependency scanning.
+
+The objective is to maintain reliable functionality across the customer storefront, administrative dashboard, and backend infrastructure.
+
+---
+
+## Documentation
+
+Additional technical documentation is available in the `docs/` directory.
+
+| Document                         | Description                     |
+| -------------------------------- | ------------------------------- |
+| `PRODUCTION_READINESS_REPORT.md` | Production readiness assessment |
+| `DEPLOYMENT_GUIDE.md`            | Deployment and infrastructure   |
+| `SECURITY_AUDIT.md`              | Security review and findings    |
+| `TESTING_REPORT.md`              | Testing coverage and results    |
+| `FEATURE_AUDIT.md`               | Feature assessment              |
+| `DOCUMENTATION_INDEX.md`         | Documentation index             |
+
+---
+
+## Project Information
+
+| Attribute      | Details                           |
+| -------------- | --------------------------------- |
+| Project        | NERVE Concept Store               |
+| Industry       | E-commerce / Fashion / Streetwear |
+| Origin         | Alexandria, Egypt                 |
+| Founded        | 2026                              |
+| Website        | https://www.nerveey.shop/         |
+| Repository     | youssefmoharm/Nervee.shop         |
+| Business Model | Online Retail                     |
+| Payment Method | Cash on Delivery                  |
+
+---
+
+## Author
+
+**Youssef Moharm**
+
+Developer and creator of the NERVE e-commerce platform.
+
+Interested in Artificial Intelligence, Software Engineering, Full-Stack Development, and building scalable digital products.
+
+GitHub: https://github.com/youssefmoharm
+
+---
+
+<p align="center">
+  <strong>NERVE — Built for a Different Perspective.</strong>
+  <br>
+  © 2026 NERVE Concept Store. All Rights Reserved.
+</p>

@@ -1,4 +1,4 @@
--- Migration 070: catalog control and an inventory ledger.
+-- Migration 076: catalog control and an inventory ledger.
 --
 --   * products: lifecycle status (draft / active / archived) kept in sync with
 --     the storefront's is_active flag, SKU, short description, subcategory,
@@ -17,6 +17,28 @@
 --   * Admin RPCs: atomic product save, bulk actions, safe delete, stock
 --     adjustments, thresholds, list / overview queries with server-side
 --     aggregation and pagination.
+--   * Size labels are free text since migration 069 (denim uses 30, 32 …);
+--     size_sort_key orders them for display.
+
+-- Display order of size labels: letter sizes (XXS … XXXL), then numeric
+-- sizes by value (28, 30, 32 …), then any other label alphabetically.
+CREATE OR REPLACE FUNCTION public.size_sort_key(p_size text)
+RETURNS text
+LANGUAGE sql
+IMMUTABLE
+PARALLEL SAFE
+SET search_path = ''
+AS $$
+  SELECT CASE
+    WHEN array_position(ARRAY['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL'], upper(btrim(p_size))) IS NOT NULL
+      THEN '1-' || lpad(array_position(ARRAY['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL'], upper(btrim(p_size)))::text, 2, '0')
+    WHEN btrim(p_size) ~ '^[0-9]{1,4}([.][0-9]{1,2})?$'
+      THEN '2-' || to_char(btrim(p_size)::numeric, 'FM0000.00')
+    ELSE '3-' || lower(btrim(COALESCE(p_size, '')))
+  END
+$$;
+COMMENT ON FUNCTION public.size_sort_key(text) IS
+  'Sort key for size labels: letter sizes in garment order, then numeric sizes by value, then the rest.';
 
 -- ---------------------------------------------------------------------------
 -- 1. Product fields
@@ -343,12 +365,14 @@ BEGIN
     RAISE EXCEPTION 'Gallery images must be https:// URLs or site paths' USING ERRCODE = 'P0001';
   END IF;
   SELECT array_agg(s->>'size') INTO v_size_names FROM jsonb_array_elements(v_sizes) s;
+  -- Size labels are free text since migration 069 (denim uses 30, 32 …):
+  -- 1-12 characters, letters, numbers, spaces and . / + -
   IF EXISTS (SELECT 1 FROM unnest(COALESCE(v_size_names, '{}')) s
-             WHERE s IS NULL OR s NOT IN ('XS', 'S', 'M', 'L', 'XL', 'XXL')) THEN
-    RAISE EXCEPTION 'Sizes must be XS, S, M, L, XL or XXL' USING ERRCODE = 'P0001';
+             WHERE s IS NULL OR s !~ '^[A-Za-z0-9]([A-Za-z0-9 ./+-]{0,10}[A-Za-z0-9.+])?$') THEN
+    RAISE EXCEPTION 'Sizes must be 1-12 letters, numbers, spaces or . / + - (for example M or 32)' USING ERRCODE = 'P0001';
   END IF;
   IF (SELECT count(*) FROM unnest(COALESCE(v_size_names, '{}')) s) <>
-     (SELECT count(DISTINCT s) FROM unnest(COALESCE(v_size_names, '{}')) s) THEN
+     (SELECT count(DISTINCT upper(s)) FROM unnest(COALESCE(v_size_names, '{}')) s) THEN
     RAISE EXCEPTION 'Each size may only be listed once' USING ERRCODE = 'P0001';
   END IF;
   IF (SELECT count(*) FROM jsonb_array_elements(v_colors) c) <>
@@ -758,7 +782,7 @@ BEGIN
       (SELECT pc2.image FROM product_colors pc2 WHERE pc2.product_id = p.id ORDER BY pc2.sort_order LIMIT 1) AS image,
       jsonb_agg(jsonb_build_object('size', pi.size, 'available', pi.stock_quantity,
         'reserved', COALESCE(res.reserved, 0), 'threshold', COALESCE(pi.low_stock_threshold, 5))
-        ORDER BY array_position(ARRAY['XS','S','M','L','XL','XXL'], pi.size)) AS sizes,
+        ORDER BY public.size_sort_key(pi.size)) AS sizes,
       sum(pi.stock_quantity)::integer AS available,
       COALESCE(sum(res.reserved), 0)::integer AS reserved,
       bool_or(pi.stock_quantity = 0) AS any_out,

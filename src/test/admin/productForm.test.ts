@@ -6,10 +6,13 @@ import {
   emptyDraft,
   fieldLabel,
   slugify,
+  toDraft,
   validateDraft,
   wholeNumber,
   type ProductDraft,
+  type ProductRecord,
 } from '../../admin/lib/productForm';
+import { SIZE_LABEL_RE, compareSizes, normalizeSizeLabel, sortedSizes } from '../../admin/lib/api';
 
 const opts = { status: 'draft' as const, includeCost: false, isNew: true, canAddStock: true };
 
@@ -154,5 +157,103 @@ describe('draftSignature', () => {
     const b = valid({ gallery: [{ uid: 'x2', url: 'u', alt: '' }] });
     expect(draftSignature(a)).toBe(draftSignature(b));
     expect(draftSignature(a)).not.toBe(draftSignature({ ...a, price: '700' }));
+  });
+});
+
+describe('free-text sizes', () => {
+  const record = {
+    id: 'honey-wide-leg-denim',
+    slug: 'honey-wide-leg-denim',
+    name: 'HONEY Extra Wide-Leg Denim',
+    category: 'Denim',
+    subcategory: null,
+    collection_id: null,
+    price: 2850,
+    compare_at_price: null,
+    badge: 'NEW',
+    is_best_seller: false,
+    is_featured: false,
+    status: 'active',
+    description: 'Dark-wash wide-leg denim.',
+    short_description: null,
+    material: '100% Cotton',
+    care: [],
+    fit_notes: null,
+    sku: null,
+    tags: [],
+    seo_title: null,
+    seo_description: null,
+    weight_grams: null,
+    gallery: null,
+    image_alts: {},
+    created_at: null,
+    updated_at: null,
+    published_at: null,
+    archived_at: null,
+  } satisfies ProductRecord;
+
+  it('loads every saved size, not only letter sizes', () => {
+    const inventory = ['38', '30', '34', '32', '36'].map(size => ({
+      size,
+      stock_quantity: 10,
+      low_stock_threshold: 5,
+    }));
+    const d = toDraft(record, [], inventory, null);
+    // Dropping one here would delete it from the product on save.
+    expect(d.sizes.map(s => s.size)).toEqual(['30', '32', '34', '36', '38']);
+    expect(d.sizes.every(s => s.existing && s.stock === 10)).toBe(true);
+    expect(
+      buildPayload(d, { id: record.id, status: 'active', includeCost: false }).sizes,
+    ).toHaveLength(5);
+  });
+
+  it('orders letter sizes, then numbers by value, then other labels', () => {
+    expect(sortedSizes(['XL', '32', 'S', 'ONE SIZE', '30', '9.5', 'M', 'xs'])).toEqual([
+      'xs',
+      'S',
+      'M',
+      'XL',
+      '9.5',
+      '30',
+      '32',
+      'ONE SIZE',
+    ]);
+    expect(compareSizes('100', '32')).toBeGreaterThan(0);
+    // Case-insensitive duplicates collapse to the first spelling.
+    expect(sortedSizes(['M', 'm'])).toEqual(['M']);
+  });
+
+  it('accepts the labels the database accepts', () => {
+    for (const ok of ['30', 'XXL', 'ONE SIZE', '38/40', 'EU 42', '9.5', '3XL+'])
+      expect(SIZE_LABEL_RE.test(ok)).toBe(true);
+    for (const bad of ['', ' 30', '30 ', '-M', 'M_L', 'ABCDEFGHIJKLM', '<b>'])
+      expect(SIZE_LABEL_RE.test(bad)).toBe(false);
+    expect(normalizeSizeLabel('  one   size ')).toBe('ONE SIZE');
+  });
+
+  it('rejects a malformed or repeated new size', () => {
+    const bad = validateDraft(
+      valid({ sizes: [{ size: 'M_L', existing: false, stock: 0, initial: '', threshold: '5' }] }),
+      opts,
+    );
+    expect(bad['size:M_L']).toContain('letters, numbers');
+    const twice = validateDraft(
+      valid({
+        sizes: [
+          { size: '32', existing: true, stock: 1, initial: '', threshold: '5' },
+          { size: '32', existing: false, stock: 0, initial: '', threshold: '5' },
+        ],
+      }),
+      opts,
+    );
+    expect(twice['size:32']).toContain('listed twice');
+    // A saved size keeps its label even if it would not pass today's rule.
+    const legacy = validateDraft(
+      valid({
+        sizes: [{ size: 'm/l (eu)', existing: true, stock: 0, initial: '', threshold: '5' }],
+      }),
+      opts,
+    );
+    expect(legacy['size:m/l (eu)']).toBeUndefined();
   });
 });

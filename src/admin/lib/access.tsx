@@ -9,7 +9,7 @@ import {
 } from 'react';
 import { rpc, toAdminError, type AdminRequestError } from './rpc';
 
-/** Permission keys seeded by migration 069 (admin_permissions). */
+/** Permission keys seeded by migration 075 (admin_permissions). */
 export const PERMISSIONS = [
   'dashboard.view',
   'analytics.view',
@@ -47,7 +47,7 @@ export interface AdminAccess {
   role: string;
   roleName: string;
   permissions: ReadonlySet<Permission>;
-  /** True when roles are not in the database yet (migration 069 pending). */
+  /** True when roles are not in the database yet (migration 075 pending). */
   legacy: boolean;
 }
 
@@ -110,8 +110,8 @@ export function AdminAccessProvider({
         if (cancelled) return;
         const e = toAdminError(err);
         if (e.kind === 'missing_migration') {
-          // Before migration 069 every admin had full access; mirror that
-          // (the database still enforces its own pre-069 rules).
+          // Before migration 075 every admin had full access; mirror that
+          // (the database still enforces its own pre-075 rules).
           setAccess({
             userId,
             email,

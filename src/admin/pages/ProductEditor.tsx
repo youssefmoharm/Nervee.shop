@@ -28,7 +28,16 @@ import {
 import { supabase } from '../../lib/supabase';
 import { useToast } from '../../context/ToastContext';
 import { useAccess } from '../lib/access';
-import { CATEGORIES, SIZES, catalog, type ProductStatus } from '../lib/api';
+import {
+  CATEGORIES,
+  SIZE_LABEL_RE,
+  STANDARD_SIZES,
+  catalog,
+  compareSizes,
+  normalizeSizeLabel,
+  sortedSizes,
+  type ProductStatus,
+} from '../lib/api';
 import { useAction, useAdminQuery } from '../lib/hooks';
 import { dateTime, money, pct } from '../lib/format';
 import { toAdminError, unwrap } from '../lib/rpc';
@@ -173,6 +182,7 @@ export default function ProductEditor() {
     () => draftSignature(draft) !== draftSignature(baseline),
     [draft, baseline],
   );
+  const savedSizes = useMemo(() => (query.data?.inventory ?? []).map(i => i.size), [query.data]);
 
   // Leaving the page with unsaved edits asks first (tab close / reload).
   useEffect(() => {
@@ -543,23 +553,26 @@ export default function ProductEditor() {
                 errors={errors}
                 isNew={isNew}
                 canStock={canStock}
+                savedSizes={savedSizes}
                 onToggle={size => {
-                  const existing = draft.sizes.find(s => s.size === size);
+                  const same = (s: string) => s.toUpperCase() === size.toUpperCase();
+                  const existing = draft.sizes.find(s => same(s.size));
                   if (existing) {
                     if (existing.existing && existing.stock > 0) {
                       showToast(
-                        `Size ${size} still has ${existing.stock} in stock. Set it to 0 before removing the size.`,
+                        `Size ${existing.size} still has ${existing.stock} in stock. Set it to 0 before removing the size.`,
                         'error',
                         6000,
                       );
                       return;
                     }
-                    update({ sizes: draft.sizes.filter(s => s.size !== size) });
+                    update({ sizes: draft.sizes.filter(s => s !== existing) });
                   } else {
-                    const saved = query.data?.inventory.find(i => i.size === size);
+                    // A size removed in this edit comes back with its saved stock.
+                    const saved = query.data?.inventory.find(i => same(i.size));
                     const next = saved
                       ? {
-                          size,
+                          size: saved.size,
                           existing: true,
                           stock: saved.stock_quantity ?? 0,
                           initial: '',
@@ -567,9 +580,7 @@ export default function ProductEditor() {
                         }
                       : { size, existing: false, stock: 0, initial: '', threshold: '5' };
                     update({
-                      sizes: SIZES.flatMap(s =>
-                        s === size ? [next] : draft.sizes.filter(x => x.size === s),
-                      ),
+                      sizes: [...draft.sizes, next].sort((a, b) => compareSizes(a.size, b.size)),
                     });
                   }
                 }}
@@ -1441,6 +1452,7 @@ function SizesEditor({
   errors,
   isNew,
   canStock,
+  savedSizes,
   onToggle,
   onChange,
   onAdjust,
@@ -1449,16 +1461,39 @@ function SizesEditor({
   errors: DraftErrors;
   isNew: boolean;
   canStock: boolean;
+  /** Sizes stored for this product, so a removed one can be put back with a click. */
+  savedSizes: string[];
   onToggle: (size: Size) => void;
   onChange: (size: Size, patch: Partial<ProductDraft['sizes'][number]>) => void;
   onAdjust: (size: Size) => void;
 }) {
-  const selected = new Set(draft.sizes.map(s => s.size));
+  const [custom, setCustom] = useState('');
+  const [customError, setCustomError] = useState<string | null>(null);
+  const selected = new Set(draft.sizes.map(s => s.size.toUpperCase()));
+  // Letter sizes, the product's saved sizes and any size typed in this edit.
+  const options = sortedSizes([...STANDARD_SIZES, ...savedSizes, ...draft.sizes.map(s => s.size)]);
   const totalStock = draft.sizes.reduce(
     (sum, s) => sum + (s.existing ? s.stock : Number(s.initial) || 0),
     0,
   );
   const colorCount = draft.colors.length;
+
+  const addCustom = () => {
+    const label = normalizeSizeLabel(custom);
+    if (!label) return;
+    if (!SIZE_LABEL_RE.test(label)) {
+      setCustomError('Use 1–12 letters, numbers, spaces or . / + - (for example 32 or ONE SIZE).');
+      return;
+    }
+    if (selected.has(label)) {
+      setCustomError(`Size ${label} is already offered.`);
+      return;
+    }
+    setCustomError(null);
+    setCustom('');
+    onToggle(label);
+  };
+
   return (
     <div data-field="sizes" className="space-y-4">
       {errors.sizes && (
@@ -1467,22 +1502,62 @@ function SizesEditor({
         </p>
       )}
       <div role="group" aria-label="Sizes offered" className="flex flex-wrap gap-2">
-        {SIZES.map(size => (
-          <button
-            key={size}
-            type="button"
-            aria-pressed={selected.has(size)}
-            onClick={() => onToggle(size)}
-            className={cx(
-              'h-9 min-w-[48px] rounded-lg border px-3 text-sm font-medium transition-colors',
-              selected.has(size)
-                ? 'border-admin-primary bg-admin-primary text-admin-primary-fg'
-                : 'border-admin-border text-admin-muted hover:text-admin-text',
-            )}
+        {options.map(size => {
+          const on = selected.has(size.toUpperCase());
+          return (
+            <button
+              key={size}
+              type="button"
+              aria-pressed={on}
+              onClick={() => onToggle(size)}
+              className={cx(
+                'h-9 min-w-[48px] rounded-lg border px-3 text-sm font-medium transition-colors',
+                on
+                  ? 'border-admin-primary bg-admin-primary text-admin-primary-fg'
+                  : 'border-admin-border text-admin-muted hover:text-admin-text',
+              )}
+            >
+              {size}
+            </button>
+          );
+        })}
+      </div>
+      <div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Input
+            aria-label="Another size, for example 32"
+            aria-invalid={customError ? true : undefined}
+            aria-describedby={customError ? 'custom-size-error' : undefined}
+            placeholder="Other size, e.g. 32"
+            maxLength={12}
+            value={custom}
+            onChange={e => {
+              setCustom(e.target.value);
+              if (customError) setCustomError(null);
+            }}
+            onKeyDown={e => {
+              // Enter adds the size instead of submitting the product form.
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                addCustom();
+              }
+            }}
+            className="h-9 w-44"
+          />
+          <Button
+            size="sm"
+            icon={<Plus size={13} aria-hidden />}
+            onClick={addCustom}
+            disabled={!custom.trim()}
           >
-            {size}
-          </button>
-        ))}
+            Add size
+          </Button>
+        </div>
+        {customError && (
+          <p id="custom-size-error" className="mt-1 text-xs text-admin-bad" role="alert">
+            {customError}
+          </p>
+        )}
       </div>
       {draft.sizes.length > 0 && (
         <div className="overflow-x-auto">

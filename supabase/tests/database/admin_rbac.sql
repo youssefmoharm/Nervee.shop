@@ -1,4 +1,4 @@
--- Migration 069: roles & permissions are enforced by the database.
+-- Migration 075: roles & permissions are enforced by the database.
 --   * each built-in role gets exactly what the matrix grants
 --   * customers and under-privileged admins are refused by RLS and RPCs
 --   * the audit log is append-only; the last Super Admin cannot be removed

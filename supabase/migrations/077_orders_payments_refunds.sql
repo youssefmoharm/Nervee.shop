@@ -1,4 +1,4 @@
--- Migration 071: order operations, verified payments and refunds, discount
+-- Migration 077: order operations, verified payments and refunds, discount
 -- restrictions, internal notes.
 --
 --   * Discount codes can be restricted to products or categories. The
@@ -17,7 +17,7 @@
 --   * Returns: rejection requires a reason; completing a return requires the
 --     verified refund first. Admin notes are append-only.
 --   * Every stock change made by checkout / cancellation / refund is tagged
---     in the inventory ledger (migration 070) with its order.
+--     in the inventory ledger (migration 076) with its order.
 
 -- ---------------------------------------------------------------------------
 -- 1. Discount restrictions and attribution
@@ -46,9 +46,8 @@ CREATE INDEX IF NOT EXISTS idx_orders_status_placed ON public.orders (status, pl
 CREATE INDEX IF NOT EXISTS idx_orders_email_lower ON public.orders (lower(email));
 CREATE INDEX IF NOT EXISTS idx_orders_payment_status ON public.orders (payment_status);
 CREATE INDEX IF NOT EXISTS idx_orders_discount_code ON public.orders (discount_code) WHERE discount_code IS NOT NULL;
-CREATE INDEX IF NOT EXISTS idx_order_items_product ON public.order_items (product_id);
-CREATE INDEX IF NOT EXISTS idx_payment_attempts_order ON public.payment_attempts (order_id);
-CREATE INDEX IF NOT EXISTS idx_refunds_order ON public.refunds (order_id);
+-- order_items (product_id), payment_attempts (order_id) and refunds (order_id)
+-- are already indexed (migrations 001 / 013).
 
 CREATE OR REPLACE FUNCTION public.compute_discount_amount(p_type text, p_value integer, p_eligible integer)
 RETURNS integer
@@ -349,6 +348,8 @@ ALTER TABLE public.refunds
   ADD COLUMN IF NOT EXISTS verified_at timestamptz,
   ADD COLUMN IF NOT EXISTS verification_note text,
   ADD COLUMN IF NOT EXISTS failure_reason text;
+CREATE INDEX IF NOT EXISTS idx_refunds_return_request
+  ON public.refunds (return_request_id) WHERE return_request_id IS NOT NULL;
 DO $$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'refunds_method_check') THEN
@@ -506,7 +507,7 @@ GRANT EXECUTE ON FUNCTION public.update_order_status(uuid, text, text, text, tex
 -- at delivery, record it the same way.
 INSERT INTO public.payment_attempts (order_id, provider, amount, currency, status, provider_response, idempotency_key, created_at)
 SELECT o.id, 'cod', o.total, 'EGP', 'captured',
-  jsonb_build_object('source', 'delivery_confirmation', 'note', 'Backfilled from delivered_at (migration 071)'),
+  jsonb_build_object('source', 'delivery_confirmation', 'note', 'Backfilled from delivered_at (migration 077)'),
   'cod-capture:' || o.id::text, COALESCE(o.delivered_at, o.updated_at)
 FROM public.orders o
 WHERE o.payment_provider = 'cod' AND o.status IN ('delivered', 'refunded')

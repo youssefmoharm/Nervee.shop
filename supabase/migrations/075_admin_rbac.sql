@@ -1,4 +1,4 @@
--- Migration 069: admin roles & permissions (RBAC), permission-based RLS,
+-- Migration 075: admin roles & permissions (RBAC), permission-based RLS,
 -- append-only audit log.
 --
 -- WHY: until now every row in admin_users had identical, unlimited power and
@@ -21,7 +21,7 @@
 --     delete audit history.
 --   * The legacy analytics RPCs (get_*) are no longer callable by signed-in
 --     users: any admin could read revenue through them regardless of role.
---     The new dashboard uses the permission-checked admin_* RPCs (075).
+--     The new dashboard uses the permission-checked admin_* RPCs (081).
 --
 -- Rollback: restore the previous policies from 044-066 and re-grant the
 -- get_* RPCs; admin_users.role values other than admin/super_admin must be
@@ -53,6 +53,9 @@ CREATE TABLE IF NOT EXISTS public.admin_role_permissions (
   permission text NOT NULL REFERENCES public.admin_permissions(key) ON DELETE CASCADE,
   PRIMARY KEY (role_key, permission)
 );
+-- Foreign keys are indexed (migration 072 / Supabase advisor unindexed_foreign_keys).
+CREATE INDEX IF NOT EXISTS idx_admin_role_permissions_permission
+  ON public.admin_role_permissions (permission);
 
 INSERT INTO public.admin_permissions (key, module, label, description, sort_order) VALUES
   ('dashboard.view',  'Overview',   'View overview',          'Business overview, KPIs and activity feed.', 10),
@@ -151,6 +154,7 @@ DO $$ BEGIN
       FOREIGN KEY (role) REFERENCES public.admin_roles(key) ON UPDATE CASCADE;
   END IF;
 END $$;
+CREATE INDEX IF NOT EXISTS idx_admin_users_role ON public.admin_users (role);
 
 -- ---------------------------------------------------------------------------
 -- 3. Permission checks
@@ -235,7 +239,7 @@ $$;
 -- 4. Audit log: metadata, semantic writer, immutability
 -- ---------------------------------------------------------------------------
 ALTER TABLE public.admin_activity_log ADD COLUMN IF NOT EXISTS metadata jsonb;
-CREATE INDEX IF NOT EXISTS idx_admin_activity_log_created ON public.admin_activity_log (created_at DESC);
+-- created_at DESC is already indexed (idx_admin_activity_log_created_at, migration 044).
 CREATE INDEX IF NOT EXISTS idx_admin_activity_log_resource ON public.admin_activity_log (resource_type, resource_id);
 CREATE INDEX IF NOT EXISTS idx_admin_activity_log_user ON public.admin_activity_log (user_id, created_at DESC);
 

@@ -1,4 +1,4 @@
-export type Size = 'XS' | 'S' | 'M' | 'L' | 'XL' | 'XXL';
+export type Size = string;
 
 export type Badge = 'NEW' | 'BEST SELLER' | 'LIMITED' | 'SALE' | 'RESTOCKED' | null;
 
@@ -21,7 +21,7 @@ export interface Product {
   slug: string;
   name: string;
   category: Category;
-  collectionId: string;
+  collectionId?: string | null;
   price: number;
   compareAtPrice?: number;
   currency: 'EGP';
@@ -176,7 +176,7 @@ export interface CartItem {
 
 export interface AdminUser {
   userId: string;
-  /** Role key from admin_roles (migration 069), e.g. super_admin, store_manager. */
+  /** Role key from admin_roles (migration 075), e.g. super_admin, store_manager. */
   role: string;
   createdAt: string;
 }

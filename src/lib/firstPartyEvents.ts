@@ -1,6 +1,6 @@
 /**
  * First-party storefront events for the admin conversion analytics
- * (storefront_events table, track_storefront_events RPC, migration 074).
+ * (storefront_events table, track_storefront_events RPC, migration 080).
  *
  * Privacy: events are only queued after the visitor accepted analytics cookies
  * (the same consent that loads GA4 / Meta Pixel). Nothing personal is sent:
@@ -133,7 +133,7 @@ export async function flushStorefrontEvents(): Promise<void> {
   const batch = queue.splice(0, BATCH_MAX);
   try {
     const { error } = await supabase.rpc('track_storefront_events', { p_events: batch });
-    // Migration 074 not applied: stop collecting for this page load.
+    // Migration 080 not applied: stop collecting for this page load.
     if (error && (error.code === 'PGRST202' || error.code === '42883')) disabled = true;
   } catch {
     /* network errors: analytics must never affect shopping */

@@ -3,7 +3,7 @@
 // Verifies the caller's JWT belongs to a real admin (checked against
 // admin_users using the service-role client, bypassing RLS) and, when a
 // permission is named, that the admin's role grants it (roles and
-// permissions: migration 069). Every edge function that performs an
+// permissions: migration 075). Every edge function that performs an
 // admin-only action calls this FIRST — it's the one place that
 // authorization decision gets made for edge functions; the database
 // enforces the same permissions for everything the dashboard does directly.
@@ -53,8 +53,8 @@ export async function requireAdmin(
       p_permission: key,
     });
     if (error) {
-      // PGRST202 = the function does not exist yet (migration 069 not
-      // applied). Before 069 there were no roles and every admin had full
+      // PGRST202 = the function does not exist yet (migration 075 not
+      // applied). Before 075 there were no roles and every admin had full
       // access, so keep that behaviour for the deploy window. Any other
       // error fails closed.
       if (error.code === 'PGRST202') return caller;

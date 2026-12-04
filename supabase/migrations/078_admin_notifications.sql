@@ -1,4 +1,4 @@
--- Migration 072: admin notification center.
+-- Migration 078: admin notification center.
 --
 -- Notifications are generated in the database, next to the events they
 -- describe, so nothing depends on a browser being open:
@@ -28,6 +28,7 @@ CREATE TABLE IF NOT EXISTS public.admin_notifications (
 );
 CREATE INDEX IF NOT EXISTS idx_admin_notifications_created ON public.admin_notifications (created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_admin_notifications_category ON public.admin_notifications (category, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_admin_notifications_permission ON public.admin_notifications (required_permission);
 
 CREATE TABLE IF NOT EXISTS public.admin_notification_reads (
   notification_id uuid NOT NULL REFERENCES public.admin_notifications(id) ON DELETE CASCADE,

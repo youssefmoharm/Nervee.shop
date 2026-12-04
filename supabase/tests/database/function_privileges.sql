@@ -5,6 +5,8 @@
 --   * no API role can execute a trigger function, and triggers still fire
 --   * the edge functions (service_role) keep the helpers they call
 --   * anon calling place_order_with_idempotency through PostgREST is refused
+-- Migrations 071/072: the chat conversation helpers (ticket, close, metadata)
+-- are for the edge functions only; signed-in users cannot call them.
 \set ON_ERROR_STOP 1
 BEGIN;
 
@@ -18,25 +20,24 @@ DECLARE
     'validate_discount_code', 'validate_cart_discount', 'vote_review_helpful', 'verify_review_purchase',
     'merge_guest_cart', 'track_storefront_events',
     'active_conversations_for_admin', 'tickets_needing_attention_for_admin',
-    'close_conversation', 'create_ticket_from_chat', 'update_conversation_metadata',
     'get_ai_context', 'resolve_return_request', 'update_inventory_with_lock',
-    -- 069 RBAC
+    -- 075 RBAC
     'admin_has_permission', 'admin_my_access', 'admin_list_team', 'admin_add_member',
     'admin_update_member', 'admin_remove_member', 'admin_save_role', 'admin_delete_role',
-    -- 070 catalog / inventory
+    -- 076 catalog / inventory
     'admin_save_product', 'admin_bulk_update_products', 'admin_delete_products',
     'admin_adjust_inventory', 'admin_bulk_adjust_inventory', 'admin_set_low_stock_threshold',
     'admin_inventory_overview', 'admin_product_list', 'admin_backfill_order_costs',
-    -- 071 orders / refunds
+    -- 077 orders / refunds
     'admin_create_refund', 'admin_complete_refund', 'admin_fail_refund', 'admin_add_note',
     'admin_update_support_ticket', 'admin_reply_support_ticket',
     'admin_order_detail', 'admin_order_queue_counts',
-    -- 072 notifications
+    -- 078 notifications
     'admin_list_notifications', 'admin_mark_notifications_read', 'admin_set_notification_preference',
-    -- 073 content
+    -- 079 content
     'admin_save_content_draft', 'admin_publish_content', 'admin_restore_content_version',
     'admin_discard_content_draft',
-    -- 075 analytics
+    -- 081 analytics
     'admin_kpis', 'admin_sales_timeseries', 'admin_sales_breakdown', 'admin_product_performance',
     'admin_product_analytics', 'admin_customer_list', 'admin_segment_summary', 'admin_customer_profile',
     'admin_customer_analytics', 'admin_conversion_funnel', 'admin_geo_breakdown', 'admin_finance_report',
@@ -77,7 +78,10 @@ BEGIN
     'public.mark_back_in_stock_notified(uuid)', 'public.mark_cart_abandonment_email_sent(text)',
     'public.mark_cart_abandonment_recovered(text)', 'public.cleanup_expired_idempotency()',
     'public.admin_run_alert_checks()', 'public.purge_old_storefront_events()',
-    'public.order_amount_paid(uuid)', 'public.update_order_status(uuid, text, text, text, text, uuid)']) AS f
+    'public.order_amount_paid(uuid)', 'public.update_order_status(uuid, text, text, text, text, uuid)',
+    -- 071/072: the chat edge functions keep the conversation helpers.
+    'public.create_ticket_from_chat(uuid, text, text, text, text)',
+    'public.close_conversation(uuid)', 'public.update_conversation_metadata(uuid, text, text)']) AS f
   WHERE NOT has_function_privilege('service_role', f, 'EXECUTE');
   IF v_bad IS NOT NULL THEN
     RAISE EXCEPTION 'FAIL: service_role lost EXECUTE on: %', v_bad;

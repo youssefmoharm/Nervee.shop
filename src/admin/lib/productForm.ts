@@ -1,13 +1,20 @@
-import { CATEGORIES, SIZES, type ProductPayload, type ProductStatus } from './api';
+import {
+  CATEGORIES,
+  SIZE_LABEL_RE,
+  compareSizes,
+  type ProductPayload,
+  type ProductStatus,
+} from './api';
 
 /**
  * Product editor state, validation and the payload sent to
- * admin_save_product. The rules mirror the database (migration 070), which
+ * admin_save_product. The rules mirror the database (migration 076), which
  * re-checks every one of them; checking here first gives field-level
  * messages before anything is written.
  */
 
-export type Size = (typeof SIZES)[number];
+/** Free-text size label (XS … XXL, 30, 32 …), as stored in product_inventory. */
+export type Size = string;
 
 export const BADGES = ['NEW', 'BEST SELLER', 'LIMITED', 'SALE', 'RESTOCKED'] as const;
 
@@ -235,20 +242,17 @@ export function toDraft(
         image: c.image ?? '',
         hover_image: c.hover_image ?? '',
       })),
-    sizes: SIZES.flatMap(size => {
-      const row = inventory.find(i => i.size === size);
-      return row
-        ? [
-            {
-              size,
-              existing: true,
-              stock: row.stock_quantity ?? 0,
-              initial: '',
-              threshold: String(row.low_stock_threshold ?? 5),
-            },
-          ]
-        : [];
-    }),
+    // Every saved size, whatever its label: a size missing here would be
+    // removed from the product on save.
+    sizes: [...inventory]
+      .sort((a, b) => compareSizes(a.size, b.size))
+      .map(row => ({
+        size: row.size,
+        existing: true,
+        stock: row.stock_quantity ?? 0,
+        initial: '',
+        threshold: String(row.low_stock_threshold ?? 5),
+      })),
   };
 }
 
@@ -362,7 +366,18 @@ export function validateDraft(
     seen.add(n.toLowerCase());
   }
 
+  const seenSizes = new Set<string>();
   for (const s of d.sizes) {
+    // Saved labels are kept as they are; new ones must match the database rule.
+    if (!s.existing && !SIZE_LABEL_RE.test(s.size)) {
+      e[`size:${s.size}`] = 'Use 1–12 letters, numbers, spaces or . / + - for a size.';
+      continue;
+    }
+    if (seenSizes.has(s.size.toUpperCase())) {
+      e[`size:${s.size}`] = `Size ${s.size} is listed twice.`;
+      continue;
+    }
+    seenSizes.add(s.size.toUpperCase());
     const threshold = wholeNumber(s.threshold);
     if (
       threshold === null ||

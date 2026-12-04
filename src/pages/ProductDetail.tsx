@@ -32,6 +32,7 @@ import { useBrowsingHistory } from '../context/BrowsingHistoryContext';
 import { useToast } from '../context/ToastContext';
 import { useSEO, useStructuredData } from '../lib/seo';
 import { ecommerce, trackVariantSelection } from '../lib/analytics';
+import { logError } from '../lib/logger';
 import ProductCard from '../components/ProductCard';
 import SizeGuideModal from '../components/SizeGuideModal';
 import ReviewPhotoGallery from '../components/ReviewPhotoGallery';
@@ -39,12 +40,26 @@ import CompleteTheLook from '../components/CompleteTheLook';
 import PersonalizedRecommendations from '../components/PersonalizedRecommendations';
 import Skeleton from '../components/Skeleton';
 import OptimizedImage from '../components/OptimizedImage';
+import CrossfadeImage from '../components/CrossfadeImage';
+import {
+  getProductImageIndex,
+  optimizedSrcSet,
+  preloadImage,
+  resolveGallery,
+  type ProductImageIndex,
+  type ResolvedGallery,
+} from '../services/variantImageService';
 import { FREE_SHIPPING_THRESHOLD, EXPRESS_SHIPPING_COST } from '../lib/storeConfig';
 import { formatEGP } from '../lib/format';
 import { useI18n } from '../lib/i18n';
 
+/** `sizes` for the main photo: full width on phones, half the page from md up. */
+const MAIN_IMAGE_SIZES = '(min-width: 768px) 50vw, 100vw';
+/** Thumbnails are at most ~160 CSS px wide. */
+const THUMB_SIZES = '(min-width: 768px) 10vw, 25vw';
+
 const STORE_URL = import.meta.env.VITE_APP_URL || 'https://www.nerveey.shop';
-const SUPPORT_EMAIL = import.meta.env.VITE_SUPPORT_EMAIL || 'nerveey.shop@gmail.com';
+const SUPPORT_EMAIL = import.meta.env.VITE_SUPPORT_EMAIL || 'nerveey.shop58@gmail.com';
 
 type PendingPhoto = { file: File; preview: string };
 
@@ -97,6 +112,13 @@ export default function ProductDetail() {
   const [shareOpen, setShareOpen] = useState(false);
   const [zoomOpen, setZoomOpen] = useState(false);
   const [addedPulse, setAddedPulse] = useState(false);
+  // Per-size photos from Storage (one cached request per product).
+  const [imageIndex, setImageIndex] = useState<ProductImageIndex | null>(null);
+  // The gallery currently on screen. It trails the selected size until the
+  // new size's first photo has loaded, so switching never flashes a blank frame.
+  const [shownGallery, setShownGallery] = useState<ResolvedGallery | null>(null);
+  const shownGalleryRef = useRef<ResolvedGallery | null>(null);
+  const galleryRequest = useRef(0);
 
   const sizeGridRef = useRef<HTMLDivElement>(null);
   const touchStartX = useRef<number | null>(null);
@@ -123,7 +145,9 @@ export default function ProductDetail() {
   const hasAnyStock = !!product && product.sizes.some(s => s.inStock);
   const salePct = product ? discountPercent(product.price, product.compareAtPrice) : null;
 
-  const galleryImages = useMemo(() => {
+  // The product's own photos (colour image + gallery): used before the per-size
+  // photos arrive, and as the fallback for a size that has none.
+  const defaultImages = useMemo(() => {
     if (!product) return [] as string[];
     const base = (product.gallery || []).filter(Boolean);
     const colorImg = color?.image;
@@ -134,7 +158,30 @@ export default function ProductDetail() {
     return base;
   }, [product, color?.image]);
 
-  const activeSrc = galleryImages[activeImage] || color?.image || '';
+  const sizeLabels = useMemo(() => (product ? product.sizes.map(s => s.size) : []), [product]);
+
+  // What the gallery should show for the selected size (pure, from cached data).
+  const targetGallery = useMemo<ResolvedGallery | null>(() => {
+    if (!product) return null;
+    return resolveGallery({
+      index: imageIndex ?? { bySize: new Map(), shared: [] },
+      selectedSize: size,
+      sizeLabels,
+      defaultImages,
+    });
+  }, [product, imageIndex, size, sizeLabels, defaultImages]);
+
+  const galleryImages = useMemo(
+    () => (shownGallery ?? targetGallery)?.images ?? defaultImages,
+    [shownGallery, targetGallery, defaultImages],
+  );
+
+  const activeSrc = galleryImages[activeImage] || galleryImages[0] || color?.image || '';
+  // Bag line photo: the chosen size's own front photo when it has one.
+  const cartImage =
+    (size && targetGallery?.source === 'size' ? targetGallery.images[0] : undefined) ||
+    color?.image ||
+    activeSrc;
 
   useSEO({
     title: product ? `${product.name} | NERVE` : 'NERVE — Cool but Chic',
@@ -260,27 +307,39 @@ export default function ProductDetail() {
         setProduct(p);
         ecommerce.viewProduct(p.id, p.name, p.category, p.price);
         addView(p.id, p.category);
-        try {
-          const rel = await productService.getRelated(p);
-          if (mounted) setRelated(rel);
-
-          setReviewsLoading(true);
-          setHelpfulVotes({});
-          const reviewData = await reviewService.getByProduct(p.id);
-          if (reviewData.reviews) {
-            const voted: Record<string, boolean> = {};
-            reviewData.reviews.forEach(r => {
-              if (reviewService.hasVoted(p.id, r.id)) voted[r.id] = true;
-            });
-            setHelpfulVotes(voted);
-            setReviews(reviewData.reviews);
-          }
-          const statsData = await reviewService.getStats(p.id);
-          if (statsData.stats) setReviewStats(statsData.stats);
-        } finally {
-          if (mounted) setReviewsLoading(false);
-        }
+        // Primary content is on screen — stop blocking the page on secondary
+        // data (PERF-09). Related products, reviews and rating stats are all
+        // independent of each other, so they're fetched in parallel instead
+        // of the old three-hop waterfall.
         if (mounted) setLoading(false);
+
+        setReviewsLoading(true);
+        setHelpfulVotes({});
+        void (async () => {
+          try {
+            const [rel, reviewData, statsData] = await Promise.all([
+              productService.getRelated(p),
+              reviewService.getByProduct(p.id),
+              reviewService.getStats(p.id),
+            ]);
+            if (!mounted) return;
+            setRelated(rel);
+            if (reviewData.reviews) {
+              const voted: Record<string, boolean> = {};
+              reviewData.reviews.forEach(r => {
+                if (reviewService.hasVoted(p.id, r.id)) voted[r.id] = true;
+              });
+              setHelpfulVotes(voted);
+              setReviews(reviewData.reviews);
+            }
+            if (statsData.stats) setReviewStats(statsData.stats);
+          } catch (err) {
+            // Secondary data failing must never blank the product page.
+            logError('ProductDetail: secondary data load failed:', err);
+          } finally {
+            if (mounted) setReviewsLoading(false);
+          }
+        })();
       })
       .catch(err => {
         if (!mounted) return;
@@ -293,6 +352,77 @@ export default function ProductDetail() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug]);
+
+  // Per-size photos: one cached request per product; a stale response for a
+  // product the shopper already left is ignored.
+  const productId = product?.id;
+  useEffect(() => {
+    setImageIndex(null);
+    setShownGallery(null);
+    shownGalleryRef.current = null;
+    if (!productId) return;
+    let live = true;
+    void getProductImageIndex(productId).then(index => {
+      if (live) setImageIndex(index);
+    });
+    return () => {
+      live = false;
+    };
+  }, [productId]);
+
+  // Commit the target gallery once its first photo is ready. Each change gets
+  // a ticket; only the latest one may commit, so fast size switching can never
+  // end on an older size's photos.
+  useEffect(() => {
+    if (!targetGallery) return;
+    const ticket = ++galleryRequest.current;
+    const current = shownGalleryRef.current;
+    const commit = () => {
+      if (galleryRequest.current !== ticket) return;
+      const prev = shownGalleryRef.current;
+      shownGalleryRef.current = targetGallery;
+      setShownGallery(targetGallery);
+      // Same set of photos (e.g. index arrived for the default size): keep the
+      // shopper's place. Different size: keep the same view (front/back/…)
+      // when the new size has it, otherwise start at the first photo.
+      if (!prev || prev.images.join('|') !== targetGallery.images.join('|')) {
+        setActiveImage(i => (i < targetGallery.images.length ? i : 0));
+      }
+    };
+    const first = targetGallery.images[0];
+    if (!current || !first || current.images[0] === first) {
+      commit();
+      return;
+    }
+    void preloadImage(first, {
+      srcSet: optimizedSrcSet(first),
+      sizes: MAIN_IMAGE_SIZES,
+    }).then(commit);
+  }, [targetGallery]);
+
+  // Warm the visible gallery's thumbnails and photos once it is on screen.
+  useEffect(() => {
+    if (!shownGallery) return;
+    const urls = shownGallery.images;
+    const idle =
+      typeof window !== 'undefined' && 'requestIdleCallback' in window
+        ? (cb: () => void) => window.requestIdleCallback(cb, { timeout: 1500 })
+        : (cb: () => void) => window.setTimeout(cb, 300);
+    idle(() => {
+      urls.forEach(u => {
+        void preloadImage(u, { srcSet: optimizedSrcSet(u), sizes: MAIN_IMAGE_SIZES });
+      });
+    });
+  }, [shownGallery]);
+
+  /** Fetch a size's first photo when the shopper is about to pick it. */
+  const prefetchSize = (label: Size) => {
+    if (!imageIndex || !product) return;
+    const g = resolveGallery({ index: imageIndex, selectedSize: label, sizeLabels, defaultImages });
+    const first = g.images[0];
+    if (first)
+      void preloadImage(first, { srcSet: optimizedSrcSet(first), sizes: MAIN_IMAGE_SIZES });
+  };
 
   // Keyboard: gallery arrows + zoom close (ignore when typing in form fields)
   useEffect(() => {
@@ -412,7 +542,7 @@ export default function ProductDetail() {
         productId: product.id,
         name: product.name,
         slug: product.slug,
-        image: color?.image || activeSrc,
+        image: cartImage,
         price: product.price,
         color: color?.name || '',
         size,
@@ -585,13 +715,17 @@ export default function ProductDetail() {
               >
                 <span className="sr-only">{t('Zoom product image')}</span>
               </button>
-              <OptimizedImage
+              <CrossfadeImage
                 src={activeSrc}
+                srcSet={optimizedSrcSet(activeSrc)}
+                sizes={MAIN_IMAGE_SIZES}
                 alt={
+                  // Alt text written in the admin wins; otherwise describe the view.
                   product.imageAlts?.[activeSrc] ||
-                  `${product.name} — ${color?.name || ''} ${t('view')} ${activeImage + 1}`
+                  `${product.name} — ${color?.name || ''}${
+                    shownGallery?.shownSize ? ` ${t('size')} ${shownGallery.shownSize}` : ''
+                  } ${t('view')} ${activeImage + 1}`
                 }
-                className="w-full h-full object-cover pointer-events-none"
                 priority
               />
               {galleryImages.length > 1 && (
@@ -627,10 +761,16 @@ export default function ProductDetail() {
                 <Eye size={14} />
               </span>
             </div>
-            <div className="grid grid-cols-4 md:grid-cols-5 gap-2">
+            <div
+              className="grid grid-cols-4 md:grid-cols-5 gap-2"
+              data-testid="gallery-thumbnails"
+              data-gallery-size={shownGallery?.shownSize ?? ''}
+            >
               {galleryImages.map((g, i) => (
                 <button
-                  key={g + i}
+                  key={`${g}|${i}`}
+                  type="button"
+                  data-testid="gallery-thumbnail"
                   onClick={() => setActiveImage(i)}
                   className={`aspect-square bg-mist overflow-hidden border-2 transition-colors ${
                     activeImage === i ? 'border-navy' : 'border-transparent hover:border-navy/30'
@@ -640,12 +780,24 @@ export default function ProductDetail() {
                 >
                   <OptimizedImage
                     src={g}
+                    srcSet={optimizedSrcSet(g, 640)}
+                    sizes={THUMB_SIZES}
                     alt={product.imageAlts?.[g] || `${product.name} — ${t('thumbnail')} ${i + 1}`}
                     className="w-full h-full object-cover"
                   />
                 </button>
               ))}
             </div>
+            {shownGallery?.isFallback && size && (
+              <p className="mt-2 text-xs text-navy/60" role="status" data-testid="gallery-fallback">
+                {shownGallery.fallbackFromSize
+                  ? t('Photos for size {size} are coming soon. Showing size {other}.', {
+                      size,
+                      other: shownGallery.fallbackFromSize,
+                    })
+                  : t('Photos for size {size} are coming soon.', { size })}
+              </p>
+            )}
           </div>
 
           {/* Buy box */}
@@ -848,6 +1000,12 @@ export default function ProductDetail() {
                       data-testid="size-option"
                       data-size={s.size}
                       data-available={unavailable ? 'false' : 'true'}
+                      onPointerEnter={() => {
+                        if (!unavailable) prefetchSize(s.size);
+                      }}
+                      onFocus={() => {
+                        if (!unavailable) prefetchSize(s.size);
+                      }}
                       onClick={() => {
                         if (s.inStock) {
                           if (size !== s.size) {
@@ -1577,6 +1735,12 @@ export default function ProductDetail() {
                 decoding="async"
                 loading="lazy"
                 src={activeSrc}
+                srcSet={optimizedSrcSet(activeSrc)}
+                sizes="100vw"
+                onError={e => {
+                  // Optimised copy unavailable: fall back to the original file.
+                  if (e.currentTarget.srcset) e.currentTarget.removeAttribute('srcset');
+                }}
                 alt={product.name}
                 className="relative z-[1] max-w-full max-h-full object-contain select-none"
               />

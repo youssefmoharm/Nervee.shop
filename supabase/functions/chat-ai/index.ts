@@ -12,11 +12,15 @@ import { getCorsHeaders } from '../_shared/cors.ts';
 import { PerformanceTimer, logEvent } from '../_shared/monitoring.ts';
 import { clientIp, distributedRateLimit, getRateLimitHeaders } from '../_shared/ratelimit.ts';
 import { validateRequestSize } from '../_shared/validation.ts';
+import { callGemini, geminiModels, type ChatTurn } from './gemini.ts';
 
 const GEMINI_API_KEY =
   Deno.env.get('GOOGLE_GEMINI_API_KEY') ?? Deno.env.get('OPENAI_API_KEY') ?? '';
-const GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1beta';
-const GEMINI_MODEL = Deno.env.get('GEMINI_MODEL') ?? 'gemini-3.6-flash';
+// The main model, then the models tried when Google refuses it (gemini.ts).
+const GEMINI_MODELS = geminiModels(
+  Deno.env.get('GEMINI_MODEL'),
+  Deno.env.get('GEMINI_FALLBACK_MODELS'),
+);
 
 interface ChatRequest {
   conversationId?: string;
@@ -217,10 +221,12 @@ serve(async req => {
       { role: 'user', content: message },
     ];
 
-    const aiResponse = await callGemini(
+    const aiResponse = await callGemini({
+      apiKey: GEMINI_API_KEY,
+      models: GEMINI_MODELS,
       systemPrompt,
-      conversationHistory as Array<{ role: string; content: string }>,
-    );
+      messages: conversationHistory as ChatTurn[],
+    });
 
     if (!aiResponse) {
       timer.end();
@@ -231,7 +237,7 @@ serve(async req => {
       );
     }
 
-    const { response, tokensUsed } = aiResponse;
+    const { response, tokensUsed, model } = aiResponse;
 
     const requiresEscalation =
       response.includes('[ESCALATE]') ||
@@ -246,7 +252,7 @@ serve(async req => {
         conversation_id: conversation,
         sender: 'ai',
         content: cleanedResponse,
-        ai_model: GEMINI_MODEL,
+        ai_model: model,
         ai_confidence: 0.85,
         tokens_used: tokensUsed,
       },
@@ -266,6 +272,7 @@ serve(async req => {
       data: {
         conversation_id: conversation,
         email: emailRaw,
+        model,
         tokens: tokensUsed,
         escalation_needed: requiresEscalation,
       },
@@ -341,70 +348,6 @@ Guidelines:
 
 For order tracking: Use the provided order context to give specific status updates.
 For complex issues: Suggest escalating to human support with [ESCALATE] marker.`;
-}
-
-async function callGemini(
-  systemPrompt: string,
-  messages: Array<{ role: string; content: string }>,
-): Promise<{ response: string; tokensUsed: number } | null> {
-  try {
-    const contents = messages
-      .filter(m => m.role !== 'system')
-      .map(m => ({
-        role: m.role === 'assistant' ? 'model' : 'user',
-        parts: [{ text: m.content }],
-      }));
-
-    const response = await fetch(`${GEMINI_API_URL}/models/${GEMINI_MODEL}:generateContent`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-goog-api-key': GEMINI_API_KEY,
-      },
-      body: JSON.stringify({
-        system_instruction: { parts: [{ text: systemPrompt }] },
-        contents,
-        generationConfig: { temperature: 0.7, maxOutputTokens: 500 },
-      }),
-    });
-
-    if (!response.ok) {
-      const errorText = await response.text();
-      console.error('Gemini API error:', {
-        status: response.status,
-        statusText: response.statusText,
-        body: errorText.slice(0, 500),
-      });
-      return null;
-    }
-
-    const raw = await response.text();
-    let data: unknown;
-    try {
-      data = JSON.parse(raw);
-    } catch {
-      console.error('Gemini: non-JSON response', {
-        status: response.status,
-        body_starts: raw.slice(0, 200),
-      });
-      return null;
-    }
-
-    const d = data as {
-      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-      usageMetadata?: { totalTokenCount?: number };
-    };
-    const text = d.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!text) {
-      console.error('Gemini: no response text in candidates', JSON.stringify(d).slice(0, 500));
-      return null;
-    }
-
-    return { response: text, tokensUsed: d.usageMetadata?.totalTokenCount ?? 0 };
-  } catch (err) {
-    console.error('Gemini API call failed:', err instanceof Error ? err.message : String(err));
-    return null;
-  }
 }
 
 function detectTopic(userMessage: string, aiResponse: string): string {

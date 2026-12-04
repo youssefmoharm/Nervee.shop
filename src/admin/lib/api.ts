@@ -4,7 +4,7 @@ import { rpcRange, type Grain, type Period, type ReportRange } from './dates';
 import type { PeriodMetrics } from './metrics';
 
 /**
- * Typed wrappers over the admin RPCs (migrations 069–076). Each wrapper
+ * Typed wrappers over the admin RPCs (migrations 075–082). Each wrapper
  * names the RPC once, so pages never pass raw strings around, and every
  * result type mirrors the jsonb the database builds.
  */
@@ -32,7 +32,37 @@ export const CATEGORIES = [
   'Caps',
   'Accessories',
 ] as const;
-export const SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL'] as const;
+/** Letter sizes offered as one-click choices; any other label (e.g. 32) can be typed. */
+export const STANDARD_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL'] as const;
+const LETTER_ORDER = ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL'];
+/** Same rule as admin_save_product: 1-12 letters, numbers, spaces or . / + - */
+export const SIZE_LABEL_RE = /^[A-Za-z0-9]([A-Za-z0-9 ./+-]{0,10}[A-Za-z0-9.+])?$/;
+
+/** Display order (mirrors size_sort_key): letter sizes, then numbers by value, then the rest. */
+export function compareSizes(a: string, b: string): number {
+  const key = (s: string): [number, number, string] => {
+    const t = s.trim();
+    const letter = LETTER_ORDER.indexOf(t.toUpperCase());
+    if (letter >= 0) return [1, letter, ''];
+    if (/^[0-9]{1,4}([.][0-9]{1,2})?$/.test(t)) return [2, Number(t), ''];
+    return [3, 0, t.toLowerCase()];
+  };
+  const [ga, na, ta] = key(a);
+  const [gb, nb, tb] = key(b);
+  return ga - gb || na - nb || (ta < tb ? -1 : ta > tb ? 1 : 0);
+}
+
+/** Unique labels (case-insensitive) in display order. */
+export function sortedSizes(labels: Iterable<string>): string[] {
+  const seen = new Map<string, string>();
+  for (const l of labels) if (l && !seen.has(l.toUpperCase())) seen.set(l.toUpperCase(), l);
+  return [...seen.values()].sort(compareSizes);
+}
+
+/** Tidy a typed label: trim, single spaces, upper-case letters ("one size" -> "ONE SIZE"). */
+export function normalizeSizeLabel(value: string): string {
+  return value.trim().replace(/\s+/g, ' ').toUpperCase();
+}
 
 /** Comparison window to send even when the UI hides comparisons. */
 export function comparisonPeriod(range: ReportRange): Period {
@@ -1198,7 +1228,7 @@ export interface PermissionRow {
 
 export const team = {
   members: () => rpc<TeamMember[]>('admin_list_team'),
-  /** Roles and the permission catalog are readable by every admin (069). */
+  /** Roles and the permission catalog are readable by every admin (075). */
   async roles(): Promise<{ roles: RoleRow[]; permissions: PermissionRow[] }> {
     const [roles, links, perms] = await Promise.all([
       supabase

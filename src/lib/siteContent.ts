@@ -3,7 +3,7 @@ import { supabase } from './supabase';
 
 /**
  * Storefront content managed from the admin (tables site_content /
- * site_content_drafts / site_content_versions, migration 073). The
+ * site_content_drafts / site_content_versions, migration 079). The
  * storefront reads only published content and falls back to these defaults
  * when a key was never published or the request fails, so the shop always
  * renders. Content is rendered as plain text; links are restricted to site
@@ -49,6 +49,8 @@ export interface HeroSlide {
   description: string;
   cta_label: string;
   cta_link: string;
+  /** Background photo (https URL, normally Supabase Storage); empty = plain navy. */
+  image?: string;
 }
 export interface HeroContent {
   slides: HeroSlide[];
@@ -99,8 +101,13 @@ export interface ContentMap {
   faq: FaqContent;
 }
 
+/** The hero photos the owner keeps in Storage: product-images/slider/slide N.jpeg. */
+const SLIDER_BASE =
+  'https://gfmxvvjqlhrnmidutjwx.supabase.co/storage/v1/object/public/product-images/slider';
+const sliderImage = (n: number) => `${SLIDER_BASE}/${encodeURIComponent(`slide ${n}.jpeg`)}`;
+
 const SUPPORT_EMAIL =
-  (import.meta.env.VITE_SUPPORT_EMAIL as string | undefined) || 'nerveey.shop@gmail.com';
+  (import.meta.env.VITE_SUPPORT_EMAIL as string | undefined) || 'nerveey.shop58@gmail.com';
 
 /** What the shop shows when nothing has been published (today's built-in copy). */
 export const CONTENT_DEFAULTS: ContentMap = {
@@ -112,24 +119,28 @@ export const CONTENT_DEFAULTS: ContentMap = {
         description: 'The pieces that become part of who you are. Shop the new collection.',
         cta_label: 'Shop New Drop',
         cta_link: '/shop?category=New%20Arrivals',
+        image: sliderImage(1),
       },
       {
         eyebrow: 'Core Essentials',
         description: 'Heavyweight cotton staples you reach for first. Cool but chic, always.',
         cta_label: 'Shop Core',
         cta_link: '/collections/core-essentials',
+        image: sliderImage(2),
       },
       {
         eyebrow: 'Nerve Archive',
         description: 'Numbered releases. Small batches. Never coming back.',
         cta_label: 'Shop Archive',
         cta_link: '/collections/nerve-archive',
+        image: sliderImage(3),
       },
       {
         eyebrow: 'Street Form',
         description: 'Technical cuts built for the pace of the city.',
         cta_label: 'Shop Street Form',
         cta_link: '/collections/street-form',
+        image: sliderImage(4),
       },
     ],
   },
@@ -189,6 +200,12 @@ export const CONTENT_SCHEMAS: Record<ContentKey, ContentSchema> = {
         { key: 'description', label: 'Text', kind: 'textarea', max: 160, required: true },
         { key: 'cta_label', label: 'Button text', kind: 'text', max: 30, required: true },
         { key: 'cta_link', label: 'Button link', kind: 'link', max: 300, required: true },
+        {
+          key: 'image',
+          label: 'Background image',
+          kind: 'image',
+          hint: 'A wide photo behind the text. Leave empty for the plain navy background.',
+        },
       ],
     },
   },

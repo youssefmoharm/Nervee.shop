@@ -15,8 +15,9 @@ import {
   CATEGORIES,
   INVENTORY_REASONS,
   MOVEMENT_REASON_LABEL,
-  SIZES,
+  STANDARD_SIZES,
   catalog,
+  sortedSizes,
   type InventoryRow,
   type StockMode,
 } from '../lib/api';
@@ -675,7 +676,12 @@ function BulkAdjustDialog({
   const { run, pending } = useAction();
   const [mode, setMode] = useState<StockMode>('add');
   const [qty, setQty] = useState('');
-  const [sizes, setSizes] = useState<Set<string>>(new Set(SIZES));
+  // The sizes the selected products actually have (letters, 30, 32 ...).
+  const sizeOptions = useMemo(
+    () => sortedSizes(rows.flatMap(r => r.sizes.map(s => s.size))),
+    [rows],
+  );
+  const [sizes, setSizes] = useState<Set<string>>(() => new Set(sizeOptions));
   const [reason, setReason] = useState<string>('restock');
   const [note, setNote] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -779,7 +785,7 @@ function BulkAdjustDialog({
         <fieldset>
           <legend className="mb-1 text-xs font-medium text-admin-text">Sizes</legend>
           <div className="flex flex-wrap gap-3">
-            {SIZES.map(s => (
+            {sizeOptions.map(s => (
               <Checkbox
                 key={s}
                 label={s}
@@ -863,6 +869,13 @@ function MovementHistory({
   const direction = params.get('direction') ?? '';
   const size = params.get('size') ?? '';
   const page = Math.max(1, Number(params.get('page') ?? '1') || 1);
+  // Every size label in the catalog, for the filter (product_inventory is public).
+  const sizeList = useAdminQuery(async () => {
+    const res = await supabase.from('product_inventory').select('size');
+    if (res.error) throw toAdminError(res.error);
+    return sortedSizes((res.data ?? []).map(r => String(r.size)));
+  }, []);
+  const sizeOptions = sortedSizes([...(sizeList.data ?? STANDARD_SIZES), ...(size ? [size] : [])]);
 
   const build = (from: number, to: number) => {
     let q = supabase
@@ -965,7 +978,7 @@ function MovementHistory({
           className="w-auto"
         >
           <option value="">All sizes</option>
-          {SIZES.map(s => (
+          {sizeOptions.map(s => (
             <option key={s} value={s}>
               {s}
             </option>

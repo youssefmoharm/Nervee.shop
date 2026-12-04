@@ -195,7 +195,7 @@ export function getOrganizationSchema() {
     contactPoint: {
       '@type': 'ContactPoint',
       contactType: 'Customer Service',
-      email: import.meta.env.VITE_SUPPORT_EMAIL || 'nerveey.shop@gmail.com',
+      email: import.meta.env.VITE_SUPPORT_EMAIL || 'nerveey.shop58@gmail.com',
     },
     address: {
       '@type': 'PostalAddress',

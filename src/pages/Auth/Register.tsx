@@ -1,13 +1,15 @@
 import { useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import PasswordStrengthIndicator from '../../components/PasswordStrengthIndicator';
+import { passwordRequirementError } from '../../lib/passwordValidation';
 import { useSEO } from '../../hooks/useSEO';
 import { useI18n } from '../../lib/i18n';
 
 export default function Register() {
   const { signUp } = useAuth();
+  const navigate = useNavigate();
   const { t } = useI18n();
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
@@ -33,25 +35,10 @@ export default function Register() {
     e.preventDefault();
     setError(null);
 
-    // Strong password validation
-    if (password.length < 8) {
-      setError('Password must be at least 8 characters.');
-      return;
-    }
-    if (!/[A-Z]/.test(password)) {
-      setError('Password must contain at least one uppercase letter.');
-      return;
-    }
-    if (!/[a-z]/.test(password)) {
-      setError('Password must contain at least one lowercase letter.');
-      return;
-    }
-    if (!/[0-9]/.test(password)) {
-      setError('Password must contain at least one number.');
-      return;
-    }
-    if (!/[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]/.test(password)) {
-      setError('Password must contain at least one special character.');
+    // Same rules as the reset page, the profile form and the strength meter.
+    const passwordError = passwordRequirementError(password);
+    if (passwordError) {
+      setError(passwordError);
       return;
     }
     if (password !== confirmPassword) {
@@ -69,10 +56,21 @@ export default function Register() {
 
     setLoading(true);
     const meta = { date_of_birth: dob, gender, profile_photo_name: profilePhoto?.name ?? null };
-    const { error } = await signUp(email, password, firstName, lastName, meta);
+    const { error, needsEmailConfirmation } = await signUp(
+      email,
+      password,
+      firstName,
+      lastName,
+      meta,
+    );
     setLoading(false);
     if (error) {
       setError(error);
+      return;
+    }
+    // Without email confirmation the shopper is already signed in.
+    if (!needsEmailConfirmation) {
+      navigate('/account');
       return;
     }
     setDone(true);

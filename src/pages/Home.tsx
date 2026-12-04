@@ -25,6 +25,7 @@ import { formatEGP } from '../lib/format';
 import { useI18n } from '../lib/i18n';
 import { safeLink, useSiteContent } from '../lib/siteContent';
 import ContentLink from '../components/ContentLink';
+import { useCatalogFacets, withProducts } from '../hooks/useCatalogFacets';
 
 const categoryTiles = categories
   .slice(1)
@@ -182,6 +183,7 @@ function PromoBanner() {
 
 export default function Home() {
   const { t } = useI18n();
+  // Section toggles, promo banner and social links: Admin → Content.
   const sections = useSiteContent('home_sections');
   const instagram = safeLink(useSiteContent('social').instagram);
   const instagramLabel = (() => {
@@ -206,6 +208,20 @@ export default function Home() {
   const [bestSellersError, setBestSellersError] = useState(false);
   const [loadingNewDrop, setLoadingNewDrop] = useState(true);
   const [loadingBestSellers, setLoadingBestSellers] = useState(true);
+  // Leave out collection and category tiles that would open an empty page.
+  const facets = useCatalogFacets();
+  const visibleCollections = withProducts(
+    collections,
+    facets,
+    c => c.id,
+    f => f.collectionIds,
+  );
+  const visibleCategories = withProducts(
+    categoryTiles,
+    facets,
+    c => c.name,
+    f => f.categories,
+  );
 
   useStructuredData({
     '@type': 'ItemList',
@@ -344,14 +360,14 @@ export default function Home() {
       )}
 
       {/* 3 — Curated collections (brand shopping paths) */}
-      {sections.show_collections && (
+      {sections.show_collections && visibleCollections.length > 0 && (
         <section className="bg-navy py-16 md:py-24 px-5 md:px-8">
           <div className="mx-auto max-w-[1600px]">
             <p className="nv-eyebrow text-white mb-2">{t('Curated Edits')}</p>
             <h2 className="nv-heading text-4xl md:text-6xl mb-10 md:mb-14">{t('Collections')}</h2>
 
             <div className="grid md:grid-cols-3 gap-1">
-              {collections.map(c => (
+              {visibleCollections.map(c => (
                 <Link
                   key={c.id}
                   to={`/collections/${c.id}`}
@@ -389,7 +405,7 @@ export default function Home() {
       )}
 
       {/* 5 — Shop by category */}
-      {sections.show_categories && (
+      {sections.show_categories && visibleCategories.length > 0 && (
         <section
           className="bg-white text-navy py-16 md:py-24 px-5 md:px-8"
           aria-labelledby="categories-heading"
@@ -403,7 +419,7 @@ export default function Home() {
               linkLabel="Shop all"
             />
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-              {categoryTiles.map((c, i) => (
+              {visibleCategories.map((c, i) => (
                 <Link
                   key={c.name}
                   to={`/shop?category=${encodeURIComponent(c.name)}`}
