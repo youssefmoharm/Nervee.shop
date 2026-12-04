@@ -231,7 +231,7 @@ export default function Home() {
   return (
     <>
       {/* 1 — Hero */}
-      <HeroCarousel />
+      <HeroCarousel facets={facets} />
 
       {/* 2 — New Drop / featured product grid */}
       <section
