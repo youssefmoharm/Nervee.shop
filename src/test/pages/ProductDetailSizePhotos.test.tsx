@@ -102,8 +102,8 @@ vi.mock('../../lib/analytics', () => ({
   ecommerce: { viewProduct: vi.fn() },
   trackVariantSelection: vi.fn(),
 }));
-vi.mock('../../components/CompleteTheLook', () => ({ default: () => null }));
-vi.mock('../../components/PersonalizedRecommendations', () => ({ default: () => null }));
+vi.mock('../../components/product/CompleteTheLook', () => ({ default: () => null }));
+vi.mock('../../components/home/PersonalizedRecommendations', () => ({ default: () => null }));
 
 import ProductDetail from '../../pages/ProductDetail';
 import { __clearVariantImageCache } from '../../services/variantImageService';

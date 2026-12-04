@@ -14,10 +14,10 @@ import { formatEGP } from '../lib/format';
 import { loadCheckoutSession, saveCheckoutSession } from '../lib/checkoutSessionManager';
 import { estimateShippingCost } from '../lib/checkout';
 import type { Product } from '../types';
-import ProductCard from '../components/ProductCard';
-import ShippingProgressBar from '../components/ShippingProgressBar';
-import EmptyState from '../components/EmptyState';
-import PolicyNotes from '../components/PolicyNotes';
+import ProductCard from '../components/product/ProductCard';
+import ShippingProgressBar from '../components/cart/ShippingProgressBar';
+import EmptyState from '../components/ui/EmptyState';
+import PolicyNotes from '../components/product/PolicyNotes';
 
 export default function Cart() {
   const { t } = useI18n();

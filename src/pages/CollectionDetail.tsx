@@ -5,7 +5,7 @@ import type { Collection, Product } from '../types';
 import { productService } from '../services/productService';
 import { useSEO, getCollectionSchema, getItemListSchema } from '../lib/seo';
 import { useStructuredData } from '../hooks/useStructuredData';
-import ProductCard from '../components/ProductCard';
+import ProductCard from '../components/product/ProductCard';
 import { useI18n } from '../lib/i18n';
 
 export default function CollectionDetail() {

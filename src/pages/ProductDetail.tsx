@@ -1,4 +1,4 @@
-import PolicyNotes from '../components/PolicyNotes';
+import PolicyNotes from '../components/product/PolicyNotes';
 import { DELIVERY_TEXT, EXCHANGE_HOW, EXCHANGE_TEXT } from '../lib/storePolicies';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
@@ -34,14 +34,14 @@ import { useToast } from '../context/ToastContext';
 import { useSEO, useStructuredData } from '../lib/seo';
 import { ecommerce, trackVariantSelection } from '../lib/analytics';
 import { logError } from '../lib/logger';
-import ProductCard from '../components/ProductCard';
-import SizeGuideModal from '../components/SizeGuideModal';
-import ReviewPhotoGallery from '../components/ReviewPhotoGallery';
-import CompleteTheLook from '../components/CompleteTheLook';
-import PersonalizedRecommendations from '../components/PersonalizedRecommendations';
-import Skeleton from '../components/Skeleton';
-import OptimizedImage from '../components/OptimizedImage';
-import CrossfadeImage from '../components/CrossfadeImage';
+import ProductCard from '../components/product/ProductCard';
+import SizeGuideModal from '../components/product/SizeGuideModal';
+import ReviewPhotoGallery from '../components/product/ReviewPhotoGallery';
+import CompleteTheLook from '../components/product/CompleteTheLook';
+import PersonalizedRecommendations from '../components/home/PersonalizedRecommendations';
+import Skeleton from '../components/ui/Skeleton';
+import OptimizedImage from '../components/ui/OptimizedImage';
+import CrossfadeImage from '../components/ui/CrossfadeImage';
 import {
   getProductImageIndex,
   optimizedSrcSet,

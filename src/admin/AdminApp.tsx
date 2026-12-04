@@ -2,7 +2,7 @@ import { Suspense, lazy, type ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { Lock } from 'lucide-react';
 import './theme.css';
-import AdminRoute from '../components/AdminRoute';
+import AdminRoute from '../components/auth/AdminRoute';
 import { useAuth } from '../context/AuthContext';
 import { useSEO } from '../hooks/useSEO';
 import { AdminAccessProvider, useAccess, type Permission } from './lib/access';

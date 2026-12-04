@@ -15,10 +15,10 @@ import { categories as staticCategories } from '../data/products';
 import { useSEO, getItemListSchema } from '../lib/seo';
 import { useStructuredData } from '../hooks/useStructuredData';
 import { logError } from '../lib/sentry';
-import ProductCard from '../components/ProductCard';
-import { SectionErrorBoundary } from '../components/ErrorBoundary';
-import Skeleton from '../components/Skeleton';
-import EmptyState from '../components/EmptyState';
+import ProductCard from '../components/product/ProductCard';
+import { SectionErrorBoundary } from '../components/ui/ErrorBoundary';
+import Skeleton from '../components/ui/Skeleton';
+import EmptyState from '../components/ui/EmptyState';
 import {
   filterProducts,
   getDidYouMean,
@@ -27,7 +27,7 @@ import {
   searchCatalog,
   sortProducts,
 } from '../lib/productDiscovery';
-import { Breadcrumb } from '../components/Breadcrumb';
+import { Breadcrumb } from '../components/ui/Breadcrumb';
 import { formatEGP } from '../lib/format';
 import { useI18n } from '../lib/i18n';
 

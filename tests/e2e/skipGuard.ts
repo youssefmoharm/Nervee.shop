@@ -11,7 +11,7 @@ import path from 'node:path';
  * whenever the caller says the missing thing is required.
  *
  * Every call site still carries a `TEST-02` / `TEST-03:` annotation so skips
- * are greppable and auditable (see AUDIT_REPORT.md TEST-03).
+ * are greppable and auditable (audit item TEST-03).
  */
 
 /** True when Supabase backend secrets are available (env or .env files). */

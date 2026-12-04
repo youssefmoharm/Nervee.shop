@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
-import Toast, { type ToastType } from '../components/Toast';
+import Toast, { type ToastType } from '../components/ui/Toast';
 
 interface ToastMessage {
   id: string;

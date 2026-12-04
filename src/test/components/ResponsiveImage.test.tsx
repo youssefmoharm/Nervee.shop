@@ -15,7 +15,7 @@ import ResponsiveImage, {
   chooseFit,
   resolveVariants,
   toObjectPosition,
-} from '../../components/ResponsiveImage';
+} from '../../components/ui/ResponsiveImage';
 
 const originalMatchMedia = window.matchMedia;
 afterEach(() => {

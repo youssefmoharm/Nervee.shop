@@ -45,7 +45,7 @@ import ResponsiveImage, {
   resolveVariants,
   toObjectPosition,
   type ImageVariant,
-} from '../../components/ResponsiveImage';
+} from '../../components/ui/ResponsiveImage';
 import {
   Badge,
   Button,

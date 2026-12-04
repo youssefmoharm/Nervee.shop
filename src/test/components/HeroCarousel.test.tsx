@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import HeroCarousel, { slideCta, slides } from '../../components/HeroCarousel';
+import HeroCarousel, { slideCta, slides } from '../../components/home/HeroCarousel';
 
 /**
  * Three of the four slides pointed at collections with nothing on sale, so

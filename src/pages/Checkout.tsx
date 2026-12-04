@@ -29,8 +29,8 @@ import {
 } from '../lib/checkoutSessionManager';
 import { formatEGP } from '../lib/format';
 import { useI18n } from '../lib/i18n';
-import EmptyState from '../components/EmptyState';
-import PolicyNotes from '../components/PolicyNotes';
+import EmptyState from '../components/ui/EmptyState';
+import PolicyNotes from '../components/product/PolicyNotes';
 import { DELIVERY_WINDOW } from '../lib/storePolicies';
 
 type Step = 1 | 2 | 3 | 4 | 5;
