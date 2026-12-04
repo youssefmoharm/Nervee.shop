@@ -63,7 +63,7 @@ describe('HeroCarousel', () => {
   it('loads the slide photo from the product-images bucket without logging', () => {
     const log = vi.spyOn(console, 'log').mockImplementation(() => {});
     const { container } = renderHero();
-    const img = container.querySelector('img');
+    const img = container.querySelector('[data-testid="hero-photo"]');
     expect(img?.getAttribute('src')).toContain('/product-images/slider/slide%201.jpeg');
     expect(log).not.toHaveBeenCalled();
     log.mockRestore();
@@ -71,10 +71,19 @@ describe('HeroCarousel', () => {
 
   it('falls back to the original photo if the resized one fails', () => {
     const { container } = renderHero();
-    const img = container.querySelector('img')!;
+    const img = container.querySelector('[data-testid="hero-photo"]')!;
     fireEvent.error(img);
-    expect(container.querySelector('img')?.getAttribute('src')).toContain(
+    expect(container.querySelector('[data-testid="hero-photo"]')?.getAttribute('src')).toContain(
       '/storage/v1/object/public/product-images/slider/',
     );
+  });
+
+  it('shows the whole photo over a blurred fill, with no pattern overlays', () => {
+    const { container } = renderHero();
+    const photo = container.querySelector('[data-testid="hero-photo"]')!;
+    expect(photo.className).toContain('object-contain');
+    expect(photo.className).not.toContain('object-cover');
+    expect(container.querySelector('[data-testid="hero-backdrop"]')).not.toBeNull();
+    expect(container.querySelector('.nv-checker, .nv-checker-inv, .rotate-12')).toBeNull();
   });
 });

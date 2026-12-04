@@ -77,7 +77,7 @@ export function slideCta(
     : { label: 'Shop all', link: '/shop', isShopAll: true };
 }
 
-const HERO_SIZES = '100vw';
+const HERO_SIZES = '(min-width: 768px) 60vw, 100vw';
 
 function slideImage(slide: CarouselSlide) {
   const original = publicImageUrl(slide.imagePath);
@@ -85,6 +85,7 @@ function slideImage(slide: CarouselSlide) {
     original,
     src: optimizedUrl(original, 1920),
     srcSet: optimizedSrcSet(original),
+    backdrop: optimizedUrl(original, 256),
   };
 }
 
@@ -200,7 +201,19 @@ export default function HeroCarousel({ facets }: { facets?: CatalogFacets | null
       aria-roledescription="carousel"
       aria-label={t('Featured collections')}
     >
-      {/* Background photo for the current slide, resized by the image optimiser */}
+      {/*
+        The whole photo is shown (object-contain), never cropped: slide photos
+        are portrait and the hero is wide. A blurred copy fills the sides.
+      */}
+      <img
+        key={`${slide.id}-backdrop`}
+        src={failed.has(slide.id) ? image.original : image.backdrop}
+        alt=""
+        aria-hidden="true"
+        decoding="async"
+        data-testid="hero-backdrop"
+        className="absolute inset-0 h-full w-full object-cover scale-110 blur-2xl brightness-75"
+      />
       <img
         key={slide.id}
         src={failed.has(slide.id) ? image.original : image.src}
@@ -209,27 +222,17 @@ export default function HeroCarousel({ facets }: { facets?: CatalogFacets | null
         alt=""
         aria-hidden="true"
         decoding="async"
+        data-testid="hero-photo"
         fetchPriority={currentSlide === 0 ? 'high' : 'auto'}
         onError={() => setFailed(prev => (prev.has(slide.id) ? prev : new Set(prev).add(slide.id)))}
-        className="absolute inset-0 h-full w-full object-cover object-center"
+        className="absolute inset-0 h-full w-full object-contain object-center md:object-right"
       />
 
-      {/* Dark overlay for better text readability - reduced opacity */}
-      <div className="absolute inset-0 bg-navy/20" aria-hidden="true" />
-
-      {/* Brand surface — navy field + signature checker accents */}
-      <div className="absolute inset-0" aria-hidden="true">
-        <div className="absolute inset-0 opacity-[0.05] nv-checker-inv" />
-        <div className="absolute -end-24 -top-24 w-[420px] h-[420px] md:w-[560px] md:h-[560px] bg-navy-2 rotate-12 opacity-80" />
-        <div className="absolute -start-32 -bottom-40 w-[380px] h-[380px] md:w-[520px] md:h-[520px] nv-checker opacity-10" />
-        <div
-          className="absolute inset-y-0 start-0 w-full md:w-1/2 bg-gradient-to-r from-navy/60 via-navy/40 to-transparent"
-          style={{
-            background:
-              'linear-gradient(90deg, rgba(6,23,53,0.6) 0%, rgba(6,23,53,0.4) 42%, rgba(6,23,53,0) 100%)',
-          }}
-        />
-      </div>
+      {/* Readability: darken behind the text only (bottom on phones, left on wider screens) */}
+      <div
+        className="absolute inset-0 bg-gradient-to-t from-navy/80 via-navy/20 to-transparent md:bg-gradient-to-r md:from-navy/70 md:via-navy/25 md:to-transparent"
+        aria-hidden="true"
+      />
 
       {/* Slide indicator bar */}
       <div

@@ -14,6 +14,8 @@ export interface ProductVariantAvailability {
   inStock: boolean;
   /** Real stock quantity when available (e.g. admin contexts); undefined on storefront view reads */
   stock?: number;
+  /** Storefront: exactly one piece of this size is left ("Only 1 left"). */
+  lastOne?: boolean;
 }
 
 export interface Product {

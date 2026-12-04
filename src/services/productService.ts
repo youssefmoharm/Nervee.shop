@@ -110,30 +110,26 @@ function transformAvailability(row: AvailabilityRow): ProductVariantAvailability
   return {
     size: row.size as Size,
     inStock: !!row.in_stock,
+    lastOne: !!row.in_stock && row.last_one === true,
   };
 }
 
 /**
- * Attach sizes to products from the product_availability view and low-stock
- * flags from the product_stock_status view (security definer — anon-safe).
- * On failure, products keep empty sizes (render as unavailable) rather than
- * embedding product_inventory directly.
+ * Attach sizes to products from the product_availability view: in stock or
+ * not, and whether exactly one piece is left. The storefront never reads
+ * stock quantities. On failure, products keep empty sizes (render as
+ * unavailable) rather than embedding product_inventory directly.
  */
 async function attachAvailability(products: Product[]): Promise<Product[]> {
   if (products.length === 0) return products;
 
   try {
     const ids = products.map(p => p.id);
-    const [{ data: avail, error }, { data: stockRows, error: stockError }] = await Promise.all([
-      supabase
-        .from('product_availability')
-        .select('product_id, size, in_stock')
-        .in('product_id', ids),
-      supabase
-        .from('product_stock_status')
-        .select('product_id, low_stock_threshold, is_low_stock')
-        .in('product_id', ids),
-    ]);
+    // '*' so the page keeps working whether or not last_one (075) exists yet.
+    const { data: avail, error } = await supabase
+      .from('product_availability')
+      .select('*')
+      .in('product_id', ids);
 
     if (error || !avail) {
       if (error) logError('product_availability query failed:', error);
@@ -147,32 +143,7 @@ async function attachAvailability(products: Product[]): Promise<Product[]> {
       byProduct.set(row.product_id, list);
     });
 
-    const stockByProduct = new Map<string, { lowStockThreshold?: number; isLowStock?: boolean }>();
-    if (!stockError && stockRows) {
-      (
-        stockRows as Array<{
-          product_id: string;
-          low_stock_threshold: number | null;
-          is_low_stock: boolean | null;
-        }>
-      ).forEach(row => {
-        stockByProduct.set(row.product_id, {
-          lowStockThreshold:
-            typeof row.low_stock_threshold === 'number' ? row.low_stock_threshold : undefined,
-          isLowStock: row.is_low_stock === true,
-        });
-      });
-    }
-
-    return products.map(p => {
-      const stockInfo = stockByProduct.get(p.id);
-      return {
-        ...p,
-        sizes: sortSizes(byProduct.get(p.id) ?? []),
-        lowStockThreshold: stockInfo?.lowStockThreshold ?? p.lowStockThreshold,
-        isLowStock: stockInfo?.isLowStock ?? p.isLowStock,
-      };
-    });
+    return products.map(p => ({ ...p, sizes: sortSizes(byProduct.get(p.id) ?? []) }));
   } catch (error) {
     logError('attachAvailability failed:', error);
     return products;

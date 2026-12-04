@@ -843,11 +843,6 @@ export default function ProductDetail() {
                   {t('Sold Out')}
                 </span>
               )}
-              {product.isLowStock && !isSoldOut && (
-                <span className="bg-amber-100 text-amber-900 text-[10px] font-semibold tracking-widest2 uppercase px-2.5 py-1">
-                  {t('Low Stock')}
-                </span>
-              )}
             </div>
 
             <h1 className="nv-heading text-3xl md:text-5xl">{product.name}</h1>
@@ -1038,6 +1033,15 @@ export default function ProductDetail() {
               {sizeError && (
                 <p id="size-error" role="alert" className="text-xs text-red-600 mt-2">
                   {t('Please select a size.')}
+                </p>
+              )}
+              {product.sizes.find(s => s.size === size)?.lastOne && (
+                <p
+                  className="text-xs font-semibold text-red-600 mt-2"
+                  role="status"
+                  data-testid="only-one-left"
+                >
+                  {t('Only 1 left')}
                 </p>
               )}
               {product.fitNotes && <p className="text-xs text-navy/60 mt-2">{product.fitNotes}</p>}
