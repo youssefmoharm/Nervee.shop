@@ -8,7 +8,6 @@ import { useToast } from '../context/ToastContext';
 import { useQuickView } from '../context/QuickViewContext';
 import { useComparison } from '../hooks/useComparison';
 import OptimizedImage from './OptimizedImage';
-import { LOW_STOCK_DEFAULT_THRESHOLD } from '../lib/storeConfig';
 import { formatEGP } from '../lib/format';
 import { useI18n } from '../lib/i18n';
 
@@ -32,14 +31,6 @@ const ProductCard = memo(function ProductCard({ product }: { product: Product })
     product.colors[0] ?? { name: '', hex: '#ccc', image: '/placeholder-product.svg' };
   const wished = has(product.id);
 
-  // Low stock: prefer the server-computed product_stock_status flag; fall
-  // back to comparing stock quantities against the per-product threshold.
-  const stockValues = product.sizes
-    .map(s => s.stock)
-    .filter((v): v is number => typeof v === 'number');
-  const threshold = product.lowStockThreshold ?? LOW_STOCK_DEFAULT_THRESHOLD;
-  const hasLowStock =
-    product.isLowStock ?? (stockValues.length > 0 && Math.min(...stockValues) <= threshold);
   const isSoldOut = product.sizes.length > 0 && product.sizes.every(s => !s.inStock);
 
   // Check if product is new (created within last 7 days)
@@ -112,12 +103,6 @@ const ProductCard = memo(function ProductCard({ product }: { product: Product })
           {product.badge && (
             <span className="block bg-navy text-white text-[10px] font-semibold tracking-widest2 uppercase px-2.5 py-1">
               {product.badge}
-            </span>
-          )}
-
-          {!isSoldOut && hasLowStock && (
-            <span className="block bg-red-600 text-white text-[10px] font-semibold tracking-widest2 uppercase px-2.5 py-1">
-              {t('Low Stock')}
             </span>
           )}
 

@@ -60,7 +60,11 @@ const product: Product = {
   colors: [
     { name: 'Dark Wash', hex: '#1b2a41', image: url('honey-wide-leg-denim/size 32/01-front.jpeg') },
   ],
-  sizes: ['30', '32', '34', '36', '38'].map(size => ({ size, inStock: size !== '38' })),
+  sizes: ['30', '32', '34', '36', '38'].map(size => ({
+    size,
+    inStock: size !== '38',
+    lastOne: size === '36',
+  })),
   badge: null,
   description: 'Denim',
   material: 'Cotton',
@@ -213,5 +217,20 @@ describe('ProductDetail per-size photos', () => {
     const line = h.addLine.mock.calls[0][0];
     expect(line).toMatchObject({ productId: 'honey-wide-leg-denim', size: '36', quantity: 1 });
     expect(decodeURIComponent(line.image)).toContain('/size 36/01-front');
+  });
+});
+
+describe('ProductDetail stock message', () => {
+  it('shows no stock count or low-stock badge, only "Only 1 left" on the last piece', async () => {
+    renderPage();
+    await waitFor(() => expect(screen.getAllByTestId('gallery-thumbnail')).toHaveLength(3));
+    expect(screen.queryByText('Low Stock')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('only-one-left')).not.toBeInTheDocument();
+
+    fireEvent.click(sizeButton('36'));
+    expect(screen.getByTestId('only-one-left')).toHaveTextContent('Only 1 left');
+
+    fireEvent.click(sizeButton('30'));
+    expect(screen.queryByTestId('only-one-left')).not.toBeInTheDocument();
   });
 });

@@ -60,12 +60,14 @@ export interface InventoryRow {
 
 /**
  * Row shape from the product_availability view
- * (product_id, size, in_stock — no quantities exposed to the storefront)
+ * (product_id, size, in_stock, last_one — no quantities exposed to the storefront)
  */
 export interface AvailabilityRow {
   product_id: string;
   size: string;
   in_stock: boolean;
+  /** Exactly one piece left (migration 075). Missing before that migration. */
+  last_one?: boolean | null;
 }
 
 /**
