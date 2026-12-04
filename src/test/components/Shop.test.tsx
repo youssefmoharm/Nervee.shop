@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, within, fireEvent } from '@testing-library/react';
+import { render, screen, waitFor, within, fireEvent, configure } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { RouterProvider, createMemoryRouter } from 'react-router-dom';
 import type { ReactNode } from 'react';
@@ -11,6 +11,12 @@ import { QuickViewProvider } from '../../context/QuickViewContext';
 import { ComparisonProvider } from '../../context/ComparisonContext';
 import { mockProduct } from '../utils/testHelpers';
 import type { Product } from '../../types';
+
+// The shop re-filters and re-sorts the whole grid on every click. On the shared
+// CI runner that takes several times longer than on a laptop, so the default
+// 1 s wait and 5 s test limit made these tests fail at random there.
+configure({ asyncUtilTimeout: 4000 });
+vi.setConfig({ testTimeout: 20000 });
 
 const listMock = vi.fn();
 
