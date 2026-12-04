@@ -739,7 +739,7 @@ test.describe('Admin — home page section items @mocked', () => {
             total: 2,
             rows: [
               product('p1', 'Black Tee', 'black-tee'),
-              product('p2', 'Grey Hoodie', 'grey-hoodie'),
+              product('p2', 'Grey Cardigan', 'grey-cardigan'),
             ],
           };
         },
@@ -774,7 +774,7 @@ test.describe('Admin — home page section items @mocked', () => {
     // New drop: pick a product and give it its own thumbnail.
     await expect(page.getByText('No products picked: the 8 newest products show.')).toBeVisible();
     await page.getByTestId('content-add-new_drop_items').click();
-    await page.locator('#c-new_drop_items-0-product').selectOption('grey-hoodie');
+    await page.locator('#c-new_drop_items-0-product').selectOption('grey-cardigan');
     await page
       .getByTestId('content-list-new_drop_items')
       .locator('input[type="file"]')
@@ -784,22 +784,22 @@ test.describe('Admin — home page section items @mocked', () => {
     // Shop by category: add two tiles, remove the first.
     await page.getByTestId('content-add-category_items').click();
     await page.getByTestId('content-add-category_items').click();
-    await page.locator('#c-category_items-1-title').fill('Hoodies');
-    await page.locator('#c-category_items-1-link').fill('/shop?category=Hoodies');
+    await page.locator('#c-category_items-1-title').fill('Cardigans');
+    await page.locator('#c-category_items-1-link').fill('/shop?category=Cardigans');
     await page.getByRole('button', { name: 'Remove tile 1' }).click();
-    await expect(page.locator('#c-category_items-0-title')).toHaveValue('Hoodies');
+    await expect(page.locator('#c-category_items-0-title')).toHaveValue('Cardigans');
     await expect(page.locator('#c-category_items-1-title')).toHaveCount(0);
 
     await page.getByTestId('content-save-draft').click();
     await expect.poll(() => savedDraft).not.toBeNull();
     const content = savedDraft!.p_content as Record<string, Record<string, string>[]>;
     expect(content.new_drop_items).toHaveLength(1);
-    expect(content.new_drop_items[0].product).toBe('grey-hoodie');
+    expect(content.new_drop_items[0].product).toBe('grey-cardigan');
     expect(content.new_drop_items[0].image).toContain(
       '/storage/v1/object/public/content-images/site/',
     );
     expect(content.category_items).toEqual([
-      expect.objectContaining({ title: 'Hoodies', link: '/shop?category=Hoodies' }),
+      expect.objectContaining({ title: 'Cardigans', link: '/shop?category=Cardigans' }),
     ]);
     expect(content.best_seller_items).toEqual([]);
   });
@@ -832,7 +832,13 @@ test.describe('Admin — home page section items @mocked', () => {
       const url = new URL(route.request().url());
       const rows = [
         { id: 'p1', name: 'Black Tee', slug: 'black-tee', category: 'T-Shirts', price: 900 },
-        { id: 'p2', name: 'Grey Hoodie', slug: 'grey-hoodie', category: 'Hoodies', price: 1500 },
+        {
+          id: 'p2',
+          name: 'Grey Cardigan',
+          slug: 'grey-cardigan',
+          category: 'Cardigans',
+          price: 1500,
+        },
       ].map(r => ({
         ...r,
         is_active: true,
@@ -855,7 +861,7 @@ test.describe('Admin — home page section items @mocked', () => {
     const current = page.getByTestId('content-current-new_drop_items');
     await expect(current.getByText('On the store now')).toBeVisible({ timeout: 15000 });
     await expect(current.getByText('Black Tee')).toBeVisible();
-    await expect(current.getByText('Grey Hoodie')).toBeVisible();
+    await expect(current.getByText('Grey Cardigan')).toBeVisible();
     // Collections: the built-in three show while the table is empty.
     await expect(page.getByTestId('content-current-collection_items').locator('li')).toHaveCount(3);
 
@@ -866,6 +872,6 @@ test.describe('Admin — home page section items @mocked', () => {
     await page.getByTestId('content-save-draft').click();
     await expect.poll(() => savedDraft).not.toBeNull();
     const content = savedDraft!.p_content as Record<string, Record<string, string>[]>;
-    expect(content.new_drop_items).toEqual([{ product: 'grey-hoodie', image: '' }]);
+    expect(content.new_drop_items).toEqual([{ product: 'grey-cardigan', image: '' }]);
   });
 });

@@ -21,7 +21,7 @@ const TOTAL = 12;
 const PAGE_SIZE = 12;
 const BEST_SELLERS = [
   'NERVE CORE TEE',
-  'CORE ZIP HOODIE',
+  'CORE ZIP CARDIGAN',
   'SIGNATURE JACKET',
   'NERVE ESSENTIALS TEE',
 ];
@@ -218,15 +218,15 @@ test.describe('Product discovery — search', () => {
     await gotoShop(page);
     await expect(cards).toHaveCount(TOTAL);
 
-    await input.fill('hoodie');
-    await expect(page).toHaveURL(/q=hoodie/);
+    await input.fill('cardigan');
+    await expect(page).toHaveURL(/q=cardigan/);
     await expect(cards).toHaveCount(1);
     await expect(page.getByText('Showing 1 of 1 product')).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'CORE ZIP HOODIE' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'CORE ZIP CARDIGAN' })).toBeVisible();
 
     // The URL is the source of truth: a refresh restores the same view.
     await page.reload({ waitUntil: 'load' });
-    await expect(input).toHaveValue('hoodie');
+    await expect(input).toHaveValue('cardigan');
     await expect(cards).toHaveCount(1);
   });
 
@@ -234,11 +234,11 @@ test.describe('Product discovery — search', () => {
     const { cards } = locators(page);
     await gotoShop(page);
 
-    await locators(page).input.fill('hoddie');
-    await expect(page).toHaveURL(/q=hoddie/);
+    await locators(page).input.fill('cardgan');
+    await expect(page).toHaveURL(/q=cardgan/);
     await expect(page.getByText(/Including close matches for/)).toBeVisible();
     await expect(cards).toHaveCount(1);
-    await expect(page.getByRole('heading', { name: 'CORE ZIP HOODIE' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'CORE ZIP CARDIGAN' })).toBeVisible();
   });
 
   test('zero results show an empty state with a scoped reset action', async ({ page }) => {
@@ -323,8 +323,8 @@ test.describe('Product discovery — search', () => {
     await expect(options).toHaveCount(1);
     await options.first().click();
 
-    await expect(input).toHaveValue('CORE ZIP HOODIE');
-    expect(await searchParam(page, 'q')).toBe('CORE ZIP HOODIE');
+    await expect(input).toHaveValue('CORE ZIP CARDIGAN');
+    expect(await searchParam(page, 'q')).toBe('CORE ZIP CARDIGAN');
     await expect(cards).toHaveCount(1);
   });
 

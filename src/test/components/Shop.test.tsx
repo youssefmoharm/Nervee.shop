@@ -48,9 +48,9 @@ const catalog: Product[] = [
   }),
   mockProduct({
     id: 'p2',
-    slug: 'bbb-zip-hoodie',
-    name: 'BBB ZIP HOODIE',
-    category: 'Hoodies',
+    slug: 'bbb-zip-cardigan',
+    name: 'BBB ZIP CARDIGAN',
+    category: 'Cardigans',
     price: 2500,
     colors: [{ name: 'Black', hex: '#000000', image: '/b.jpg' }],
     sizes: [{ size: 'L', inStock: true }],
@@ -151,20 +151,20 @@ describe('Shop — search', () => {
   it('searches as you type and writes the query to the URL', async () => {
     const user = userEvent.setup();
     const router = await loadedShop();
-    await user.type(screen.getByTestId('search-input'), 'hoodie');
-    await waitFor(() => expect(router.state.location.search).toContain('q=hoodie'), {
+    await user.type(screen.getByTestId('search-input'), 'cardigan');
+    await waitFor(() => expect(router.state.location.search).toContain('q=cardigan'), {
       timeout: 3000,
     });
-    await waitFor(() => expect(cardNames()).toEqual(['BBB ZIP HOODIE']));
+    await waitFor(() => expect(cardNames()).toEqual(['BBB ZIP CARDIGAN']));
     expect(screen.getByText('Showing 1 of 1 product')).toBeInTheDocument();
   });
 
   it('still finds products for a misspelled query and says so', async () => {
     const user = userEvent.setup();
     const router = await loadedShop();
-    await user.type(screen.getByTestId('search-input'), 'hoddie');
-    await waitFor(() => expect(cardNames()).toEqual(['BBB ZIP HOODIE']), { timeout: 3000 });
-    expect(router.state.location.search).toContain('q=hoddie');
+    await user.type(screen.getByTestId('search-input'), 'cardgan');
+    await waitFor(() => expect(cardNames()).toEqual(['BBB ZIP CARDIGAN']), { timeout: 3000 });
+    expect(router.state.location.search).toContain('q=cardgan');
     expect(screen.getByText(/Including close matches for/)).toBeInTheDocument();
   });
 
@@ -204,19 +204,26 @@ describe('Shop — search', () => {
   });
 
   it('restores search state from a shared URL', async () => {
-    await loadedShop('/shop?q=hoodie&sort=price-desc');
-    expect(screen.getByTestId('search-input')).toHaveValue('hoodie');
-    expect(cardNames()).toEqual(['BBB ZIP HOODIE']);
+    await loadedShop('/shop?q=cardigan&sort=price-desc');
+    expect(screen.getByTestId('search-input')).toHaveValue('cardigan');
+    expect(cardNames()).toEqual(['BBB ZIP CARDIGAN']);
     expect(screen.getByLabelText('Sort products')).toHaveValue('price-desc');
   });
 });
 
 describe('Shop — filters, sorting and URL state', () => {
+  it('rewrites an old ?category=Hoodies link to Cardigans', async () => {
+    const router = await loadedShop('/shop?category=Hoodies&sort=price-desc');
+    await waitFor(() => expect(router.state.location.search).toContain('category=Cardigans'));
+    expect(router.state.location.search).toContain('sort=price-desc');
+    await waitFor(() => expect(cardNames()).toEqual(['BBB ZIP CARDIGAN']));
+  });
+
   it('applies a category filter, then undoes and redoes it with back/forward', async () => {
     const user = userEvent.setup();
     const router = await loadedShop();
-    await user.click(within(sidebar()).getByRole('button', { name: 'Hoodies' }));
-    await waitFor(() => expect(router.state.location.search).toContain('category=Hoodies'));
+    await user.click(within(sidebar()).getByRole('button', { name: 'Cardigans' }));
+    await waitFor(() => expect(router.state.location.search).toContain('category=Cardigans'));
     await waitFor(() => expect(cardNames()).toHaveLength(1));
 
     await router.navigate(-1);
@@ -224,7 +231,7 @@ describe('Shop — filters, sorting and URL state', () => {
     await waitFor(() => expect(cardNames()).toHaveLength(3));
 
     await router.navigate(1);
-    await waitFor(() => expect(router.state.location.search).toContain('category=Hoodies'));
+    await waitFor(() => expect(router.state.location.search).toContain('category=Cardigans'));
     await waitFor(() => expect(cardNames()).toHaveLength(1));
   });
 
@@ -243,7 +250,7 @@ describe('Shop — filters, sorting and URL state', () => {
       expect(search).toContain('sizes=M');
       expect(search).toContain('availability=in-stock');
     });
-    // Navy + size M: the cap is sold out in M and the hoodie has neither.
+    // Navy + size M: the cap is sold out in M and the cardigan has neither.
     await waitFor(() => expect(cardNames()).toEqual(['AAA CORE TEE']));
     expect(screen.getByText('Showing 1 of 1 product')).toBeInTheDocument();
   });
@@ -281,7 +288,7 @@ describe('Shop — filters, sorting and URL state', () => {
 
   it('clears every filter but keeps the sort preference', async () => {
     const user = userEvent.setup();
-    const router = renderShop('/shop?category=Hoodies&colors=Navy&sort=price-desc');
+    const router = renderShop('/shop?category=Cardigans&colors=Navy&sort=price-desc');
     await screen.findByTestId('empty-state');
     expect(cardNames()).toHaveLength(0);
 
@@ -310,20 +317,20 @@ describe('Shop — sorting', () => {
 
     await user.selectOptions(sortSelect, 'price-asc');
     await waitFor(() =>
-      expect(cardNames()).toEqual(['CCC SOLD OUT CAP', 'AAA CORE TEE', 'BBB ZIP HOODIE']),
+      expect(cardNames()).toEqual(['CCC SOLD OUT CAP', 'AAA CORE TEE', 'BBB ZIP CARDIGAN']),
     );
 
     await user.selectOptions(sortSelect, 'price-desc');
     await waitFor(() =>
-      expect(cardNames()).toEqual(['BBB ZIP HOODIE', 'AAA CORE TEE', 'CCC SOLD OUT CAP']),
+      expect(cardNames()).toEqual(['BBB ZIP CARDIGAN', 'AAA CORE TEE', 'CCC SOLD OUT CAP']),
     );
 
     await user.selectOptions(sortSelect, 'best-selling');
-    await waitFor(() => expect(cardNames()[0]).toBe('BBB ZIP HOODIE'));
+    await waitFor(() => expect(cardNames()[0]).toBe('BBB ZIP CARDIGAN'));
 
     await user.selectOptions(sortSelect, 'newest');
     await waitFor(() =>
-      expect(cardNames()).toEqual(['BBB ZIP HOODIE', 'CCC SOLD OUT CAP', 'AAA CORE TEE']),
+      expect(cardNames()).toEqual(['BBB ZIP CARDIGAN', 'CCC SOLD OUT CAP', 'AAA CORE TEE']),
     );
     expect(router.state.location.search).toContain('sort=newest');
   });
@@ -369,8 +376,8 @@ describe('Shop — mobile filter drawer', () => {
     const router = await loadedShop();
     await user.click(screen.getByRole('button', { name: 'Open filters' }));
     const drawer = within(await screen.findByTestId('mobile-filters'));
-    await user.click(drawer.getByRole('button', { name: 'Hoodies' }));
-    await waitFor(() => expect(router.state.location.search).toContain('category=Hoodies'));
+    await user.click(drawer.getByRole('button', { name: 'Cardigans' }));
+    await waitFor(() => expect(router.state.location.search).toContain('category=Cardigans'));
     await waitFor(() => expect(cardNames()).toHaveLength(1));
     await user.click(drawer.getByRole('button', { name: /Show results/ }));
     await waitFor(() =>

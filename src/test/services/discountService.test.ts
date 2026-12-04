@@ -8,7 +8,7 @@ import { discountService, isRestrictedDiscount } from '../../services/discountSe
 
 const items = [
   { productId: 'tee', quantity: 2 },
-  { productId: 'hoodie', quantity: 1 },
+  { productId: 'cardigan', quantity: 1 },
 ];
 
 describe('discountService.validate', () => {
@@ -36,7 +36,7 @@ describe('discountService.validate', () => {
       p_code: 'SAVE10',
       p_items: [
         { product_id: 'tee', quantity: 2 },
-        { product_id: 'hoodie', quantity: 1 },
+        { product_id: 'cardigan', quantity: 1 },
       ],
     });
     expect(r.valid).toBe(true);

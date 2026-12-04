@@ -24,7 +24,7 @@ export type ProductStatus = 'draft' | 'active' | 'archived';
 
 export const CATEGORIES = [
   'T-Shirts',
-  'Hoodies',
+  'Cardigans',
   'Pants',
   'Denim',
   'Tops',

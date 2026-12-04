@@ -51,7 +51,7 @@ describe('Collections page', () => {
     );
 
   it('shows all three collections, marking empty ones Coming soon instead of linking', async () => {
-    facets.value = { categories: new Set(['Denim', 'Hoodies']), collectionIds: new Set() };
+    facets.value = { categories: new Set(['Denim', 'Cardigans']), collectionIds: new Set() };
     renderPage();
     expect(await screen.findAllByText('Coming soon')).toHaveLength(3);
     expect(screen.getByText('CORE ESSENTIALS')).toBeInTheDocument();

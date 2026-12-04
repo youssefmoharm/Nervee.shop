@@ -58,9 +58,9 @@ BEGIN
     IF SQLERRM LIKE 'FAIL:%' THEN RAISE; END IF;
   END;
 
-  PERFORM admin_save_product('{"name":"Flow Hoodie","slug":"flow-hoodie","status":"active","price":1000,
-    "category":"Hoodies","description":"Brushed fleece hoodie","material":"Cotton",
-    "colors":[{"name":"Grey","hex":"#888888","image":"https://img.example.test/hoodie.jpg"}],
+  PERFORM admin_save_product('{"name":"Flow Cardigan","slug":"flow-cardigan","status":"active","price":1000,
+    "category":"Cardigans","description":"Brushed fleece cardigan","material":"Cotton",
+    "colors":[{"name":"Grey","hex":"#888888","image":"https://img.example.test/cardigan.jpg"}],
     "sizes":[{"size":"L","initial_quantity":3}]}');
 
   -- Free-text sizes (migration 069: denim is sold in 30, 32 ...).
@@ -118,7 +118,7 @@ BEGIN
   IF EXISTS (SELECT 1 FROM product_colors WHERE product_id = 'flow-tee') THEN
     RAISE EXCEPTION 'FAIL: draft product colors visible to shoppers';
   END IF;
-  IF NOT EXISTS (SELECT 1 FROM products WHERE id = 'flow-hoodie') THEN
+  IF NOT EXISTS (SELECT 1 FROM products WHERE id = 'flow-cardigan') THEN
     RAISE EXCEPTION 'FAIL: active product hidden from shoppers';
   END IF;
   BEGIN
@@ -218,11 +218,11 @@ DO $$
 DECLARE r record;
 BEGIN
   SELECT * INTO r FROM validate_cart_discount('flowtees10',
-    '[{"product_id":"flow-tee","quantity":2},{"product_id":"flow-hoodie","quantity":1}]');
+    '[{"product_id":"flow-tee","quantity":2},{"product_id":"flow-cardigan","quantity":1}]');
   IF NOT r.valid OR r.discount_amount <> 100 OR r.eligible_subtotal <> 1000 OR r.subtotal <> 2000 THEN
     RAISE EXCEPTION 'FAIL: cart preview wrong: %', row_to_json(r);
   END IF;
-  SELECT * INTO r FROM validate_cart_discount('FLOWTEES10', '[{"product_id":"flow-hoodie","quantity":1}]');
+  SELECT * INTO r FROM validate_cart_discount('FLOWTEES10', '[{"product_id":"flow-cardigan","quantity":1}]');
   IF r.valid THEN RAISE EXCEPTION 'FAIL: restricted code accepted for ineligible cart'; END IF;
   -- Old clients that only send a subtotal are told to refresh rather than shown a wrong amount.
   SELECT * INTO r FROM validate_discount_code('FLOWTEES10', 2000);
@@ -237,7 +237,7 @@ BEGIN
   v := place_order('b0000000-0000-4000-8000-000000000002', 'flow-buyer@example.test', 'Flow', 'Buyer',
     '01000000000', '1 Test St', 'Cairo', 'Cairo', NULL, 'standard', 'cod', 'flowtees10',
     '[{"product_id":"flow-tee","size":"M","color":"Black","quantity":2},
-      {"product_id":"flow-hoodie","size":"L","color":"Grey","quantity":1}]');
+      {"product_id":"flow-cardigan","size":"L","color":"Grey","quantity":1}]');
   IF v.discount_amount <> 100 OR v.subtotal <> 2000 OR v.discount_code <> 'FLOWTEES10'
      OR v.total <> v.subtotal - v.discount_amount + v.shipping_cost THEN
     RAISE EXCEPTION 'FAIL: checkout discount differs from preview: %', row_to_json(v);
@@ -254,7 +254,7 @@ BEGIN
     RAISE EXCEPTION 'FAIL: cost not captured at order time';
   END IF;
   IF EXISTS (SELECT 1 FROM order_item_costs c JOIN order_items i ON i.id = c.order_item_id
-             WHERE i.order_id = v.id AND i.product_id = 'flow-hoodie') THEN
+             WHERE i.order_id = v.id AND i.product_id = 'flow-cardigan') THEN
     RAISE EXCEPTION 'FAIL: invented a cost for a product without one';
   END IF;
   BEGIN
@@ -284,7 +284,7 @@ BEGIN
 
   -- Order C: last period's order, for the comparison window.
   v := place_order(NULL, 'flow-old@example.test', 'G', 'G', '01000000000', 'addr', 'Alexandria', 'Alexandria', NULL,
-    'standard', 'cod', NULL, '[{"product_id":"flow-hoodie","size":"L","color":"Grey","quantity":1}]');
+    'standard', 'cod', NULL, '[{"product_id":"flow-cardigan","size":"L","color":"Grey","quantity":1}]');
   UPDATE orders SET placed_at = now() - interval '10 days' WHERE id = v.id;
   INSERT INTO flow_state VALUES ('order_c', v.id::text);
 END $$;
@@ -449,7 +449,7 @@ BEGIN
   IF (SELECT (x->>'revenue')::int FROM jsonb_array_elements(b) x WHERE x->>'key' = 'T-Shirts') <> 1000
      OR (SELECT (x->>'units')::int FROM jsonb_array_elements(b) x WHERE x->>'key' = 'T-Shirts') <> 2
      OR (SELECT (x->>'cogs')::int FROM jsonb_array_elements(b) x WHERE x->>'key' = 'T-Shirts') <> 400
-     OR (SELECT (x->>'revenue')::int FROM jsonb_array_elements(b) x WHERE x->>'key' = 'Hoodies') <> 1000 THEN
+     OR (SELECT (x->>'revenue')::int FROM jsonb_array_elements(b) x WHERE x->>'key' = 'Cardigans') <> 1000 THEN
     RAISE EXCEPTION 'FAIL: category breakdown wrong: %', b;
   END IF;
 

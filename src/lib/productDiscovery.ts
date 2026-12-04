@@ -90,7 +90,7 @@ function getFuse(products: Product[], threshold: number): Fuse<Product> {
 
 /**
  * Exact substring search first — fast, predictable and typo-free — then a
- * fuzzy fallback so "hoddie" still finds the hoodie without exact queries
+ * fuzzy fallback so "cardgan" still finds the cardigan without exact queries
  * (e.g. "cap") picking up noise from loose matches.
  */
 export function searchCatalog(products: Product[], query: string): SearchOutcome {
@@ -195,7 +195,7 @@ export function getSearchSuggestions(products: Product[], query: string, limit =
  * Fuse's score alone lets a three-letter scribble "match" something, so a
  * correction must also share a two-character fragment with the product name.
  * Keeps noise like "xyz" / "xyzzyq" silent while a real typo such as
- * "hoddie" (shares ho/od/di with HOODIE) still recovers.
+ * "cardgan" (shares ca/ar/rd with CARDIGAN) still recovers.
  */
 function sharesFragment(query: string, productName: string): boolean {
   const target = productName.toLowerCase();

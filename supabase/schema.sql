@@ -77,7 +77,7 @@ CREATE TABLE IF NOT EXISTS products (
   updated_at TIMESTAMPTZ DEFAULT NOW(),
 
   CONSTRAINT valid_category CHECK (category IN (
-    'T-Shirts', 'Hoodies', 'Pants', 'Denim', 'Tops', 'Jackets', 'Caps', 'Accessories'
+    'T-Shirts', 'Cardigans', 'Pants', 'Denim', 'Tops', 'Jackets', 'Caps', 'Accessories'
   )),
   CONSTRAINT valid_badge CHECK (badge IN (
     'NEW', 'BEST SELLER', 'LIMITED', 'SALE', 'RESTOCKED', NULL

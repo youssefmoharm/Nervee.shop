@@ -47,7 +47,7 @@ export interface Product {
 
 export type Category =
   | 'T-Shirts'
-  | 'Hoodies'
+  | 'Cardigans'
   | 'Pants'
   | 'Denim'
   | 'Tops'

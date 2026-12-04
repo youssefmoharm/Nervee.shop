@@ -37,7 +37,7 @@ const PRODUCTS = [
     id: 'heavy-ribbed-cardigan',
     slug: 'heavy-ribbed-cardigan',
     name: 'Heavy-Ribbed Cardigan',
-    category: 'Hoodies',
+    category: 'Cardigans',
     collection_id: 'core-essentials',
     price: 1300,
     compare_at_price: null,
