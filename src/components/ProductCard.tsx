@@ -15,8 +15,14 @@ import { useI18n } from '../lib/i18n';
 const ProductCard = memo(function ProductCard({
   product,
   priority = false,
+  thumbnail,
 }: {
   product: Product;
+  /**
+   * Photo chosen in Admin → Content for this spot (home page). Shown for the
+   * first colour until the shopper hovers or picks another colour.
+   */
+  thumbnail?: string | null;
   /** First row of a grid: load eagerly with high priority (it is the LCP image). */
   priority?: boolean;
 }) {
@@ -38,6 +44,12 @@ const ProductCard = memo(function ProductCard({
   const color = product.colors[colorIdx] ??
     product.colors[0] ?? { name: '', hex: '#ccc', image: '/placeholder-product.svg' };
   const wished = has(product.id);
+  const cardImage =
+    hovered && color.hoverImage
+      ? color.hoverImage
+      : thumbnail && colorIdx === 0
+      ? thumbnail
+      : color.image;
 
   const isSoldOut = product.sizes.length > 0 && product.sizes.every(s => !s.inStock);
 
@@ -94,11 +106,8 @@ const ProductCard = memo(function ProductCard({
       <div className="relative aspect-[4/5] overflow-hidden bg-mist">
         <Link to={`/product/${product.slug}`} aria-label={product.name}>
           <OptimizedImage
-            src={hovered && color.hoverImage ? color.hoverImage : color.image}
-            srcSet={optimizedSrcSet(
-              hovered && color.hoverImage ? color.hoverImage : color.image,
-              960,
-            )}
+            src={cardImage}
+            srcSet={optimizedSrcSet(cardImage, 960)}
             sizes="(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 50vw"
             priority={priority}
             alt={product.name}

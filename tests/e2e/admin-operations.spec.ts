@@ -705,3 +705,123 @@ test.describe('Admin — responsive banner photos @mocked', () => {
     expect(slides[1].image ?? '').toBe('');
   });
 });
+
+test.describe('Admin — home page section items @mocked', () => {
+  test('add a product with its own thumbnail, add and remove tiles, save the draft', async ({
+    page,
+  }) => {
+    const product = (id: string, name: string, slug: string) => ({
+      id,
+      name,
+      slug,
+      sku: null,
+      category: 'T-Shirts',
+      subcategory: null,
+      price: 900,
+      compare_at_price: null,
+      status: 'active',
+      is_featured: false,
+      is_best_seller: false,
+      badge: null,
+      created_at: '2026-11-01T00:00:00Z',
+      updated_at: null,
+      tags: [],
+      image: null,
+      stock: 5,
+      sizes: 3,
+    });
+    let listArgs: Record<string, unknown> | null = null;
+    await seedAdminSession(page, true, {
+      rpcs: {
+        admin_product_list: body => {
+          listArgs = body;
+          return {
+            total: 2,
+            rows: [
+              product('p1', 'Black Tee', 'black-tee'),
+              product('p2', 'Grey Hoodie', 'grey-hoodie'),
+            ],
+          };
+        },
+      },
+    });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const PORTRAIT = solidPng(240, 300, [40, 60, 110]);
+    await page.route('**/storage/v1/object/**', route => {
+      const req = route.request();
+      const path = new URL(req.url()).pathname;
+      if (req.method() === 'POST')
+        return route.fulfill({
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+          json: { Key: path.replace('/storage/v1/object/', '') },
+        });
+      return route.fulfill({ status: 200, contentType: 'image/png', body: PORTRAIT });
+    });
+    let savedDraft: Record<string, unknown> | null = null;
+    await page.route('**/rest/v1/rpc/admin_save_content_draft', route => {
+      savedDraft = route.request().postDataJSON() as Record<string, unknown>;
+      return route.fulfill({ status: 200, headers: jsonHeaders, json: null });
+    });
+
+    await page.goto('/admin/content?key=home_sections', { waitUntil: 'load' });
+    await expect(page.getByTestId('content-editor-home_sections')).toBeVisible({
+      timeout: 15000,
+    });
+    expect(listArgs).toMatchObject({ p_status: 'active' });
+
+    // New drop: pick a product and give it its own thumbnail.
+    await page.getByTestId('content-section-show_new_drop-items').click();
+    await expect(page.getByText('No products picked: the 8 newest products show.')).toBeVisible();
+    await page.getByTestId('content-add-new_drop_items').click();
+    await page.locator('#c-new_drop_items-0-product').selectOption('grey-hoodie');
+    await page
+      .getByTestId('content-list-new_drop_items')
+      .locator('input[type="file"]')
+      .setInputFiles({ name: 'thumb.png', mimeType: 'image/png', buffer: PORTRAIT });
+    await expect(page.getByTestId('c-new_drop_items-0-image-size')).toBeVisible();
+
+    // Shop by category: add two tiles, remove the first.
+    await page.getByTestId('content-section-show_categories-items').click();
+    await page.getByTestId('content-add-category_items').click();
+    await page.getByTestId('content-add-category_items').click();
+    await page.locator('#c-category_items-1-title').fill('Hoodies');
+    await page.locator('#c-category_items-1-link').fill('/shop?category=Hoodies');
+    await page.getByRole('button', { name: 'Remove tile 1' }).click();
+    await expect(page.locator('#c-category_items-0-title')).toHaveValue('Hoodies');
+    await expect(page.locator('#c-category_items-1-title')).toHaveCount(0);
+
+    await page.getByTestId('content-save-draft').click();
+    await expect.poll(() => savedDraft).not.toBeNull();
+    const content = savedDraft!.p_content as Record<string, Record<string, string>[]>;
+    expect(content.new_drop_items).toHaveLength(1);
+    expect(content.new_drop_items[0].product).toBe('grey-hoodie');
+    expect(content.new_drop_items[0].image).toContain(
+      '/storage/v1/object/public/content-images/site/',
+    );
+    expect(content.category_items).toEqual([
+      expect.objectContaining({ title: 'Hoodies', link: '/shop?category=Hoodies' }),
+    ]);
+    expect(content.best_seller_items).toEqual([]);
+  });
+
+  test('an incomplete tile blocks saving and opens its section', async ({ page }) => {
+    await seedAdminSession(page, true);
+    let saved = false;
+    await page.route('**/rest/v1/rpc/admin_save_content_draft', route => {
+      saved = true;
+      return route.fulfill({ status: 200, headers: jsonHeaders, json: null });
+    });
+    await page.goto('/admin/content?key=home_sections', { waitUntil: 'load' });
+    await expect(page.getByTestId('content-editor-home_sections')).toBeVisible({
+      timeout: 15000,
+    });
+    await page.getByTestId('content-section-show_collections-items').click();
+    await page.getByTestId('content-add-collection_items').click();
+    // Close the section, then try to save the empty tile.
+    await page.getByTestId('content-section-show_collections-items').click();
+    await page.getByTestId('content-save-draft').click();
+    await expect(page.getByText('Title is required.')).toBeVisible();
+    expect(saved).toBe(false);
+  });
+});
