@@ -1,4 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
+import { DELIVERY_WINDOW, EXCHANGE_TEXT } from '../lib/storePolicies';
 import { Link } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { contactService } from '../services/contactService';
@@ -240,7 +241,7 @@ export function Shipping() {
     title: 'Shipping & Delivery | NERVE',
     description: `Standard delivery ${formatEGP(STANDARD_SHIPPING_COST)} (free over ${formatEGP(
       FREE_SHIPPING_THRESHOLD,
-    )}) in 2–5 business days across Egypt. Express ${formatEGP(
+    )}) in 4–7 days across Egypt. Express ${formatEGP(
       EXPRESS_SHIPPING_COST,
     )} in 1–2 business days. Cash on delivery available.`,
   });
@@ -271,7 +272,7 @@ export function Shipping() {
           <tbody className="text-navy/70 divide-y divide-navy/10">
             <tr>
               <td className="px-3 py-2.5 font-medium text-navy">{t('Standard')}</td>
-              <td className="px-3 py-2.5">{t('2–5 business days')}</td>
+              <td className="px-3 py-2.5">{t(DELIVERY_WINDOW)}</td>
               <td className="px-3 py-2.5">
                 {formatEGP(STANDARD_SHIPPING_COST)}
                 {' — '}
@@ -338,7 +339,7 @@ export function Returns() {
   useSEO({
     title: 'Returns & Exchanges | NERVE',
     description:
-      'Return unworn tagged items free within 7 days of delivery. Free size exchanges within 30 days. Cancel within 2 hours while the order is still processing. Cash on delivery store in Egypt.',
+      'Return unworn tagged items free within 7 days of delivery. Free size exchanges within 7 days of receiving your order. Cancel within 2 hours while the order is still processing. Cash on delivery store in Egypt.',
   });
   return (
     <Shell title="Returns & Exchanges" wide>
@@ -357,7 +358,8 @@ export function Returns() {
 
       <h2 className="text-navy font-semibold text-lg pt-4">{t('Exchanges')}</h2>
       <ul className="list-disc ps-5 space-y-1.5">
-        <li>{t('Free size exchanges within 30 days.')}</li>
+        <li>{t(EXCHANGE_TEXT)}</li>
+        <li>{t('No exchange fee. An exchange swaps the size; it is not a refund.')}</li>
         <li>{t('Same item in a different size, subject to stock.')}</li>
         <li>{t('Items must be unworn with tags attached.')}</li>
       </ul>
@@ -416,7 +418,7 @@ export function Returns() {
 const shopFaqs = [
   {
     question: 'How long does delivery take?',
-    answer: `Standard delivery is 2–5 business days across Egypt (free over ${formatEGP(
+    answer: `Standard delivery is 4–7 days across Egypt (free over ${formatEGP(
       FREE_SHIPPING_THRESHOLD,
     )}, otherwise ${formatEGP(
       STANDARD_SHIPPING_COST,
@@ -457,7 +459,7 @@ const shopFaqs = [
   {
     question: 'Can I return or exchange an item?',
     answer:
-      'Unworn items with tags can be returned free within 7 days of delivery for a full refund. Free size exchanges are available within 30 days. Sale and limited items are final sale unless faulty. One return request per order.',
+      'Unworn items with tags can be returned free within 7 days of delivery for a full refund. Free size exchanges are available within 7 days of receiving your order, with no exchange fee. Sale and limited items are final sale unless faulty. One return request per order.',
   },
   {
     question: 'How are refunds handled?',

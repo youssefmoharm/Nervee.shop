@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { DELIVERY_WINDOW } from '../lib/storePolicies';
 import { useSearchParams } from 'react-router-dom';
 import { useToast } from '../context/ToastContext';
 import { useSEO } from '../lib/seo';
@@ -164,7 +165,7 @@ export function TrackOrder() {
               <p>• {t('Order confirmed and being processed')}</p>
               <p>• {t('You will receive a tracking number via email')}</p>
               <p>
-                • {t('Delivery time')}: {t('2-5 business days')}
+                • {t('Delivery time')}: {t(DELIVERY_WINDOW)}
               </p>
               <p>
                 • {t('Express delivery available')}: {t('1-2 business days')}

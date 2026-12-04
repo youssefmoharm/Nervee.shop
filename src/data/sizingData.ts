@@ -110,12 +110,12 @@ export const faqItems = [
   {
     question: 'Can I exchange for a different size?',
     answer:
-      'Yes! We offer free exchanges within 30 days of purchase. Visit our Returns page for more details.',
+      'Yes. Size exchanges are free within 7 days of receiving your order. Contact us with your order number to arrange one.',
   },
   {
     question: 'How long does it take to deliver?',
     answer:
-      'Standard delivery takes 2-5 business days. Express delivery is available for an additional fee. See our Shipping page for details.',
+      'Standard delivery takes 4–7 days. Express delivery is available for an additional fee. See our Shipping page for details.',
   },
 ];
 
