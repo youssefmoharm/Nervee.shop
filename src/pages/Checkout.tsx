@@ -290,6 +290,8 @@ export default function Checkout() {
       // Field-level server messages (e.g. sold-out line, quantity cap)
       // shown inline instead of only in the generic toast (AUDIT FLOW-04).
       setPlaceDetails(details && details.length > 0 ? details : null);
+      // P2 Fix: Clear checkout session on error to allow retry
+      clearCheckoutSession();
       return;
     }
 

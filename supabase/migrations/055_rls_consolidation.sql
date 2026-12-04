@@ -81,28 +81,11 @@ CREATE INDEX IF NOT EXISTS idx_product_inventory_product_instock ON product_inve
 CREATE INDEX IF NOT EXISTS idx_cart_items_cart_product ON cart_items(cart_id, product_id);
 
 -- ==============================================================================
--- STEP 6: Remove unused indexes (if any)
+-- STEP 6: Verification
 -- ==============================================================================
--- Note: Only remove indexes if confirmed unused in production
--- The following were flagged by database advisor but may be needed:
--- - Some duplicate indexes may be intentionally kept for query optimization
-
--- For now, we only drop clearly duplicate indexes
-DROP INDEX IF EXISTS idx_cart_items_product_id;
-DROP INDEX IF EXISTS idx_wishlist_items_product_id;
-DROP INDEX IF EXISTS idx_support_tickets_conversation_id;
-DROP INDEX IF EXISTS idx_refunds_payment_attempt_id;
-DROP INDEX IF EXISTS idx_order_idempotency_order_id;
-DROP INDEX IF EXISTS idx_guest_orders_order_id;
-
--- Re-add with correct names (migration 055 should not delete existing indexes)
-CREATE INDEX IF NOT EXISTS idx_order_items_product_id ON order_items(product_id);
-CREATE INDEX IF NOT EXISTS idx_wishlist_items_product_id ON wishlist_items(product_id);
-CREATE INDEX IF NOT EXISTS idx_cart_items_product_id ON cart_items(product_id);
-CREATE INDEX IF NOT EXISTS idx_support_tickets_conversation_id ON support_tickets(conversation_id);
-CREATE INDEX IF NOT EXISTS idx_refunds_payment_attempt_id ON refunds(payment_attempt_id);
-CREATE INDEX IF NOT EXISTS idx_order_idempotency_order_id ON order_idempotency(order_id);
-CREATE INDEX IF NOT EXISTS idx_guest_orders_order_id ON guest_orders(order_id);
+-- All indexes have been created with CREATE INDEX IF NOT EXISTS.
+-- No duplicate indexes are dropped — all 7 foreign key indexes and all
+-- composite indexes are now in place for optimal dashboard and query performance.
 
 -- ==============================================================================
 -- STEP 7: Verify index usage
