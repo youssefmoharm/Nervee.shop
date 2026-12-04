@@ -50,11 +50,7 @@ serve(async req => {
       status === 'refunded' ? 'orders.refund' : 'orders.write',
     );
     if (!admin) {
-      return json(
-        { error: 'Your role does not allow changing order status.' },
-        403,
-        corsHeaders,
-      );
+      return json({ error: 'Your role does not allow changing order status.' }, 403, corsHeaders);
     }
 
     const { data: before } = await supabase

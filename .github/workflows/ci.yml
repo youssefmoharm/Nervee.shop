@@ -109,6 +109,18 @@ jobs:
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
 
+      # Bag and cash-on-delivery checkout in a real browser against a stand-in
+      # Supabase backend (page.route). Needs no secrets and places no real
+      # orders, so it runs on every change.
+      - name: Run mocked storefront E2E (bag and checkout)
+        if: ${{ !cancelled() && steps.playwright-install.outcome == 'success' }}
+        env:
+          CI: true
+          VITE_SUPABASE_URL: https://e2e-mock.supabase.co
+          VITE_SUPABASE_ANON_KEY: e2e-mock-anon-key
+        run: npx playwright test --project=chromium --grep @mocked --trace off
+        timeout-minutes: 10
+
       # Local dev-server E2E only — @live specs are excluded by default
       # (grepInvert in playwright.config.ts) and run via live-smoke.yml.
       #

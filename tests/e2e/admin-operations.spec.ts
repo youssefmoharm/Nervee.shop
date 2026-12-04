@@ -108,10 +108,31 @@ const ORDER = {
 };
 
 const ALL_PERMISSIONS = [
-  'dashboard.view', 'analytics.view', 'finance.view', 'finance.write', 'products.view', 'products.write',
-  'inventory.view', 'inventory.write', 'orders.view', 'orders.write', 'orders.refund', 'returns.view',
-  'returns.write', 'customers.view', 'customers.write', 'marketing.view', 'marketing.write', 'content.write',
-  'content.publish', 'support.view', 'support.write', 'reports.export', 'audit.view', 'system.view', 'team.manage',
+  'dashboard.view',
+  'analytics.view',
+  'finance.view',
+  'finance.write',
+  'products.view',
+  'products.write',
+  'inventory.view',
+  'inventory.write',
+  'orders.view',
+  'orders.write',
+  'orders.refund',
+  'returns.view',
+  'returns.write',
+  'customers.view',
+  'customers.write',
+  'marketing.view',
+  'marketing.write',
+  'content.write',
+  'content.publish',
+  'support.view',
+  'support.write',
+  'reports.export',
+  'audit.view',
+  'system.view',
+  'team.manage',
 ];
 
 function period(orders: number, revenue: number) {
@@ -165,8 +186,18 @@ const KPIS = {
 };
 
 const QUEUE = {
-  placed: 3, processing: 2, shipped: 1, delivered: 6, cancelled: 0, refunded: 0, unpaid_open: 5,
-  stale_placed: 1, stale_shipped: 0, pending_returns: 1, approved_returns: 0, pending_refunds: 0,
+  placed: 3,
+  processing: 2,
+  shipped: 1,
+  delivered: 6,
+  cancelled: 0,
+  refunded: 0,
+  unpaid_open: 5,
+  stale_placed: 1,
+  stale_shipped: 0,
+  pending_returns: 1,
+  approved_returns: 0,
+  pending_refunds: 0,
 };
 
 const jsonHeaders = {
@@ -200,8 +231,16 @@ function defaultRpcs(permissions: string[]): Record<string, RpcHandler> {
       total: 0,
       rows: [],
       summary: {
-        skus: 0, products: 0, available_units: 0, reserved_units: 0, on_hand_units: 0, out_of_stock_skus: 0,
-        low_stock_skus: 0, retail_value: 0, cost_value: null, cost_coverage_units: null,
+        skus: 0,
+        products: 0,
+        available_units: 0,
+        reserved_units: 0,
+        on_hand_units: 0,
+        out_of_stock_skus: 0,
+        low_stock_skus: 0,
+        retail_value: 0,
+        cost_value: null,
+        cost_coverage_units: null,
       },
     }),
     admin_customer_list: () => ({ total: 0, rows: [] }),
@@ -214,13 +253,24 @@ function defaultRpcs(permissions: string[]): Record<string, RpcHandler> {
       payments: { captured_30d: 0, failed_30d: 0, pending_30d: 0 },
       orders: { stale_placed: 0, stale_shipped: 0, delivered_unpaid: 0, last_order_at: null },
       tracking: { events_24h: 0, last_event_at: null, tracking_since: null },
-      inventory: { movements_24h: 0, last_movement_at: null, skus_without_ledger: 0, ledger_mismatches: 0 },
+      inventory: {
+        movements_24h: 0,
+        last_movement_at: null,
+        skus_without_ledger: 0,
+        ledger_mismatches: 0,
+      },
       notifications_24h: 0,
       audit_entries_24h: 0,
     }),
     admin_discount_performance: () => ({
       codes: [],
-      totals: { orders: 0, discounted_orders: 0, attributed_orders: 0, discount_given: 0, revenue: 0 },
+      totals: {
+        orders: 0,
+        discounted_orders: 0,
+        attributed_orders: 0,
+        discount_given: 0,
+        revenue: 0,
+      },
       recovery: { carts: 0, value: 0, emails_sent: 0, recovered: 0, recovered_value: 0 },
       newsletter: { active: 0, new: 0, unsubscribed: 0 },
     }),
@@ -233,13 +283,33 @@ function defaultRpcs(permissions: string[]): Record<string, RpcHandler> {
       products_without_cost: 0,
     }),
     admin_customer_analytics: () => ({
-      buyers: 0, new_buyers: 0, returning_buyers: 0, previous_buyers: 0, retained_buyers: 0,
-      customers_with_orders: 0, repeat_customers: 0, lifetime_revenue: 0, lifetime_orders: 0,
-      registered_accounts: 0, new_accounts: 0, series: [], ltv_distribution: [], top_customers: [], acquisition: [],
+      buyers: 0,
+      new_buyers: 0,
+      returning_buyers: 0,
+      previous_buyers: 0,
+      retained_buyers: 0,
+      customers_with_orders: 0,
+      repeat_customers: 0,
+      lifetime_revenue: 0,
+      lifetime_orders: 0,
+      registered_accounts: 0,
+      new_accounts: 0,
+      series: [],
+      ltv_distribution: [],
+      top_customers: [],
+      acquisition: [],
     }),
     admin_conversion_funnel: () => ({
-      tracking_since: null, sessions: 0, product_view_sessions: 0, add_to_cart_sessions: 0, checkout_sessions: 0,
-      purchase_sessions: 0, product_views: 0, add_to_carts: 0, by_device: [], by_source: [],
+      tracking_since: null,
+      sessions: 0,
+      product_view_sessions: 0,
+      add_to_cart_sessions: 0,
+      checkout_sessions: 0,
+      purchase_sessions: 0,
+      product_views: 0,
+      add_to_carts: 0,
+      by_device: [],
+      by_source: [],
       abandoned_carts: { carts: 0, value: 0, emails_sent: 0, recovered: 0, recovered_value: 0 },
     }),
     admin_geo_breakdown: () => ({ governorates: [], cities: [] }),
@@ -311,7 +381,7 @@ async function mockOrders(page: Page, orders: unknown[] = [ORDER]) {
   );
 }
 
-test.describe('Admin — access control', () => {
+test.describe('Admin — access control @mocked', () => {
   test('signed-in admin sees the dashboard with the database KPIs', async ({ page }) => {
     await seedAdminSession(page, true);
     await mockOrders(page);
@@ -354,7 +424,7 @@ test.describe('Admin — access control', () => {
   });
 });
 
-test.describe('Admin — order operations', () => {
+test.describe('Admin — order operations @mocked', () => {
   test('invalid transitions are disabled and a valid change posts the right payload', async ({
     page,
   }) => {
@@ -428,7 +498,7 @@ test.describe('Admin — order operations', () => {
   });
 });
 
-test.describe('Admin — product form validation', () => {
+test.describe('Admin — product form validation @mocked', () => {
   async function openNewProductForm(page: Page) {
     const saves: Record<string, unknown>[] = [];
     await seedAdminSession(page, true, {
@@ -440,7 +510,9 @@ test.describe('Admin — product form validation', () => {
       },
     });
     await page.goto('/admin/products/new', { waitUntil: 'load' });
-    await expect(page.getByRole('heading', { name: 'New Product' })).toBeVisible({ timeout: 15000 });
+    await expect(page.getByRole('heading', { name: 'New Product' })).toBeVisible({
+      timeout: 15000,
+    });
     return saves;
   }
 
@@ -498,7 +570,7 @@ test.describe('Admin — product form validation', () => {
   });
 });
 
-test.describe('Admin — navigation', () => {
+test.describe('Admin — navigation @mocked', () => {
   test('every sidebar link opens a real page', async ({ page }) => {
     test.setTimeout(120_000);
     await seedAdminSession(page, true);
@@ -508,9 +580,9 @@ test.describe('Admin — navigation', () => {
     await page.goto('/admin', { waitUntil: 'load' });
     const nav = page.getByRole('navigation', { name: 'Admin' });
     await expect(nav).toBeVisible({ timeout: 15000 });
-    const hrefs = await nav.getByRole('link').evaluateAll(links =>
-      links.map(l => (l as HTMLAnchorElement).getAttribute('href') ?? ''),
-    );
+    const hrefs = await nav
+      .getByRole('link')
+      .evaluateAll(links => links.map(l => (l as HTMLAnchorElement).getAttribute('href') ?? ''));
     expect(hrefs.length).toBeGreaterThan(10);
 
     for (const href of hrefs) {
@@ -524,7 +596,7 @@ test.describe('Admin — navigation', () => {
   });
 });
 
-test.describe('Admin — responsive dashboard', () => {
+test.describe('Admin — responsive dashboard @mocked', () => {
   test.use({ viewport: { width: 375, height: 812 } });
 
   test('orders page works at 375px with a hamburger drawer', async ({ page }) => {

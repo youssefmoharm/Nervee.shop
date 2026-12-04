@@ -6,7 +6,7 @@
  * fixed aspect-ratio box).
  */
 import { useEffect, useRef, useState } from 'react';
-import { safeImageSrc } from '../lib/images';
+import { safeImageSrc, fetchPriority } from '../lib/images';
 
 interface Layer {
   id: number;
@@ -91,7 +91,7 @@ export default function CrossfadeImage({
             aria-hidden={isTop ? undefined : true}
             decoding="async"
             loading={priority ? 'eager' : 'lazy'}
-            fetchPriority={priority && isTop ? 'high' : undefined}
+            {...fetchPriority(priority && isTop ? 'high' : undefined)}
             onLoad={() => update(l.id, { loaded: true })}
             onError={() =>
               useSet ? update(l.id, { srcSetFailed: true }) : update(l.id, { failed: true })

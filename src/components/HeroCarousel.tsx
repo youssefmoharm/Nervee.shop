@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { fetchPriority } from '../lib/images';
 import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
 import { useI18n } from '../lib/i18n';
-import { fetchPriority } from '../lib/images';
 import type { CatalogFacets } from '../services/productService';
 import { optimizedSrcSet, optimizedUrl, preloadImage } from '../services/variantImageService';
 import { CONTENT_DEFAULTS, safeLink, useSiteContent, type HeroSlide } from '../lib/siteContent';

@@ -37,18 +37,18 @@ This document covers how the dashboard is built, what it needs from the database
 
 **Layout of `src/admin/`:**
 
-| Path | Purpose |
-|---|---|
-| `AdminApp.tsx` | Providers, access gate and routes. A `PageErrorBoundary` keeps a crash inside one page. |
-| `nav.tsx` | Sidebar groups and the permission each entry needs. |
-| `components/` | `Shell` (sidebar, header, mobile drawer), `GlobalSearch` (Ctrl/⌘ K), `NotificationsBell`, `DateRangeControl`, `ExportMenu`, `KpiCard`, `charts`, `NotesPanel`, `OrderStatusControl`, `StockDialogs` and `ui` (buttons, tables, dialogs, drawers, empty and error states). |
-| `lib/api.ts` | Typed wrappers for every RPC and table the dashboard uses. |
-| `lib/metrics.ts` | The single source of every derived business formula (section 5). |
-| `lib/dates.tsx` | Report ranges, comparison periods and time-zone handling, shared through the URL and per tab. |
-| `lib/export.ts` | CSV (formula-injection safe), XLSX (no dependency) and print/PDF exports. Each export is recorded in the audit log. |
-| `lib/productForm.ts` | Product editor draft model, validation and the payload for `admin_save_product`. |
-| `lib/theme.tsx`, `theme.css` | Light, dark and system themes, scoped to `.nv-admin` so the storefront styles are untouched. |
-| `pages/` | One file per screen (section 4). |
+| Path                         | Purpose                                                                                                                                                                                                                                                                   |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AdminApp.tsx`               | Providers, access gate and routes. A `PageErrorBoundary` keeps a crash inside one page.                                                                                                                                                                                   |
+| `nav.tsx`                    | Sidebar groups and the permission each entry needs.                                                                                                                                                                                                                       |
+| `components/`                | `Shell` (sidebar, header, mobile drawer), `GlobalSearch` (Ctrl/⌘ K), `NotificationsBell`, `DateRangeControl`, `ExportMenu`, `KpiCard`, `charts`, `NotesPanel`, `OrderStatusControl`, `StockDialogs` and `ui` (buttons, tables, dialogs, drawers, empty and error states). |
+| `lib/api.ts`                 | Typed wrappers for every RPC and table the dashboard uses.                                                                                                                                                                                                                |
+| `lib/metrics.ts`             | The single source of every derived business formula (section 5).                                                                                                                                                                                                          |
+| `lib/dates.tsx`              | Report ranges, comparison periods and time-zone handling, shared through the URL and per tab.                                                                                                                                                                             |
+| `lib/export.ts`              | CSV (formula-injection safe), XLSX (no dependency) and print/PDF exports. Each export is recorded in the audit log.                                                                                                                                                       |
+| `lib/productForm.ts`         | Product editor draft model, validation and the payload for `admin_save_product`.                                                                                                                                                                                          |
+| `lib/theme.tsx`, `theme.css` | Light, dark and system themes, scoped to `.nv-admin` so the storefront styles are untouched.                                                                                                                                                                              |
+| `pages/`                     | One file per screen (section 4).                                                                                                                                                                                                                                          |
 
 The old admin (`src/pages/Admin/*`, `src/components/Admin/*`, `AdminContext`, `adminService`) was removed and replaced, not duplicated. `chart.js` and `react-chartjs-2` were dropped; Recharts is the only chart library.
 
@@ -56,16 +56,16 @@ The old admin (`src/pages/Admin/*`, `src/components/Admin/*`, `AdminContext`, `a
 
 All migrations are idempotent and contain only additions or replacements. Nothing deletes business data. They run after the storefront migrations 069–074 that are already in production (free-text sizes, per-size product photos, chat fixes, foreign-key indexes).
 
-| Migration | What it adds |
-|---|---|
-| `077_admin_rbac.sql` | Roles, permissions and the role–permission matrix. Adds `admin_has_permission()` and `admin_my_access()`, rewrites every admin RLS policy as a permission check, and makes the audit log append-only (no one can edit or delete entries). Existing `admin` users become `store_manager`; existing `super_admin` users stay as they are. Removes signed-in access to the legacy `get_*` analytics RPCs. |
+| Migration                              | What it adds                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `077_admin_rbac.sql`                   | Roles, permissions and the role–permission matrix. Adds `admin_has_permission()` and `admin_my_access()`, rewrites every admin RLS policy as a permission check, and makes the audit log append-only (no one can edit or delete entries). Existing `admin` users become `store_manager`; existing `super_admin` users stay as they are. Removes signed-in access to the legacy `get_*` analytics RPCs.                                                                                                                                   |
 | `078_catalog_and_inventory_ledger.sql` | **Products:** status (draft, active, archived), SKU, SEO fields, tags, weight, an ordered gallery with alt text, and unit costs (finance only). **Stock:** an `inventory_movements` ledger in which every stock change records who, why, before and after. **Sizes** are free text, as in migration 069 (letter sizes, 30, 32 …), and `size_sort_key` orders them for display. **RPCs:** `admin_save_product`, bulk product actions, `admin_product_list`, `admin_inventory_overview`, and single, bulk and threshold stock adjustments. |
-| `079_orders_payments_refunds.sql` | **Order costs:** each order line keeps its unit cost at sale time. **Payments:** cash-on-delivery payments are recorded when delivery is confirmed. **Refunds:** a lifecycle of pending, processing, completed and failed; "completed" requires a reference. **Returns:** `resolve_return_request`. **Discounts:** product and category restrictions, with `validate_cart_discount` and `place_order` sharing one calculation. **Also:** internal notes, `admin_order_detail` and `admin_order_queue_counts`. |
-| `080_admin_notifications.sql` | Notifications raised by database triggers and scheduled checks (new orders, payments, returns, refunds, low stock, support, email and job failures). Each admin can mute categories. |
-| `081_content_expenses_segments.sql` | **Storefront content:** `site_content` with drafts and version history; publishing needs `content.publish`, and script content is refused. **Finance and customers:** `operating_expenses`, `customer_segments`. **Storage:** permission-based write policies on the image buckets, and a new `content-images` bucket. Size and type limits apply to `collection-images` and `content-images` only: `product-images` keeps its settings because the owner also uploads phone photos there directly. |
-| `082_storefront_events.sql` | First-party, consent-gated storefront events for the conversion funnel. Stores no IP address, user agent or email, and deletes events after 400 days. |
-| `083_admin_analytics.sql` | Analytics, finance, customer, search, activity-feed and system-health RPCs. Each checks permissions and returns raw sums. |
-| `084_support_workflow.sql` | Support ticket status, priority, assignment and staff replies, all permission-checked and audited. |
+| `079_orders_payments_refunds.sql`      | **Order costs:** each order line keeps its unit cost at sale time. **Payments:** cash-on-delivery payments are recorded when delivery is confirmed. **Refunds:** a lifecycle of pending, processing, completed and failed; "completed" requires a reference. **Returns:** `resolve_return_request`. **Discounts:** product and category restrictions, with `validate_cart_discount` and `place_order` sharing one calculation. **Also:** internal notes, `admin_order_detail` and `admin_order_queue_counts`.                            |
+| `080_admin_notifications.sql`          | Notifications raised by database triggers and scheduled checks (new orders, payments, returns, refunds, low stock, support, email and job failures). Each admin can mute categories.                                                                                                                                                                                                                                                                                                                                                     |
+| `081_content_expenses_segments.sql`    | **Storefront content:** `site_content` with drafts and version history; publishing needs `content.publish`, and script content is refused. **Finance and customers:** `operating_expenses`, `customer_segments`. **Storage:** permission-based write policies on the image buckets, and a new `content-images` bucket. Size and type limits apply to `collection-images` and `content-images` only: `product-images` keeps its settings because the owner also uploads phone photos there directly.                                      |
+| `082_storefront_events.sql`            | First-party, consent-gated storefront events for the conversion funnel. Stores no IP address, user agent or email, and deletes events after 400 days.                                                                                                                                                                                                                                                                                                                                                                                    |
+| `083_admin_analytics.sql`              | Analytics, finance, customer, search, activity-feed and system-health RPCs. Each checks permissions and returns raw sums.                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `084_support_workflow.sql`             | Support ticket status, priority, assignment and staff replies, all permission-checked and audited.                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 
 **Edge functions changed:**
 
@@ -78,53 +78,53 @@ All migrations are idempotent and contain only additions or replacements. Nothin
 
 Super Admin implicitly holds every permission. The other built-in roles start with the matrix below; a Super Admin can change it, or create custom roles, under **Team & roles**. Built-in roles cannot be renamed or deleted, the `super_admin` role cannot be edited, and the last Super Admin cannot be demoted or removed.
 
-| Permission | Store Manager | Inventory Mgr | Order Mgr | Marketing Mgr | Analyst |
-|---|:-:|:-:|:-:|:-:|:-:|
-| dashboard.view | ✓ | ✓ | ✓ | ✓ | ✓ |
-| analytics.view | ✓ | | | ✓ | ✓ |
-| finance.view | ✓ | | | | ✓ |
-| finance.write | ✓ | | | | |
-| products.view | ✓ | ✓ | ✓ | ✓ | ✓ |
-| products.write | ✓ | | | | |
-| inventory.view | ✓ | ✓ | ✓ | | ✓ |
-| inventory.write | ✓ | ✓ | | | |
-| orders.view | ✓ | | ✓ | | |
-| orders.write | ✓ | | ✓ | | |
-| orders.refund | ✓ | | | | |
-| returns.view / returns.write | ✓ | | ✓ | | |
-| customers.view | ✓ | | ✓ | ✓ | |
-| customers.write | ✓ | | | ✓ | |
-| marketing.view / marketing.write | ✓ | | | ✓ | |
-| content.write / content.publish | ✓ | | | ✓ | |
-| support.view / support.write | ✓ | | ✓ | | |
-| reports.export | ✓ | ✓ | ✓ | ✓ | ✓ |
-| audit.view | ✓ | | | | |
-| system.view | ✓ | | | | |
-| team.manage | | | | | |
+| Permission                       | Store Manager | Inventory Mgr | Order Mgr | Marketing Mgr | Analyst |
+| -------------------------------- | :-----------: | :-----------: | :-------: | :-----------: | :-----: |
+| dashboard.view                   |       ✓       |       ✓       |     ✓     |       ✓       |    ✓    |
+| analytics.view                   |       ✓       |               |           |       ✓       |    ✓    |
+| finance.view                     |       ✓       |               |           |               |    ✓    |
+| finance.write                    |       ✓       |               |           |               |         |
+| products.view                    |       ✓       |       ✓       |     ✓     |       ✓       |    ✓    |
+| products.write                   |       ✓       |               |           |               |         |
+| inventory.view                   |       ✓       |       ✓       |     ✓     |               |    ✓    |
+| inventory.write                  |       ✓       |       ✓       |           |               |         |
+| orders.view                      |       ✓       |               |     ✓     |               |         |
+| orders.write                     |       ✓       |               |     ✓     |               |         |
+| orders.refund                    |       ✓       |               |           |               |         |
+| returns.view / returns.write     |       ✓       |               |     ✓     |               |         |
+| customers.view                   |       ✓       |               |     ✓     |       ✓       |         |
+| customers.write                  |       ✓       |               |           |       ✓       |         |
+| marketing.view / marketing.write |       ✓       |               |           |       ✓       |         |
+| content.write / content.publish  |       ✓       |               |           |       ✓       |         |
+| support.view / support.write     |       ✓       |               |     ✓     |               |         |
+| reports.export                   |       ✓       |       ✓       |     ✓     |       ✓       |    ✓    |
+| audit.view                       |       ✓       |               |           |               |         |
+| system.view                      |       ✓       |               |           |               |         |
+| team.manage                      |               |               |           |               |         |
 
 Revenue figures are hidden from roles without `analytics.view` or `finance.view`. Unit costs and margins need `finance.view`, and editing costs needs `finance.write`. The database enforces both.
 
 ## 4. Pages
 
-| Page | Route | What it does |
-|---|---|---|
-| Dashboard | `/admin` | KPI cards with period-over-period comparison, "needs attention" counts, revenue chart, best sellers, revenue breakdown, recent orders, order-status strip and activity feed. |
-| Analytics | `/admin/analytics` | Five tabs: sales, customers, products, conversion and geography. Each has its own breakdowns and exports. |
-| Finance | `/admin/finance` | Profit and loss, cost coverage (with backfill of historical costs), and operating expenses (create, edit, delete). |
-| Reports | `/admin/reports` | Ten reports, each exportable as CSV, XLSX or PDF. |
-| Orders | `/admin/orders`, `/admin/orders/:id` | Server-side search, filters and queues; status changes through the edge function; timeline, payments, refunds (create, verify, fail), returns and internal notes. |
-| Returns & refunds | `/admin/returns` | Approve, reject and complete returns. Refunds are verified with a provider or transfer reference. |
-| Products | `/admin/products`, `/new`, `/:id`, `/:id/analytics` | List with bulk actions, and a full editor (colours with images, gallery with alt text, sizes with opening stock, SEO, cost and margin, archive and delete). Per-product analytics. |
-| Inventory | `/admin/inventory` | Stock by size, single and bulk adjustments, low-stock thresholds, and movement history from the ledger. |
-| Customers | `/admin/customers`, `/:key` | Segments, a searchable list, and a profile with orders, favourite categories, returns, support history and notes. |
-| Promotions | `/admin/promotions` | Discount codes with performance, scheduling, usage limits, product and category restrictions, and pause or delete. |
-| Newsletter | `/admin/newsletter` | Subscribers, unsubscribe or resubscribe, and export. |
-| Storefront content | `/admin/content` | Edits the announcement bar, home hero, promo banner, home sections, footer, contact details, social links and FAQ. Changes are saved as drafts, published, and can be rolled back to an earlier version. |
-| Support | `/admin/support` | Tickets (status, priority, assignee, replies, notes) and contact messages. |
-| Notifications | `/admin/notifications` | Inbox and per-category preferences. |
-| Team & roles | `/admin/team` | Members, roles and the permission matrix. |
-| Audit log | `/admin/audit` | Read-only history of admin changes, exports and sign-ins. |
-| System health | `/admin/system` | Email delivery, scheduled jobs, stale orders, consistency between stock records and the movement ledger, and tracking status. |
+| Page               | Route                                               | What it does                                                                                                                                                                                             |
+| ------------------ | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dashboard          | `/admin`                                            | KPI cards with period-over-period comparison, "needs attention" counts, revenue chart, best sellers, revenue breakdown, recent orders, order-status strip and activity feed.                             |
+| Analytics          | `/admin/analytics`                                  | Five tabs: sales, customers, products, conversion and geography. Each has its own breakdowns and exports.                                                                                                |
+| Finance            | `/admin/finance`                                    | Profit and loss, cost coverage (with backfill of historical costs), and operating expenses (create, edit, delete).                                                                                       |
+| Reports            | `/admin/reports`                                    | Ten reports, each exportable as CSV, XLSX or PDF.                                                                                                                                                        |
+| Orders             | `/admin/orders`, `/admin/orders/:id`                | Server-side search, filters and queues; status changes through the edge function; timeline, payments, refunds (create, verify, fail), returns and internal notes.                                        |
+| Returns & refunds  | `/admin/returns`                                    | Approve, reject and complete returns. Refunds are verified with a provider or transfer reference.                                                                                                        |
+| Products           | `/admin/products`, `/new`, `/:id`, `/:id/analytics` | List with bulk actions, and a full editor (colours with images, gallery with alt text, sizes with opening stock, SEO, cost and margin, archive and delete). Per-product analytics.                       |
+| Inventory          | `/admin/inventory`                                  | Stock by size, single and bulk adjustments, low-stock thresholds, and movement history from the ledger.                                                                                                  |
+| Customers          | `/admin/customers`, `/:key`                         | Segments, a searchable list, and a profile with orders, favourite categories, returns, support history and notes.                                                                                        |
+| Promotions         | `/admin/promotions`                                 | Discount codes with performance, scheduling, usage limits, product and category restrictions, and pause or delete.                                                                                       |
+| Newsletter         | `/admin/newsletter`                                 | Subscribers, unsubscribe or resubscribe, and export.                                                                                                                                                     |
+| Storefront content | `/admin/content`                                    | Edits the announcement bar, home hero, promo banner, home sections, footer, contact details, social links and FAQ. Changes are saved as drafts, published, and can be rolled back to an earlier version. |
+| Support            | `/admin/support`                                    | Tickets (status, priority, assignee, replies, notes) and contact messages.                                                                                                                               |
+| Notifications      | `/admin/notifications`                              | Inbox and per-category preferences.                                                                                                                                                                      |
+| Team & roles       | `/admin/team`                                       | Members, roles and the permission matrix.                                                                                                                                                                |
+| Audit log          | `/admin/audit`                                      | Read-only history of admin changes, exports and sign-ins.                                                                                                                                                |
+| System health      | `/admin/system`                                     | Email delivery, scheduled jobs, stale orders, consistency between stock records and the movement ledger, and tracking status.                                                                            |
 
 Destructive or irreversible actions always ask for confirmation first. Examples: cancelling an order, confirming a cash-on-delivery delivery, deleting a product (you must type `DELETE`), removing a team member, deleting an expense or discount, and unsubscribing someone.
 
@@ -132,24 +132,24 @@ Destructive or irreversible actions always ask for confirmation first. Examples:
 
 All formulas live in `src/admin/lib/metrics.ts`. The database returns raw sums for a period, and the dashboard, the exports and this document all use the same definitions.
 
-| Metric | Definition |
-|---|---|
-| Gross sales | Order subtotals (product sales before discounts and refunds) of non-cancelled orders placed in the period. |
-| Discounts | Discount amounts on those orders. |
-| Refunds | Refunds with status **completed**, counted in the period they were verified. Pending refunds are never counted. |
-| Net sales | Gross sales − Discounts − Refunds |
-| Total revenue | What customers were charged: Σ order totals (gross sales − discounts + shipping), non-cancelled orders. |
-| Net revenue | Total revenue − Refunds |
-| COGS | Σ (quantity × recorded unit cost) for order lines that have a cost. Lines without a cost add nothing and are reported as uncovered. Costs are never estimated. |
-| Gross profit | Net sales − COGS, shown only with the cost-coverage figure. |
-| Net profit | Gross profit + Shipping charged − Operating expenses (as entered on the Finance page). |
-| Gross margin / net margin | Gross profit ÷ Net sales; Net profit ÷ (Net sales + Shipping) |
-| AOV | Total revenue ÷ Orders |
-| Conversion rate | Sessions with a purchase ÷ tracked sessions (first-party events, consent-gated). |
-| Cancellation rate | Cancelled ÷ Orders placed |
-| Refund rate | Refunds ÷ Gross sales |
-| Returning customers | Customers in the period − New customers (first order in the period). |
-| Change vs. comparison | (Current − Previous) ÷ \|Previous\|. When the previous value is 0, the dashboard shows "new" instead of a percentage. |
+| Metric                    | Definition                                                                                                                                                     |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Gross sales               | Order subtotals (product sales before discounts and refunds) of non-cancelled orders placed in the period.                                                     |
+| Discounts                 | Discount amounts on those orders.                                                                                                                              |
+| Refunds                   | Refunds with status **completed**, counted in the period they were verified. Pending refunds are never counted.                                                |
+| Net sales                 | Gross sales − Discounts − Refunds                                                                                                                              |
+| Total revenue             | What customers were charged: Σ order totals (gross sales − discounts + shipping), non-cancelled orders.                                                        |
+| Net revenue               | Total revenue − Refunds                                                                                                                                        |
+| COGS                      | Σ (quantity × recorded unit cost) for order lines that have a cost. Lines without a cost add nothing and are reported as uncovered. Costs are never estimated. |
+| Gross profit              | Net sales − COGS, shown only with the cost-coverage figure.                                                                                                    |
+| Net profit                | Gross profit + Shipping charged − Operating expenses (as entered on the Finance page).                                                                         |
+| Gross margin / net margin | Gross profit ÷ Net sales; Net profit ÷ (Net sales + Shipping)                                                                                                  |
+| AOV                       | Total revenue ÷ Orders                                                                                                                                         |
+| Conversion rate           | Sessions with a purchase ÷ tracked sessions (first-party events, consent-gated).                                                                               |
+| Cancellation rate         | Cancelled ÷ Orders placed                                                                                                                                      |
+| Refund rate               | Refunds ÷ Gross sales                                                                                                                                          |
+| Returning customers       | Customers in the period − New customers (first order in the period).                                                                                           |
+| Change vs. comparison     | (Current − Previous) ÷ \|Previous\|. When the previous value is 0, the dashboard shows "new" instead of a percentage.                                          |
 
 **Payment status:** recorded payments determine whether an order is paid. Admins cannot mark an order as paid. A cash-on-delivery payment is recorded only when an admin confirms the courier delivered and collected the cash; online payments come from the payment provider.
 
@@ -179,15 +179,15 @@ All formulas live in `src/admin/lib/metrics.ts`. The database returns raw sums f
 
 ## 8. Testing
 
-| Suite | Command | Result (this branch) |
-|---|---|---|
-| Type check | `npm run typecheck` | Pass |
-| Lint | `npm run lint` | Pass (one pre-existing warning in `tests/e2e/admin-login.spec.ts`) |
-| Unit and component tests | `npx vitest run` | 400/400 pass (41 files, including the storefront tests merged from `main`) |
-| Database tests | `supabase/tests/database/*.sql` (pgTAP-style, run against a disposable Postgres) | 19/19 files pass on migrations 001–084, plus a concurrency test for stock adjustments |
-| End-to-end, admin (mocked backend) | `npx playwright test tests/e2e/admin-operations.spec.ts` | 11/11 pass (Chromium) |
-| End-to-end, full suite | `npx playwright test --project=chromium` | 22 storefront cart, checkout and confirmation tests fail, and the same 22 fail on the base commit (they need a seeded live backend). The rest pass or skip without credentials. |
-| Build | `tsc -b && vite build && node scripts/verify-no-placeholders.mjs` | Pass. The storefront entry preloads no admin code. |
+| Suite                              | Command                                                                          | Result (this branch)                                                                                                                                                            |
+| ---------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Type check                         | `npm run typecheck`                                                              | Pass                                                                                                                                                                            |
+| Lint                               | `npm run lint`                                                                   | Pass (one pre-existing warning in `tests/e2e/admin-login.spec.ts`)                                                                                                              |
+| Unit and component tests           | `npx vitest run`                                                                 | 400/400 pass (41 files, including the storefront tests merged from `main`)                                                                                                      |
+| Database tests                     | `supabase/tests/database/*.sql` (pgTAP-style, run against a disposable Postgres) | 19/19 files pass on migrations 001–084, plus a concurrency test for stock adjustments                                                                                           |
+| End-to-end, admin (mocked backend) | `npx playwright test tests/e2e/admin-operations.spec.ts`                         | 11/11 pass (Chromium)                                                                                                                                                           |
+| End-to-end, full suite             | `npx playwright test --project=chromium`                                         | 22 storefront cart, checkout and confirmation tests fail, and the same 22 fail on the base commit (they need a seeded live backend). The rest pass or skip without credentials. |
+| Build                              | `tsc -b && vite build && node scripts/verify-no-placeholders.mjs`                | Pass. The storefront entry preloads no admin code.                                                                                                                              |
 
 **Unit tests** for the admin are in `src/test/admin/`:
 

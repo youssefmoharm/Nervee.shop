@@ -67,7 +67,7 @@ async function addProductToCart(page: Page): Promise<void> {
 
 async function gotoCart(page: Page) {
   await page.goto('/cart', { waitUntil: 'load' });
-  await expect(page.getByTestId('cart-items')).toBeVisible({ timeout: 10000 });
+  await expect(page.getByTestId('cart-item').first()).toBeVisible({ timeout: 10000 });
 }
 
 async function fillCheckoutInformation(page: Page, email: string) {
@@ -282,7 +282,7 @@ test.describe('E2E Checkout - COD (replaces skipped tests)', () => {
 
       lastOrderNumber = (await orderNumElement.textContent()) || '';
       expect(lastOrderNumber).toContain('Order #');
-      expect(lastOrderNumber).toContain('NV-');
+      expect(lastOrderNumber).toContain('NRV-');
 
       await expect(page.getByRole('heading', { name: /order confirmed/i })).toBeVisible();
     } else if (hasBackend) {
@@ -299,7 +299,7 @@ test.describe('E2E Checkout - COD (replaces skipped tests)', () => {
     await page.goto('/checkout', { waitUntil: 'load' });
 
     await page.getByTestId('place-order-button').click();
-    await expect(page.getByText(/this field is required/i)).toBeVisible();
+    await expect(page.getByText(/is required/i).first()).toBeVisible();
   });
 
   test('11. checkout validates phone format', async ({ page }) => {
@@ -314,7 +314,7 @@ test.describe('E2E Checkout - COD (replaces skipped tests)', () => {
     await page.getByTestId('phone-input').fill('invalid');
     await page.getByTestId('place-order-button').click();
 
-    await expect(page.getByText(/invalid phone/i)).toBeVisible();
+    await expect(page.getByText(/valid Egyptian mobile number/i).first()).toBeVisible();
   });
 
   test('12. checkout shows empty cart state', async ({ page }) => {

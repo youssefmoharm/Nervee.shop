@@ -43,8 +43,13 @@ export async function requireAdmin(
     .maybeSingle();
   if (!adminRow) return null;
 
-  const caller: AdminCaller = { id: user.id, email: user.email ?? null, role: adminRow.role ?? null };
-  const wanted = permission === undefined ? [] : Array.isArray(permission) ? permission : [permission];
+  const caller: AdminCaller = {
+    id: user.id,
+    email: user.email ?? null,
+    role: adminRow.role ?? null,
+  };
+  const wanted =
+    permission === undefined ? [] : Array.isArray(permission) ? permission : [permission];
   if (wanted.length === 0) return caller;
 
   for (const key of wanted) {

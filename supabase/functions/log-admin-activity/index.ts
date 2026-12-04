@@ -36,8 +36,11 @@ serve(async req => {
     const body = await req.json();
 
     // Validate required fields
-    if (typeof body.action !== 'string' || !/^[a-z][a-z0-9_]*(\.[a-z0-9_]+){0,3}$/.test(body.action)
-        || body.action.length > 80) {
+    if (
+      typeof body.action !== 'string' ||
+      !/^[a-z][a-z0-9_]*(\.[a-z0-9_]+){0,3}$/.test(body.action) ||
+      body.action.length > 80
+    ) {
       return new Response(
         JSON.stringify({ error: 'action must be a dotted lowercase name (max 80 characters)' }),
         { status: 400, headers: { 'Content-Type': 'application/json' } },

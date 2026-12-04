@@ -43,7 +43,9 @@ export default defineConfig({
               priority: 65,
               test: (id: string) => {
                 const n = id.replace(/\\/g, '/');
-                return /node_modules\/(recharts|d3-[a-z-]+|victory-vendor|internmap|decimal\.js-light|eventemitter3|es-toolkit|immer|reselect|@reduxjs|react-redux|redux)\//.test(n);
+                return /node_modules\/(recharts|d3-[a-z-]+|victory-vendor|internmap|decimal\.js-light|eventemitter3|es-toolkit|immer|reselect|@reduxjs|react-redux|redux)\//.test(
+                  n,
+                );
               },
             },
             {
