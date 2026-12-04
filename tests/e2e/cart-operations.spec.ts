@@ -27,7 +27,7 @@ async function addProductToCart(page: Page): Promise<void> {
 
 async function gotoCart(page: Page) {
   await page.goto('/cart', { waitUntil: 'load' });
-  await expect(page.getByTestId('cart-items')).toBeVisible({ timeout: 10000 });
+  await expect(page.getByTestId('cart-item').first()).toBeVisible({ timeout: 10000 });
 }
 
 test.describe('Cart operations', () => {
@@ -48,9 +48,9 @@ test.describe('Cart operations', () => {
     await expect(cartItem).toBeVisible();
 
     // Should show product name, price, size, quantity
-    await expect(cartItem.getByTestId('cart-item-name')).toBeVisible();
-    await expect(cartItem.getByTestId('cart-item-price')).toBeVisible();
-    await expect(cartItem.getByTestId('cart-item-size')).toBeVisible();
+    await expect(cartItem.getByRole('link').last()).toBeVisible();
+    await expect(cartItem.getByTestId('cart-item-total')).toBeVisible();
+    await expect(cartItem.getByTestId('cart-item-variant')).toBeVisible();
     await expect(cartItem.getByTestId('cart-item-quantity')).toBeVisible();
   });
 
@@ -71,7 +71,7 @@ test.describe('Cart operations', () => {
       await page.keyboard.press('Enter');
 
       // Should update the total
-      await expect(page.getByTestId('cart-subtotal')).toBeVisible();
+      await expect(page.getByTestId('cart-page-subtotal')).toBeVisible();
     } catch {
       // Quantity controls might not exist, that's okay
     }
@@ -100,8 +100,8 @@ test.describe('Cart operations', () => {
 
   test('cart empty state shows when no items', async ({ page }) => {
     await page.goto('/cart', { waitUntil: 'load' });
-    await expect(page.getByTestId('empty-cart')).toBeVisible();
-    await expect(page.getByText(/your cart is empty/i)).toBeVisible();
+    await expect(page.getByTestId('empty-state')).toBeVisible();
+    await expect(page.getByText(/your bag is empty/i)).toBeVisible();
   });
 
   test('cart subtotal calculates correctly', async ({ page }) => {
@@ -114,11 +114,11 @@ test.describe('Cart operations', () => {
     if (itemCount > 0) {
       // Get individual item prices and compare with subtotal
       const itemPrices: number[] = await cartItems
-        .getByTestId('cart-item-price')
+        .getByTestId('cart-item-total')
         .allTextContents()
         .then(arr => arr.map((p: string) => parseFloat(p.replace(/[^0-9.]/g, ''))));
 
-      const subtotalText = await page.getByTestId('cart-subtotal').textContent();
+      const subtotalText = await page.getByTestId('cart-page-subtotal').textContent();
       const subtotal = subtotalText ? parseFloat(subtotalText.replace(/[^0-9.]/g, '')) : 0;
 
       // Subtotal should be roughly sum of item prices (within tolerance for formatting)
@@ -146,7 +146,7 @@ test.describe('Cart operations', () => {
     await gotoCart(page);
 
     // Should be able to interact with cart
-    await expect(page.getByTestId('cart-items')).toBeVisible();
-    await expect(page.getByTestId('cart-subtotal')).toBeVisible();
+    await expect(page.getByTestId('cart-item').first()).toBeVisible();
+    await expect(page.getByTestId('cart-page-subtotal')).toBeVisible();
   });
 });

@@ -73,7 +73,7 @@ test.describe('Order confirmation email', () => {
 
       const orderNumber = (await orderNumElement.textContent()) || '';
       expect(orderNumber).toContain('Order #');
-      expect(orderNumber).toContain('NV-');
+      expect(orderNumber).toContain('NRV-');
     }
   });
 

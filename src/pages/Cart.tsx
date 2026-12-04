@@ -157,7 +157,7 @@ export default function Cart() {
                       >
                         {line.name}
                       </Link>
-                      <p className="text-sm text-navy/60 mt-1">
+                      <p className="text-sm text-navy/60 mt-1" data-testid="cart-item-variant">
                         {line.color} / {line.size}
                       </p>
                       <p className="text-sm font-medium mt-2 sm:hidden">
@@ -176,7 +176,9 @@ export default function Cart() {
                         >
                           <Minus size={16} />
                         </button>
-                        <span className="w-9 text-center text-sm">{line.quantity}</span>
+                        <span className="w-9 text-center text-sm" data-testid="cart-item-quantity">
+                          {line.quantity}
+                        </span>
                         <button
                           type="button"
                           aria-label={t('Increase quantity')}
@@ -188,7 +190,10 @@ export default function Cart() {
                           <Plus size={16} />
                         </button>
                       </div>
-                      <span className="hidden sm:block text-sm font-medium w-24 text-right">
+                      <span
+                        className="hidden sm:block text-sm font-medium w-24 text-right"
+                        data-testid="cart-item-total"
+                      >
                         {formatEGP(line.price * line.quantity)}
                       </span>
                       <button
@@ -246,7 +251,7 @@ export default function Cart() {
                 <div className="space-y-2 pt-2 border-t border-navy/10 text-sm">
                   <div className="flex justify-between">
                     <span className="text-navy/60">{t('Subtotal')}</span>
-                    <span>{formatEGP(subtotal)}</span>
+                    <span data-testid="cart-page-subtotal">{formatEGP(subtotal)}</span>
                   </div>
                   {appliedDiscount && (
                     <div className="flex justify-between text-green-700">
@@ -258,11 +263,15 @@ export default function Cart() {
                   )}
                   <div className="flex justify-between">
                     <span className="text-navy/60">{t('Estimated Shipping')}</span>
-                    <span>{shippingEstimate === 0 ? t('Free') : formatEGP(shippingEstimate)}</span>
+                    <span data-testid="cart-page-shipping">
+                      {shippingEstimate === 0 ? t('Free') : formatEGP(shippingEstimate)}
+                    </span>
                   </div>
                   <div className="flex justify-between text-base font-semibold pt-2 border-t border-navy/10">
                     <span>{t('Total')}</span>
-                    <span>{formatEGP(subtotal + shippingEstimate - discountAmount)}</span>
+                    <span data-testid="cart-page-total">
+                      {formatEGP(subtotal + shippingEstimate - discountAmount)}
+                    </span>
                   </div>
                 </div>
 
