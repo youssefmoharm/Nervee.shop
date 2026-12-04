@@ -832,7 +832,13 @@ test.describe('Admin — home page section items @mocked', () => {
       const url = new URL(route.request().url());
       const rows = [
         { id: 'p1', name: 'Black Tee', slug: 'black-tee', category: 'T-Shirts', price: 900 },
-        { id: 'p2', name: 'Grey Cardigan', slug: 'grey-cardigan', category: 'Cardigans', price: 1500 },
+        {
+          id: 'p2',
+          name: 'Grey Cardigan',
+          slug: 'grey-cardigan',
+          category: 'Cardigans',
+          price: 1500,
+        },
       ].map(r => ({
         ...r,
         is_active: true,
