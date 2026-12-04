@@ -66,6 +66,19 @@ describe('orderService.placeOrder', () => {
     expect(result.details).toEqual(['x']);
   });
 
+  it('turns { field, message } details into text so checkout cannot crash', async () => {
+    invoke.mockResolvedValue({
+      data: null,
+      error: httpError({
+        error: { field: 'size', message: 'Invalid size' },
+        details: [{ field: 'size', message: 'Invalid size' }],
+      }),
+    });
+    const result = await orderService.placeOrder(info, lines);
+    expect(result.error).toBe('Invalid size');
+    expect(result.details).toEqual(['Invalid size']);
+  });
+
   it('keeps one attempt key across retries and starts a new one after success', async () => {
     invoke.mockResolvedValueOnce({ data: null, error: httpError({ error: 'busy' }) });
     invoke.mockResolvedValueOnce({ data: { order: { id: 'o1' } }, error: null });

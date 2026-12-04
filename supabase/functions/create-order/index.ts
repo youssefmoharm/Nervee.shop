@@ -88,7 +88,7 @@ serve(async req => {
     const sizeErrors = validateRequestSize(req, 50); // 50KB max
     if (sizeErrors.length > 0) {
       return json(
-        { order: null, error: 'Request too large', details: sizeErrors },
+        { order: null, error: 'Request too large', details: sizeErrors.map(e => e.message) },
         413,
         corsHeaders,
       );
@@ -142,9 +142,10 @@ serve(async req => {
           order: null,
           error:
             validationErrors.length === 1
-              ? validationErrors[0]
-              : `Please fix the following: ${validationErrors.join('; ')}`,
-          details: validationErrors,
+              ? validationErrors[0].message
+              : `Please fix the following: ${validationErrors.map(e => e.message).join('; ')}`,
+          // Plain strings: the storefront renders these as text.
+          details: validationErrors.map(e => e.message),
         },
         400,
         corsHeaders,

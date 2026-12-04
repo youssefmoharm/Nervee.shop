@@ -54,6 +54,25 @@ export function resetIdempotencyKey() {
   currentIdempotencyKey = null;
 }
 
+/**
+ * The order server's `details` may be plain strings or `{ field, message }`
+ * objects. Checkout renders them as text, and React crashes on an object, so
+ * everything is turned into a string here.
+ */
+export function toDetailMessages(raw: unknown): string[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const messages = raw
+    .map(d => {
+      if (typeof d === 'string') return d;
+      if (d && typeof d === 'object' && typeof (d as { message?: unknown }).message === 'string') {
+        return (d as { message: string }).message;
+      }
+      return null;
+    })
+    .filter((m): m is string => Boolean(m));
+  return messages.length > 0 ? messages : undefined;
+}
+
 export const orderService = {
   /**
    * Places an order. This calls the `create-order` Supabase Edge Function,
@@ -101,22 +120,23 @@ export const orderService = {
           typeof body === 'object' && body && 'error' in body
             ? (body as Record<string, unknown>).error
             : null;
-        const details =
-          typeof body === 'object' && body && Array.isArray((body as { details?: unknown }).details)
-            ? (body as { details: string[] }).details
-            : undefined;
+        const details = toDetailMessages(
+          typeof body === 'object' && body ? (body as { details?: unknown }).details : undefined,
+        );
         const message =
-          (typeof bodyError === 'string' && bodyError) ||
+          toDetailMessages([bodyError])?.[0] ||
           error.message ||
           'We could not place your order. Please check your connection and try again.';
         return { order: null, error: message, details };
       }
 
       if (data?.error) {
-        const details = Array.isArray((data as { details?: unknown }).details)
-          ? (data as { details: string[] }).details
-          : undefined;
-        return { order: null, error: data.error, details };
+        const details = toDetailMessages((data as { details?: unknown }).details);
+        return {
+          order: null,
+          error: toDetailMessages([data.error])?.[0] ?? 'We could not place your order.',
+          details,
+        };
       }
 
       // Reset idempotency key on success so next order gets a new one

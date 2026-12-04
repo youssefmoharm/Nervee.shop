@@ -254,8 +254,12 @@ export function validateSize(size: string): ValidationError[] {
     return errors;
   }
 
-  const validSizes = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
-  if (!validSizes.includes(size)) {
+  // Size labels are free text since migration 069: letter sizes (S, M, XL)
+  // and numeric waist sizes on denim (30, 32, 38). place_order checks the
+  // label against the product's real inventory, so only the shape is checked
+  // here.
+  const label = size.trim();
+  if (label.length === 0 || label.length > 20 || !/^[\p{L}\p{N}][\p{L}\p{N} ./-]*$/u.test(label)) {
     errors.push({ field: 'size', message: 'Invalid size' });
   }
 

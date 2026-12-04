@@ -8,6 +8,7 @@ import {
   sanitizeText,
   validateRequestSize,
   validateOrderRequest,
+  validateSize,
   validatePassword,
   validateProductId,
   validateCartItems,
@@ -175,4 +176,24 @@ Deno.test('validateDiscountCode is optional but format-checked when present', ()
   if (validateDiscountCode('NERVE10').length !== 0) throw new Error('alphanumeric should pass');
   if (validateDiscountCode('bad code!').length === 0) throw new Error('special chars should fail');
   if (validateDiscountCode('A'.repeat(30)).length === 0) throw new Error('overlong should fail');
+});
+
+Deno.test('validateSize accepts letter and numeric denim sizes', () => {
+  for (const size of ['M', 'XL', 'XXL', '30', '38', '42', 'One Size']) {
+    const errs = validateSize(size);
+    if (errs.length !== 0) throw new Error(`${size} should pass, got ${JSON.stringify(errs)}`);
+  }
+});
+
+Deno.test('validateSize rejects empty, overlong and odd labels', () => {
+  for (const size of ['', '   ', 'x'.repeat(21), '<b>', '38;drop']) {
+    if (validateSize(size).length === 0) throw new Error(`${JSON.stringify(size)} should fail`);
+  }
+});
+
+Deno.test('validateOrderRequest passes a denim order in a numeric size', () => {
+  const body = validOrderBody();
+  body.items = [{ productId: 'honey-wide-leg-denim', color: 'Dark Wash', size: '38', quantity: 1 }];
+  const errs = validateOrderRequest(body);
+  if (errs.length !== 0) throw new Error(`expected no errors, got ${JSON.stringify(errs)}`);
 });
