@@ -146,10 +146,9 @@ export interface ProductDraft {
   sizes: SizeDraft[];
 }
 
-let uidSeq = 0;
+/** Stable React key for a draft row (gallery image, colour, size). Not a secret. */
 export function newUid(): string {
-  uidSeq += 1;
-  return `u${uidSeq.toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  return `u${crypto.randomUUID()}`;
 }
 
 /** "Oversized Tee — Navy" -> "oversized-tee-navy" (ASCII; may be empty for non-Latin names). */
