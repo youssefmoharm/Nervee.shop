@@ -20,7 +20,15 @@ export type ContentKey =
   | 'social'
   | 'faq';
 
-export type FieldKind = 'text' | 'textarea' | 'link' | 'url' | 'email' | 'image' | 'boolean';
+export type FieldKind =
+  | 'text'
+  | 'textarea'
+  | 'link'
+  | 'url'
+  | 'email'
+  | 'image'
+  | 'boolean'
+  | 'select';
 
 export interface FieldDef {
   key: string;
@@ -29,6 +37,10 @@ export interface FieldDef {
   max?: number;
   hint?: string;
   required?: boolean;
+  /** kind 'select': allowed values and their labels (first = default). */
+  options?: { value: string; label: string }[];
+  /** kind 'image': which screens the photo is for (drives the admin preview). */
+  variant?: 'desktop' | 'mobile';
 }
 
 export interface ContentSchema {
@@ -49,8 +61,15 @@ export interface HeroSlide {
   description: string;
   cta_label: string;
   cta_link: string;
-  /** Background photo (https URL, normally Supabase Storage); empty = plain navy. */
+  /**
+   * Desktop / laptop photo (landscape, https URL, normally Supabase Storage).
+   * Kept under its original key so published slides keep working.
+   */
   image?: string;
+  /** Phone (and upright tablet) photo, portrait. Either photo stands in for a missing one. */
+  mobile_image?: string;
+  /** Focus point kept in view when a photo is cropped (see IMAGE_POSITIONS). */
+  image_position?: string;
 }
 export interface HeroContent {
   slides: HeroSlide[];
@@ -61,7 +80,10 @@ export interface PromoContent {
   text: string;
   cta_label: string;
   cta_link: string;
+  /** Desktop photo; `mobile_image` is the phone version. */
   image: string;
+  mobile_image: string;
+  image_position: string;
 }
 export interface HomeSectionsContent {
   show_new_drop: boolean;
@@ -101,7 +123,11 @@ export interface ContentMap {
   faq: FaqContent;
 }
 
-/** The hero photos the owner keeps in Storage: product-images/slider/slide N.jpeg. */
+/**
+ * The hero photos the owner keeps in Storage: product-images/slider/slide N.jpeg.
+ * They are portrait phone photos, so they are the mobile versions; until a
+ * landscape desktop photo is uploaded, wide screens show them whole.
+ */
 const SLIDER_BASE =
   'https://gfmxvvjqlhrnmidutjwx.supabase.co/storage/v1/object/public/product-images/slider';
 const sliderImage = (n: number) => `${SLIDER_BASE}/${encodeURIComponent(`slide ${n}.jpeg`)}`;
@@ -119,32 +145,41 @@ export const CONTENT_DEFAULTS: ContentMap = {
         description: 'The pieces that become part of who you are. Shop the new collection.',
         cta_label: 'Shop New Drop',
         cta_link: '/shop?category=New%20Arrivals',
-        image: sliderImage(1),
+        mobile_image: sliderImage(1),
       },
       {
         eyebrow: 'Core Essentials',
         description: 'Heavyweight cotton staples you reach for first. Cool but chic, always.',
         cta_label: 'Shop Core',
         cta_link: '/collections/core-essentials',
-        image: sliderImage(2),
+        mobile_image: sliderImage(2),
       },
       {
         eyebrow: 'Nerve Archive',
         description: 'Numbered releases. Small batches. Never coming back.',
         cta_label: 'Shop Archive',
         cta_link: '/collections/nerve-archive',
-        image: sliderImage(3),
+        mobile_image: sliderImage(3),
       },
       {
         eyebrow: 'Street Form',
         description: 'Technical cuts built for the pace of the city.',
         cta_label: 'Shop Street Form',
         cta_link: '/collections/street-form',
-        image: sliderImage(4),
+        mobile_image: sliderImage(4),
       },
     ],
   },
-  promo_banner: { enabled: false, title: '', text: '', cta_label: '', cta_link: '', image: '' },
+  promo_banner: {
+    enabled: false,
+    title: '',
+    text: '',
+    cta_label: '',
+    cta_link: '',
+    image: '',
+    mobile_image: '',
+    image_position: 'center',
+  },
   home_sections: {
     show_new_drop: true,
     show_collections: true,
@@ -167,6 +202,21 @@ export const CONTENT_DEFAULTS: ContentMap = {
     facebook: '',
   },
   faq: { items: [] },
+};
+
+/** Focus point for cropped photos; values match IMAGE_POSITIONS in ResponsiveImage. */
+const POSITION_FIELD: FieldDef = {
+  key: 'image_position',
+  label: 'Image focus',
+  kind: 'select',
+  hint: 'The part of the photo kept in view if a screen crops it slightly.',
+  options: [
+    { value: 'center', label: 'Center' },
+    { value: 'top', label: 'Top' },
+    { value: 'bottom', label: 'Bottom' },
+    { value: 'left', label: 'Left' },
+    { value: 'right', label: 'Right' },
+  ],
 };
 
 export const CONTENT_SCHEMAS: Record<ContentKey, ContentSchema> = {
@@ -202,10 +252,19 @@ export const CONTENT_SCHEMAS: Record<ContentKey, ContentSchema> = {
         { key: 'cta_link', label: 'Button link', kind: 'link', max: 300, required: true },
         {
           key: 'image',
-          label: 'Background image',
+          label: 'Desktop image',
           kind: 'image',
-          hint: 'A wide photo behind the text. Leave empty for the plain navy background.',
+          variant: 'desktop',
+          hint: 'Tablets in landscape, laptops and desktops. Best: landscape 16:9, at least 1920 px wide. Empty: the mobile image is used.',
         },
+        {
+          key: 'mobile_image',
+          label: 'Mobile image',
+          kind: 'image',
+          variant: 'mobile',
+          hint: 'Phones and upright tablets. Best: portrait 9:16, at least 1080 px wide. Empty: the desktop image is used.',
+        },
+        POSITION_FIELD,
       ],
     },
   },
@@ -219,7 +278,21 @@ export const CONTENT_SCHEMAS: Record<ContentKey, ContentSchema> = {
       { key: 'text', label: 'Text', kind: 'textarea', max: 200 },
       { key: 'cta_label', label: 'Button text', kind: 'text', max: 30 },
       { key: 'cta_link', label: 'Button link', kind: 'link', max: 300 },
-      { key: 'image', label: 'Image', kind: 'image' },
+      {
+        key: 'image',
+        label: 'Desktop image',
+        kind: 'image',
+        variant: 'desktop',
+        hint: 'Laptops and desktops. Empty: the mobile image is used.',
+      },
+      {
+        key: 'mobile_image',
+        label: 'Mobile image',
+        kind: 'image',
+        variant: 'mobile',
+        hint: 'Phones and upright tablets. Empty: the desktop image is used.',
+      },
+      POSITION_FIELD,
     ],
   },
   home_sections: {
@@ -315,6 +388,11 @@ export function validateContent(
   const enabled = value.enabled !== false;
   const check = (f: FieldDef, v: unknown, path: string) => {
     if (f.kind === 'boolean') return;
+    if (f.kind === 'select') {
+      if (v !== undefined && v !== '' && !f.options?.some(o => o.value === v))
+        errors[path] = `${f.label}: choose one of the options.`;
+      return;
+    }
     const s = typeof v === 'string' ? v.trim() : '';
     if (f.required && enabled && !s) errors[path] = `${f.label} is required.`;
     else if (f.max && s.length > f.max) errors[path] = `${f.label}: ${f.max} characters at most.`;

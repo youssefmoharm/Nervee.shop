@@ -64,3 +64,59 @@ describe('mergeContent', () => {
     expect('injected' in merged).toBe(false);
   });
 });
+
+describe('responsive banner images', () => {
+  const slide = {
+    eyebrow: 'New',
+    description: 'Text',
+    cta_label: 'Shop',
+    cta_link: '/shop',
+  };
+
+  it('accepts separate desktop and mobile photos and a known focus point', () => {
+    expect(
+      validateContent('home_hero', {
+        slides: [
+          {
+            ...slide,
+            image: 'https://x.supabase.co/a.jpg',
+            mobile_image: 'https://x.supabase.co/b.jpg',
+            image_position: 'top',
+          },
+        ],
+      }),
+    ).toEqual({});
+  });
+
+  it('allows either photo to be left empty', () => {
+    expect(
+      validateContent('home_hero', { slides: [{ ...slide, image: '', mobile_image: '' }] }),
+    ).toEqual({});
+  });
+
+  it('refuses unsafe photo URLs and unknown focus values', () => {
+    const errors = validateContent('home_hero', {
+      slides: [{ ...slide, mobile_image: 'javascript:alert(1)', image_position: 'diagonal' }],
+    });
+    expect(errors['slides.0.mobile_image']).toBeDefined();
+    expect(errors['slides.0.image_position']).toBeDefined();
+  });
+
+  it('keeps the built-in slider photos as the mobile versions', () => {
+    for (const s of CONTENT_DEFAULTS.home_hero.slides) {
+      expect(s.mobile_image).toMatch(/product-images\/slider\/slide%20\d\.jpeg$/);
+      expect(s.image).toBeUndefined();
+    }
+  });
+
+  it('keeps a promo banner published before the mobile field existed', () => {
+    const merged = mergeContent('promo_banner', {
+      enabled: true,
+      title: 'Drop',
+      image: 'https://x.supabase.co/a.jpg',
+    });
+    expect(merged.image).toBe('https://x.supabase.co/a.jpg');
+    expect(merged.mobile_image).toBe('');
+    expect(merged.image_position).toBe('center');
+  });
+});

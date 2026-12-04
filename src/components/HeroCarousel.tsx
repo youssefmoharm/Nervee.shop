@@ -1,10 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { fetchPriority } from '../lib/images';
 import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
 import { useI18n } from '../lib/i18n';
 import type { CatalogFacets } from '../services/productService';
 import { optimizedSrcSet, optimizedUrl, preloadImage } from '../services/variantImageService';
+import ResponsiveImage, {
+  currentVariant,
+  resolveVariants,
+  toObjectPosition,
+} from './ResponsiveImage';
 import { CONTENT_DEFAULTS, safeLink, useSiteContent, type HeroSlide } from '../lib/siteContent';
 import ContentLink from './ContentLink';
 
@@ -16,8 +20,12 @@ interface CarouselSlide {
   ctaLink: string;
   /** Collection the CTA opens; while it has no products the CTA opens the shop instead. */
   collectionId?: string;
-  /** Photo URL (Supabase Storage) or site path; empty shows the plain navy hero. */
+  /** Desktop photo URL (Supabase Storage) or site path. */
   image: string;
+  /** Phone photo; either photo stands in for the other. Both empty: plain navy hero. */
+  mobileImage: string;
+  /** CSS object-position chosen in the admin (default: centered). */
+  position?: string;
 }
 
 function toSlide(s: HeroSlide, i: number): CarouselSlide {
@@ -31,6 +39,8 @@ function toSlide(s: HeroSlide, i: number): CarouselSlide {
     collectionId: /^\/collections\/([a-z0-9-]+)\/?$/.exec(link)?.[1],
     // Only site paths and https URLs (Supabase Storage) are used as photos.
     image: safeLink(s.image) ?? '',
+    mobileImage: safeLink(s.mobile_image) ?? '',
+    position: s.image_position ? toObjectPosition(s.image_position) : undefined,
   };
 }
 
@@ -65,16 +75,37 @@ export function slideCta(
     : { label: 'Shop all', link: '/shop', isShopAll: true };
 }
 
-const HERO_SIZES = '(min-width: 768px) 60vw, 100vw';
-
-function slideImage(slide: CarouselSlide) {
-  const original = slide.image;
+/**
+ * How wide each version is drawn. A landscape desktop photo fills the
+ * screen; a portrait photo standing in on a wide screen is shown whole at
+ * full height, about 9/16 of the viewport height wide.
+ */
+function heroSizes(slide: CarouselSlide) {
+  const v = resolveVariants(slide.image, slide.mobileImage);
   return {
-    original,
-    src: optimizedUrl(original, 1920),
-    srcSet: optimizedSrcSet(original),
-    backdrop: optimizedUrl(original, 256),
+    desktopSizes: v.desktopIsFallback ? '57vh' : '100vw',
+    mobileSizes: '100vw',
   };
+}
+
+/** The photo this screen will show for a slide (to warm the next one). */
+function slidePhoto(slide: CarouselSlide) {
+  const v = resolveVariants(slide.image, slide.mobileImage);
+  const variant = currentVariant();
+  const original = variant === 'mobile' ? v.mobile : v.desktop;
+  const sizes = heroSizes(slide)[variant === 'mobile' ? 'mobileSizes' : 'desktopSizes'];
+  return { original, sizes, src: optimizedUrl(original, 1920), srcSet: optimizedSrcSet(original) };
+}
+
+/**
+ * Where a portrait photo sits on a wide screen when shown whole: to the
+ * right, clear of the text on the left (unless the admin chose a focus).
+ */
+function desktopPosition(slide: CarouselSlide): string {
+  if (slide.position) return slide.position;
+  return resolveVariants(slide.image, slide.mobileImage).desktopIsFallback
+    ? 'right center'
+    : 'center';
 }
 
 const AUTOPLAY_MS = 6000;
@@ -83,7 +114,6 @@ export default function HeroCarousel({ facets }: { facets?: CatalogFacets | null
   const { t } = useI18n();
   const slides = useSlides();
   const count = slides.length;
-  const [failed, setFailed] = useState<Set<string>>(() => new Set());
   const [rawSlide, setCurrentSlide] = useState(0);
   const currentSlide = rawSlide % count;
   const [isPaused, setIsPaused] = useState(false);
@@ -176,14 +206,13 @@ export default function HeroCarousel({ facets }: { facets?: CatalogFacets | null
   }, [nextSlide, prevSlide]);
 
   const slide = slides[currentSlide];
-  const image = slideImage(slide);
   const cta = slideCta(slide, facets);
 
   // Warm the next slide's photo so the switch does not show an empty frame.
   useEffect(() => {
-    const next = slideImage(slides[(currentSlide + 1) % count]);
-    if (next.src) {
-      void preloadImage(next.src, { srcSet: next.srcSet, sizes: HERO_SIZES, timeoutMs: 10000 });
+    const next = slidePhoto(slides[(currentSlide + 1) % count]);
+    if (next.original) {
+      void preloadImage(next.src, { srcSet: next.srcSet, sizes: next.sizes, timeoutMs: 10000 });
     }
   }, [currentSlide, count, slides]);
 
@@ -195,37 +224,22 @@ export default function HeroCarousel({ facets }: { facets?: CatalogFacets | null
       aria-label={t('Featured collections')}
     >
       {/*
-        The whole photo is shown (object-contain), never cropped: slide photos
-        are portrait and the hero is wide. A blurred copy fills the sides.
+        Phones (and upright tablets) get the portrait photo, wider screens the
+        landscape one. A photo is never stretched: if its shape is far from
+        the screen's it is shown whole over a blurred copy of itself.
       */}
-      {image.original && (
-        <img
-          key={`${slide.id}-backdrop`}
-          src={failed.has(slide.id) ? image.original : image.backdrop}
-          alt=""
-          aria-hidden="true"
-          decoding="async"
-          data-testid="hero-backdrop"
-          className="absolute inset-0 h-full w-full object-cover scale-110 blur-2xl brightness-75"
-        />
-      )}
-      {image.original && (
-        <img
-          key={slide.id}
-          src={failed.has(slide.id) ? image.original : image.src}
-          srcSet={failed.has(slide.id) ? undefined : image.srcSet}
-          sizes={HERO_SIZES}
-          alt=""
-          aria-hidden="true"
-          decoding="async"
-          data-testid="hero-photo"
-          {...fetchPriority(currentSlide === 0 ? 'high' : 'auto')}
-          onError={() =>
-            setFailed(prev => (prev.has(slide.id) ? prev : new Set(prev).add(slide.id)))
-          }
-          className="absolute inset-0 h-full w-full object-contain object-center md:object-right"
-        />
-      )}
+      <ResponsiveImage
+        key={slide.id}
+        desktopSrc={slide.image}
+        mobileSrc={slide.mobileImage}
+        alt=""
+        priority={currentSlide === 0}
+        position={desktopPosition(slide)}
+        mobilePosition={slide.position ?? 'center'}
+        {...heroSizes(slide)}
+        className="absolute inset-0"
+        testId="hero-photo"
+      />
 
       {/* Readability: darken behind the text only (bottom on phones, left on wider screens) */}
       <div

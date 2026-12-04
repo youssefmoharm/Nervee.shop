@@ -15,6 +15,11 @@ import {
   validateContent,
   type FieldDef,
 } from '../../lib/siteContent';
+import ResponsiveImage, {
+  resolveVariants,
+  toObjectPosition,
+  type ImageVariant,
+} from '../../components/ResponsiveImage';
 import {
   Badge,
   Button,
@@ -26,6 +31,7 @@ import {
   IconButton,
   Input,
   Notice,
+  Select,
   PageHeader,
   QueryView,
   SkeletonRows,
@@ -405,7 +411,19 @@ function FieldInput({
           onChange={e => onChange(e.target.value)}
         />
       ) : def.kind === 'image' ? (
-        <ImageField id={id} value={text} onChange={onChange} />
+        <ImageField id={id} value={text} onChange={onChange} variant={def.variant} />
+      ) : def.kind === 'select' ? (
+        <Select
+          id={id}
+          value={text || def.options?.[0]?.value || ''}
+          onChange={e => onChange(e.target.value)}
+        >
+          {def.options?.map(o => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </Select>
       ) : (
         <Input
           id={id}
@@ -426,30 +444,79 @@ function FieldInput({
   );
 }
 
+/** "1080 × 1920 · portrait", plus a note when the shape does not suit the slot. */
+export function describeImage(
+  size: { width: number; height: number },
+  variant?: ImageVariant,
+): { label: string; warning?: string } {
+  const { width, height } = size;
+  const ratio = width / height;
+  const shape = ratio > 1.1 ? 'landscape' : ratio < 0.9 ? 'portrait' : 'square';
+  const label = `${width} × ${height} px · ${shape}`;
+  if (variant === 'desktop' && shape !== 'landscape')
+    return {
+      label,
+      warning: 'Not landscape: wide screens show it whole beside the text instead of full width.',
+    };
+  if (variant === 'mobile' && shape === 'landscape')
+    return {
+      label,
+      warning: 'Landscape: phones show it whole with blurred space above and below.',
+    };
+  if (variant === 'desktop' && width < 1280)
+    return { label, warning: 'Under 1280 px wide: it may look soft on large screens.' };
+  return { label };
+}
+
 function ImageField({
   id,
   value,
   onChange,
+  variant,
 }: {
   id: string;
   value: string;
   onChange: (v: string) => void;
+  variant?: ImageVariant;
 }) {
   const ref = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
+  const [size, setSize] = useState<{ width: number; height: number } | null>(null);
   const { showToast } = useToast();
+  useEffect(() => setSize(null), [value]);
+  const info = size ? describeImage(size, variant) : null;
   return (
     <div className="flex items-center gap-3">
-      <div className="flex h-20 w-32 items-center justify-center overflow-hidden rounded-lg border border-admin-border bg-admin-subtle text-admin-faint">
+      <div className="flex h-20 w-32 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-admin-border bg-admin-subtle text-admin-faint">
         {busy ? (
           <Loader2 size={18} className="animate-spin" aria-hidden />
         ) : value ? (
-          <img src={value} alt="" className="h-full w-full object-cover" />
+          <img
+            src={value}
+            alt=""
+            className="h-full w-full object-contain"
+            onLoad={e =>
+              setSize({
+                width: e.currentTarget.naturalWidth,
+                height: e.currentTarget.naturalHeight,
+              })
+            }
+          />
         ) : (
           <ImagePlus size={18} aria-hidden />
         )}
       </div>
-      <div className="flex flex-col gap-1">
+      <div className="flex min-w-0 flex-col gap-1">
+        {info && (
+          <p className="text-xs text-admin-muted" data-testid={`${id}-size`}>
+            {info.label}
+          </p>
+        )}
+        {info?.warning && (
+          <p className="text-xs text-admin-warn" data-testid={`${id}-warning`}>
+            {info.warning}
+          </p>
+        )}
         <Button size="sm" onClick={() => ref.current?.click()} disabled={busy} id={id}>
           {value ? 'Replace image' : 'Upload image'}
         </Button>
@@ -504,11 +571,16 @@ function Preview({ keyName, value }: { keyName: ContentKey; value: Value }) {
       );
     case 'promo_banner':
       return value.enabled ? (
-        <div className={cx(box, 'flex items-center gap-4')}>
-          {link('image') && (
-            <img src={link('image')!} alt="" className="h-20 w-28 rounded object-cover" />
-          )}
-          <div>
+        <div className="space-y-3">
+          <DevicePreviews
+            desktop={link('image')}
+            mobile={link('mobile_image')}
+            position={value.image_position}
+            desktopFrame="aspect-[4/3]"
+            mobileFrame="aspect-[4/5]"
+            label="Banner"
+          />
+          <div className={box}>
             <p className="font-semibold uppercase">{s('title') || 'Title'}</p>
             <p className="text-sm opacity-70">{s('text')}</p>
             {s('cta_label') && (
@@ -530,6 +602,17 @@ function Preview({ keyName, value }: { keyName: ContentKey; value: Value }) {
         <ol className="space-y-2">
           {items.map((it, i) => (
             <li key={i} className={box}>
+              {keyName === 'home_hero' && (
+                <DevicePreviews
+                  desktop={safeLink(it.image)}
+                  mobile={safeLink(it.mobile_image)}
+                  position={it.image_position}
+                  desktopFrame="aspect-video"
+                  mobileFrame="aspect-[9/19.5]"
+                  label={`Slide ${i + 1}`}
+                  heading={String(it.eyebrow ?? '')}
+                />
+              )}
               <p className="font-semibold">{String(it.eyebrow ?? it.question ?? '')}</p>
               <p className="text-sm opacity-70">{String(it.description ?? it.answer ?? '')}</p>
               {it.cta_label ? (
@@ -624,5 +707,72 @@ function HistoryDrawer({
         }}
       />
     </Drawer>
+  );
+}
+
+/**
+ * The same photo frames the store uses, at phone and laptop proportions:
+ * shows which photo each screen gets (and when one stands in for the other)
+ * and whether it fills the frame or is shown whole.
+ */
+function DevicePreviews({
+  desktop,
+  mobile,
+  position,
+  desktopFrame,
+  mobileFrame,
+  label,
+  heading,
+}: {
+  desktop: string | null;
+  mobile: string | null;
+  position: unknown;
+  desktopFrame: string;
+  mobileFrame: string;
+  label: string;
+  heading?: string;
+}) {
+  const v = resolveVariants(desktop, mobile);
+  if (!v.desktop)
+    return <p className="mb-2 text-xs text-admin-muted">No photo: plain background.</p>;
+  const pos = toObjectPosition(position);
+  const frame = (variant: ImageVariant, cls: string, width: string) => (
+    <figure className={cx('m-0', width)}>
+      <div className={cx('relative overflow-hidden rounded-md bg-[#1f2a44]', cls)}>
+        <ResponsiveImage
+          desktopSrc={desktop}
+          mobileSrc={mobile}
+          forceVariant={variant}
+          alt=""
+          position={pos}
+          mobilePosition={pos}
+          desktopSizes="320px"
+          mobileSizes="140px"
+          maxWidth={640}
+          className="absolute inset-0"
+          testId={`preview-${variant}`}
+        />
+        {heading && (
+          <span className="absolute bottom-2 left-2 right-2 truncate text-[10px] font-semibold uppercase tracking-wide text-white drop-shadow">
+            {heading}
+          </span>
+        )}
+      </div>
+      <figcaption className="mt-1 text-[11px] text-admin-muted">
+        {variant === 'desktop' ? 'Laptop / desktop' : 'Phone'}
+        {(variant === 'desktop' ? v.desktopIsFallback : v.mobileIsFallback) &&
+          ` · using the ${variant === 'desktop' ? 'mobile' : 'desktop'} image`}
+      </figcaption>
+    </figure>
+  );
+  return (
+    <div
+      className="mb-3 flex flex-wrap items-end gap-4"
+      aria-label={`${label} on phone and desktop`}
+      role="group"
+    >
+      {frame('mobile', mobileFrame, 'w-[110px]')}
+      {frame('desktop', desktopFrame, 'w-full max-w-[320px]')}
+    </div>
   );
 }
