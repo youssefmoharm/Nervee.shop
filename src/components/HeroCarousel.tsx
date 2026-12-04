@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { fetchPriority } from '../lib/images';
 import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
 import { useI18n } from '../lib/i18n';
@@ -223,7 +224,7 @@ export default function HeroCarousel({ facets }: { facets?: CatalogFacets | null
         aria-hidden="true"
         decoding="async"
         data-testid="hero-photo"
-        fetchPriority={currentSlide === 0 ? 'high' : 'auto'}
+        {...fetchPriority(currentSlide === 0 ? 'high' : 'auto')}
         onError={() => setFailed(prev => (prev.has(slide.id) ? prev : new Set(prev).add(slide.id)))}
         className="absolute inset-0 h-full w-full object-contain object-center md:object-right"
       />

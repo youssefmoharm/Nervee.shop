@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { fetchPriority } from '../lib/images';
 
 export default function Loader({ onDone }: { onDone: () => void }) {
   const [phase, setPhase] = useState<'grid' | 'logo' | 'exit'>('grid');
@@ -28,7 +29,7 @@ export default function Loader({ onDone }: { onDone: () => void }) {
       >
         <img
           decoding="async"
-          fetchPriority="high"
+          {...fetchPriority('high')}
           src="/assets/images/nerve-logo-480.webp"
           srcSet="/assets/images/nerve-logo-480.webp 480w, /assets/images/nerve-logo.webp 960w"
           sizes="240px"

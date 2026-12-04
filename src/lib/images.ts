@@ -32,3 +32,11 @@ export function safeImageSrc(src?: string | null): string {
   if (src && (!import.meta.env.PROD || !isPlaceholderSrc(src))) return src;
   return PRODUCT_FALLBACK_IMAGE;
 }
+
+/**
+ * React 18 does not know the camelCase `fetchPriority` prop and drops it with
+ * a warning; the lowercase attribute reaches the browser.
+ */
+export function fetchPriority(priority: 'high' | 'low' | 'auto' | undefined) {
+  return (priority ? { fetchpriority: priority } : {}) as Record<string, string>;
+}

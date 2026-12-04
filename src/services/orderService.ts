@@ -30,6 +30,17 @@ export interface PlaceOrderResult {
   details?: string[];
 }
 
+/** The JSON body of a non-2xx edge-function reply, if there is one. */
+async function readErrorBody(error: unknown): Promise<unknown> {
+  const context = (error as { context?: unknown } | null)?.context;
+  if (!context || typeof (context as Response).json !== 'function') return null;
+  try {
+    return await (context as Response).clone().json();
+  } catch {
+    return null;
+  }
+}
+
 let currentIdempotencyKey: string | null = null;
 
 function getIdempotencyKey(): string {
@@ -82,13 +93,17 @@ export const orderService = {
       });
 
       if (error) {
+        // On a 4xx, supabase-js returns data = null and keeps the function's
+        // reply on error.context. Read it, so the shopper sees "only 1 in
+        // stock" or "invalid discount code" instead of a generic failure.
+        const body = (await readErrorBody(error)) ?? data;
         const bodyError =
-          typeof data === 'object' && data && 'error' in data
-            ? (data as Record<string, unknown>).error
+          typeof body === 'object' && body && 'error' in body
+            ? (body as Record<string, unknown>).error
             : null;
         const details =
-          typeof data === 'object' && data && Array.isArray((data as { details?: unknown }).details)
-            ? (data as { details: string[] }).details
+          typeof body === 'object' && body && Array.isArray((body as { details?: unknown }).details)
+            ? (body as { details: string[] }).details
             : undefined;
         const message =
           (typeof bodyError === 'string' && bodyError) ||

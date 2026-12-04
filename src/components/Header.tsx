@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { fetchPriority } from '../lib/images';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import FocusTrap from 'focus-trap-react';
 import { Menu, Search, ShoppingBag, User, X } from 'lucide-react';
@@ -62,7 +63,7 @@ export default function Header({ onSearch }: { onSearch: () => void }) {
             <Link to="/" className="flex items-center">
               <img
                 decoding="async"
-                fetchPriority="high"
+                {...fetchPriority('high')}
                 src="/assets/images/nerve-logo-480.webp"
                 srcSet="/assets/images/nerve-logo-480.webp 480w, /assets/images/nerve-logo.webp 960w"
                 sizes="240px"
