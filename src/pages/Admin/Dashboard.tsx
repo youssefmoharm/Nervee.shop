@@ -12,8 +12,6 @@ import { KPICard, LoadingState, EmptyState } from '../../components/Admin/Common
 import { useAdmin } from '../../context/AdminContext';
 import { adminService } from '../../services/adminService';
 import {
-  aggregateBestSellers,
-  buildDailySeries,
   mapDashboardRow,
   type BestSeller,
   type DashboardStats,
@@ -115,19 +113,19 @@ export default function AdminDashboard() {
           .order('created_at', { ascending: false })
           .limit(8),
         adminService.listLowStock(8),
-        supabase
-          .from('orders')
-          .select('created_at, total, status')
-          .gte('created_at', startIso)
-          .lte('created_at', endIso)
-          .order('created_at', { ascending: true })
-          .limit(1000),
-        supabase
-          .from('order_items')
-          .select('product_id, product_name, quantity, subtotal, created_at, orders(status)')
-          .gte('created_at', startIso)
-          .order('created_at', { ascending: false })
-          .limit(1500),
+        // FIX P1: Use server-side aggregation RPC instead of client-side .limit(1000)
+        // This prevents data truncation as order volume grows
+        supabase.rpc('get_daily_sales_summary', {
+          p_start_date: startIso,
+          p_end_date: endIso,
+        }),
+        // FIX P1: Use server-side best sellers RPC instead of client-side .limit(1500)
+        // This provides accurate aggregation for dashboard
+        supabase.rpc('get_best_sellers', {
+          p_limit: 10,
+          p_start_date: startIso,
+          p_end_date: endIso,
+        }),
       ]);
 
       if (overview.error) throw overview.error;
@@ -140,14 +138,35 @@ export default function AdminDashboard() {
       setStats(mapped);
       setRecentOrders((recent.data as RecentOrder[]) ?? []);
       setLowStock(low);
-      setSeries(
-        buildDailySeries(
-          (trend.data as { created_at: string; total: number; status: string }[]) ?? [],
-          dateRange.start,
-          dateRange.end,
-        ),
-      );
-      setBestSellers(aggregateBestSellers((items.data as never[]) ?? []));
+
+      // FIX P1: Convert server-side aggregation RPC response (get_daily_sales_summary)
+      // to the daily series format expected by charts
+      const dailySummary =
+        (trend.data as { date: string; revenue: number; orders: number; units_sold: number }[]) ??
+        [];
+      const dailyPoints: DailyPoint[] = dailySummary.map(row => ({
+        date: row.date,
+        revenue: row.revenue,
+        orders: row.orders,
+      }));
+      setSeries(dailyPoints);
+
+      // FIX P1: Convert server-side aggregation RPC response (get_best_sellers)
+      // to the BestSeller format expected by the component
+      const bestSellersData =
+        (items.data as {
+          product_id: string;
+          product_name: string;
+          quantity: number;
+          revenue: number;
+        }[]) ?? [];
+      const bestSellersFormatted: BestSeller[] = bestSellersData.map(item => ({
+        productId: item.product_id,
+        name: item.product_name,
+        quantity: Number(item.quantity),
+        revenue: Number(item.revenue),
+      }));
+      setBestSellers(bestSellersFormatted);
     } catch (err) {
       setError(err as Error);
       logError('Failed to load dashboard stats:', err);
