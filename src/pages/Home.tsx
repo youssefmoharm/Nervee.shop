@@ -25,7 +25,13 @@ import { SectionErrorBoundary } from '../components/ErrorBoundary';
 import { FREE_SHIPPING_THRESHOLD } from '../lib/storeConfig';
 import { formatEGP } from '../lib/format';
 import { useI18n } from '../lib/i18n';
-import { safeLink, useSiteContent } from '../lib/siteContent';
+import {
+  safeLink,
+  useSiteContent,
+  useSiteContentState,
+  type ProductPick,
+} from '../lib/siteContent';
+import { SocialGrid, TileGrid, usablePosts, usableTiles } from '../components/HomeTiles';
 import ContentLink from '../components/ContentLink';
 import ResponsiveImage, { toObjectPosition } from '../components/ResponsiveImage';
 import { useCatalogFacets, withProducts } from '../hooks/useCatalogFacets';
@@ -46,6 +52,74 @@ const socialTiles = [
   { id: 'ig-5', label: 'Fit check' },
   { id: 'ig-6', label: 'Community' },
 ];
+
+/** Valid product picks, without repeats, in the admin's order. */
+function pickedSlugs(items: ProductPick[]): string[] {
+  const slugs = items
+    .map(p => (typeof p.product === 'string' ? p.product.trim() : ''))
+    .filter(slug => /^[a-z0-9][a-z0-9-]*$/.test(slug));
+  return [...new Set(slugs)];
+}
+
+/** slug → admin thumbnail (only safe URLs). */
+function thumbnails(items: ProductPick[]): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const p of items) {
+    const img = safeLink(p.image);
+    if (img && typeof p.product === 'string' && !out.has(p.product)) out.set(p.product, img);
+  }
+  return out;
+}
+
+/**
+ * Products the admin picked, or the automatic list when none are picked. The
+ * automatic list is requested at once, alongside the published content, so a
+ * store without picks loads as fast as before; nothing is shown until the
+ * content is known, so automatic products never flash before the picks.
+ */
+function useHomeProducts(
+  ready: boolean,
+  picks: ProductPick[],
+  automatic: () => Promise<Product[]>,
+  label: string,
+) {
+  const slugKey = pickedSlugs(picks).join(',');
+  const [auto] = useState(() => {
+    const p = automatic();
+    p.catch(() => undefined); // handled where it is used
+    return p;
+  });
+  const [state, setState] = useState<{ products: Product[]; loading: boolean; error: boolean }>({
+    products: [],
+    loading: true,
+    error: false,
+  });
+  useEffect(() => {
+    if (!ready) return;
+    let mounted = true;
+    const wanted = slugKey ? slugKey.split(',') : [];
+    const load = wanted.length
+      ? productService
+          .getBySlugs(wanted)
+          // Every picked product was removed or hidden: fall back to automatic.
+          .then(picked => (picked.length > 0 ? picked : auto))
+      : auto;
+    load
+      .then(data => {
+        if (mounted) setState({ products: data ?? [], loading: false, error: false });
+      })
+      .catch(error => {
+        if (!mounted) return;
+        logError(`Failed to load ${label}:`, error);
+        // Never substitute demo products: buyers must not see fake inventory (BUG-07).
+        setState({ products: [], loading: false, error: true });
+      });
+    return () => {
+      mounted = false;
+    };
+  }, [ready, slugKey, auto, label]);
+  return state;
+}
 
 const productGridClass = 'grid grid-cols-2 md:grid-cols-4 gap-x-5 gap-y-10';
 
@@ -192,7 +266,7 @@ function PromoBanner() {
 export default function Home() {
   const { t } = useI18n();
   // Section toggles, promo banner and social links: Admin → Content.
-  const sections = useSiteContent('home_sections');
+  const { value: sections, ready: sectionsReady } = useSiteContentState('home_sections');
   const instagram = safeLink(useSiteContent('social').instagram);
   const instagramLabel = (() => {
     try {
@@ -210,12 +284,31 @@ export default function Home() {
     ogImage: 'https://www.nerveey.shop/og-image.png',
   });
 
-  const [newDrop, setNewDrop] = useState<Product[]>([]);
-  const [bestSellers, setBestSellers] = useState<Product[]>([]);
-  const [newDropError, setNewDropError] = useState(false);
-  const [bestSellersError, setBestSellersError] = useState(false);
-  const [loadingNewDrop, setLoadingNewDrop] = useState(true);
-  const [loadingBestSellers, setLoadingBestSellers] = useState(true);
+  const {
+    products: newDrop,
+    loading: loadingNewDrop,
+    error: newDropError,
+  } = useHomeProducts(
+    sectionsReady,
+    sections.new_drop_items,
+    () => productService.getNewDrop(),
+    'new drop',
+  );
+  const {
+    products: bestSellers,
+    loading: loadingBestSellers,
+    error: bestSellersError,
+  } = useHomeProducts(
+    sectionsReady,
+    sections.best_seller_items,
+    () => productService.getBestSellers(),
+    'best sellers',
+  );
+  const newDropThumbs = thumbnails(sections.new_drop_items);
+  const bestSellerThumbs = thumbnails(sections.best_seller_items);
+  const collectionTiles = usableTiles(sections.collection_items);
+  const pickedCategoryTiles = usableTiles(sections.category_items);
+  const wildPosts = usablePosts(sections.in_the_wild_items);
   // Category tiles that would open an empty page are left out; empty
   // collections stay, marked Coming soon.
   const facets = useCatalogFacets();
@@ -237,54 +330,6 @@ export default function Home() {
       url: `https://www.nerveey.shop/product/${p.slug}`,
     })),
   });
-
-  useEffect(() => {
-    let mounted = true;
-    productService
-      .getNewDrop()
-      .then(data => {
-        if (!mounted) return;
-        if (import.meta.env.DEV) {
-          console.info(`[Home] New Drop loaded: ${data?.length ?? 0} products`);
-        }
-        setNewDrop(data ?? []);
-        setNewDropError(false);
-        setLoadingNewDrop(false);
-      })
-      .catch(error => {
-        if (!mounted) return;
-        logError('Failed to load new drop:', error);
-        // Never substitute demo products: buyers must not see fake inventory (BUG-07).
-        setNewDrop([]);
-        setNewDropError(true);
-        setLoadingNewDrop(false);
-      });
-    return () => {
-      mounted = false;
-    };
-  }, []);
-
-  useEffect(() => {
-    let mounted = true;
-    productService
-      .getBestSellers()
-      .then(data => {
-        if (!mounted) return;
-        setBestSellers(data ?? []);
-        setBestSellersError(false);
-        setLoadingBestSellers(false);
-      })
-      .catch(error => {
-        if (!mounted) return;
-        logError('Failed to load best sellers:', error);
-        setBestSellers([]);
-        setBestSellersError(true);
-        setLoadingBestSellers(false);
-      });
-    return () => {
-      mounted = false;
-    };
-  }, []);
 
   return (
     <>
@@ -338,7 +383,7 @@ export default function Home() {
               ) : newDrop.length > 0 ? (
                 <div className={productGridClass}>
                   {newDrop.slice(0, 8).map(p => (
-                    <ProductCard key={p.id} product={p} />
+                    <ProductCard key={p.id} product={p} thumbnail={newDropThumbs.get(p.slug)} />
                   ))}
                 </div>
               ) : (
@@ -374,60 +419,89 @@ export default function Home() {
               </h2>
             </div>
             <div className="px-1 md:px-8">
-              <CollectionPanels collections={collectionList} facets={facets} />
+              {!sectionsReady ? (
+                <div className="grid grid-cols-1 gap-1 sm:grid-cols-3" aria-hidden="true">
+                  {Array.from({ length: 3 }).map((_, i) => (
+                    <div key={i} className="aspect-[3/4] animate-pulse bg-navy-2" />
+                  ))}
+                </div>
+              ) : collectionTiles.length > 0 ? (
+                <TileGrid
+                  tiles={collectionTiles}
+                  gridClass="grid grid-cols-1 gap-1 sm:grid-cols-3"
+                  aspectClass="aspect-[3/4]"
+                  sizes="(min-width: 640px) 33vw, 100vw"
+                  testId="home-collection-tiles"
+                  tone="dark"
+                />
+              ) : (
+                <CollectionPanels collections={collectionList} facets={facets} />
+              )}
             </div>
           </div>
         </section>
       )}
 
       {/* 5 — Shop by category */}
-      {sections.show_categories && visibleCategories.length > 0 && (
-        <section
-          className="bg-white text-navy py-16 md:py-24 px-5 md:px-8"
-          aria-labelledby="categories-heading"
-        >
-          <div className="mx-auto max-w-[1600px]">
-            <SectionHeading
-              id="categories-heading"
-              eyebrow="Browse"
-              title="Shop by Category"
-              href="/shop"
-              linkLabel="Shop all"
-            />
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-              {visibleCategories.map((c, i) => (
-                <Link
-                  key={c.name}
-                  to={`/shop?category=${encodeURIComponent(c.name)}`}
-                  className="group relative aspect-[3/4] overflow-hidden block bg-navy focus-visible:outline focus-visible:outline-2 focus-visible:outline-navy focus-visible:outline-offset-4"
-                >
-                  <div
-                    className={`absolute inset-0 ${
-                      i % 2 === 0 ? 'nv-checker-inv' : 'nv-checker'
-                    } opacity-25`}
-                    aria-hidden="true"
-                  />
-                  <div
-                    className="absolute inset-0 bg-navy/70 group-hover:bg-navy/45 transition-colors duration-500"
-                    aria-hidden="true"
-                  />
-                  <div className="absolute inset-0 flex items-end p-4">
-                    <span className="nv-heading text-xl md:text-2xl text-white leading-tight">
-                      {c.name}
-                    </span>
-                  </div>
-                  <span
-                    className="absolute bottom-4 end-4 text-white opacity-0 group-hover:opacity-100 transition-opacity"
-                    aria-hidden="true"
-                  >
-                    <ArrowRight size={16} />
-                  </span>
-                </Link>
-              ))}
+      {sections.show_categories &&
+        sectionsReady &&
+        (pickedCategoryTiles.length > 0 || visibleCategories.length > 0) && (
+          <section
+            className="bg-white text-navy py-16 md:py-24 px-5 md:px-8"
+            aria-labelledby="categories-heading"
+          >
+            <div className="mx-auto max-w-[1600px]">
+              <SectionHeading
+                id="categories-heading"
+                eyebrow="Browse"
+                title="Shop by Category"
+                href="/shop"
+                linkLabel="Shop all"
+              />
+              {pickedCategoryTiles.length > 0 ? (
+                <TileGrid
+                  tiles={pickedCategoryTiles}
+                  gridClass="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4"
+                  aspectClass="aspect-[3/4]"
+                  sizes="(min-width: 1024px) 16vw, (min-width: 768px) 33vw, 50vw"
+                  testId="home-category-tiles"
+                />
+              ) : (
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+                  {visibleCategories.map((c, i) => (
+                    <Link
+                      key={c.name}
+                      to={`/shop?category=${encodeURIComponent(c.name)}`}
+                      className="group relative aspect-[3/4] overflow-hidden block bg-navy focus-visible:outline focus-visible:outline-2 focus-visible:outline-navy focus-visible:outline-offset-4"
+                    >
+                      <div
+                        className={`absolute inset-0 ${
+                          i % 2 === 0 ? 'nv-checker-inv' : 'nv-checker'
+                        } opacity-25`}
+                        aria-hidden="true"
+                      />
+                      <div
+                        className="absolute inset-0 bg-navy/70 group-hover:bg-navy/45 transition-colors duration-500"
+                        aria-hidden="true"
+                      />
+                      <div className="absolute inset-0 flex items-end p-4">
+                        <span className="nv-heading text-xl md:text-2xl text-white leading-tight">
+                          {c.name}
+                        </span>
+                      </div>
+                      <span
+                        className="absolute bottom-4 end-4 text-white opacity-0 group-hover:opacity-100 transition-opacity"
+                        aria-hidden="true"
+                      >
+                        <ArrowRight size={16} />
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              )}
             </div>
-          </div>
-        </section>
-      )}
+          </section>
+        )}
 
       {/* 6 — Best sellers */}
       {sections.show_best_sellers && (
@@ -472,8 +546,8 @@ export default function Home() {
                 </div>
               ) : bestSellers.length > 0 ? (
                 <div className={productGridClass}>
-                  {bestSellers.slice(0, 4).map(p => (
-                    <ProductCard key={p.id} product={p} />
+                  {bestSellers.slice(0, sections.best_seller_items.length > 0 ? 8 : 4).map(p => (
+                    <ProductCard key={p.id} product={p} thumbnail={bestSellerThumbs.get(p.slug)} />
                   ))}
                 </div>
               ) : (
@@ -523,7 +597,7 @@ export default function Home() {
       )}
 
       {/* 8 — Social proof → honest Instagram path (no fabricated UGC photos) */}
-      {sections.show_in_the_wild && instagram && (
+      {sections.show_in_the_wild && sectionsReady && (instagram || wildPosts.length > 0) && (
         <section className="bg-navy py-16 md:py-24 px-5 md:px-8">
           <div className="mx-auto max-w-[1600px]">
             <div className="flex flex-wrap items-end justify-between gap-4 mb-10">
@@ -531,44 +605,50 @@ export default function Home() {
                 <p className="nv-eyebrow text-white mb-2">{t('On Instagram')}</p>
                 <h2 className="nv-heading text-4xl md:text-6xl">{t('Nerve in the Wild')}</h2>
               </div>
-              <a
-                href={instagram ?? undefined}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex nv-eyebrow items-center gap-2 hover:opacity-60"
-              >
-                <Instagram size={16} aria-hidden="true" /> {instagramLabel}{' '}
-                <ArrowRight size={14} aria-hidden="true" />
-              </a>
+              {instagram && (
+                <a
+                  href={instagram}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex nv-eyebrow items-center gap-2 hover:opacity-60"
+                >
+                  <Instagram size={16} aria-hidden="true" /> {instagramLabel}{' '}
+                  <ArrowRight size={14} aria-hidden="true" />
+                </a>
+              )}
             </div>
-            <ul className="grid grid-cols-3 md:grid-cols-6 gap-1.5">
-              {socialTiles.map((tile, i) => (
-                <li key={tile.id}>
-                  <a
-                    href={instagram ?? undefined}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="group aspect-square overflow-hidden block bg-navy-2 relative focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
-                    aria-label={`${t('Nerve in the Wild')} — ${tile.label} (${t(
-                      'Open Instagram',
-                    )})`}
-                  >
-                    <div
-                      className={`absolute inset-0 ${
-                        i % 2 === 0 ? 'nv-checker-inv' : 'nv-checker'
-                      } opacity-20 group-hover:opacity-40 transition-opacity`}
-                      aria-hidden="true"
-                    />
-                    <div className="absolute inset-0 flex items-center justify-center text-white/80 group-hover:text-white transition-colors">
-                      <Instagram size={22} strokeWidth={1.5} aria-hidden="true" />
-                    </div>
-                    <span className="absolute bottom-2 start-2 text-[11px] nv-eyebrow text-white">
-                      {tile.label}
-                    </span>
-                  </a>
-                </li>
-              ))}
-            </ul>
+            {wildPosts.length > 0 ? (
+              <SocialGrid posts={wildPosts} profile={instagram} />
+            ) : (
+              <ul className="grid grid-cols-3 md:grid-cols-6 gap-1.5">
+                {socialTiles.map((tile, i) => (
+                  <li key={tile.id}>
+                    <a
+                      href={instagram ?? undefined}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="group aspect-square overflow-hidden block bg-navy-2 relative focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+                      aria-label={`${t('Nerve in the Wild')} — ${tile.label} (${t(
+                        'Open Instagram',
+                      )})`}
+                    >
+                      <div
+                        className={`absolute inset-0 ${
+                          i % 2 === 0 ? 'nv-checker-inv' : 'nv-checker'
+                        } opacity-20 group-hover:opacity-40 transition-opacity`}
+                        aria-hidden="true"
+                      />
+                      <div className="absolute inset-0 flex items-center justify-center text-white/80 group-hover:text-white transition-colors">
+                        <Instagram size={22} strokeWidth={1.5} aria-hidden="true" />
+                      </div>
+                      <span className="absolute bottom-2 start-2 text-[11px] nv-eyebrow text-white">
+                        {tile.label}
+                      </span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         </section>
       )}

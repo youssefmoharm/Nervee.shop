@@ -1,9 +1,34 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { ArrowDown, ArrowUp, History, ImagePlus, Loader2, Plus, Trash2 } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowUp,
+  ChevronDown,
+  ChevronUp,
+  History,
+  ImagePlus,
+  Loader2,
+  Plus,
+  Trash2,
+} from 'lucide-react';
 import { useToast } from '../../context/ToastContext';
 import { useAccess } from '../lib/access';
-import { CONTENT_KEYS, content as api, type ContentKey, type ContentState } from '../lib/api';
+import {
+  CONTENT_KEYS,
+  catalog,
+  content as api,
+  type ContentKey,
+  type ContentState,
+  type ProductListRow,
+} from '../lib/api';
 import { useAction, useAdminQuery } from '../lib/hooks';
 import { dateTime, relative } from '../lib/format';
 import { toAdminError } from '../lib/rpc';
@@ -14,6 +39,7 @@ import {
   safeLink,
   validateContent,
   type FieldDef,
+  type ListDef,
 } from '../../lib/siteContent';
 import ResponsiveImage, {
   resolveVariants,
@@ -162,9 +188,22 @@ function Editor({ state, onChanged }: { state: ContentState; onChanged: () => vo
     if (ok !== undefined) onChanged();
   };
 
-  const list = schema.list;
-  const items = list ? (value[list.key] as Value[] | undefined) ?? [] : [];
-  const setItems = (next: Value[]) => list && setValue(v => ({ ...v, [list.key]: next }));
+  const lists = schema.lists ?? [];
+  const listFor = (toggle: string) => lists.filter(l => l.toggle === toggle);
+  const renderList = (list: ListDef) => (
+    <ListEditor
+      key={list.key}
+      list={list}
+      items={(value[list.key] as Value[] | undefined) ?? []}
+      errors={errors}
+      onChange={next => setValue(v => ({ ...v, [list.key]: next }))}
+    />
+  );
+  const products = useAdminQuery(
+    () => catalog.list({ status: 'active', sort: 'name_asc', limit: 200, offset: 0 }),
+    [],
+    { enabled: lists.some(l => l.fields.some(f => f.kind === 'product')) },
+  );
 
   return (
     <div className="space-y-4">
@@ -204,95 +243,40 @@ function Editor({ state, onChanged }: { state: ContentState; onChanged: () => vo
             <Notice tone="info">Your role can publish drafts but not edit content.</Notice>
           </div>
         )}
-        <fieldset disabled={!canWrite} className="m-0 min-w-0 space-y-4 border-0 p-0">
-          {schema.fields.map(f => (
-            <FieldInput
-              key={f.key}
-              def={f}
-              id={`c-${f.key}`}
-              value={value[f.key]}
-              error={errors[f.key]}
-              onChange={v => setValue(prev => ({ ...prev, [f.key]: v }))}
-            />
-          ))}
-          {list && (
-            <div className="space-y-3">
-              {errors[list.key] && (
-                <p className="text-xs text-admin-bad" role="alert">
-                  {errors[list.key]}
-                </p>
-              )}
-              {items.length === 0 && (
-                <p className="text-sm text-admin-muted">No {list.label.toLowerCase()} yet.</p>
-              )}
-              {items.map((item, i) => (
-                <div key={i} className="rounded-lg border border-admin-border p-3">
-                  <div className="mb-2 flex items-center justify-between">
-                    <span className="text-xs font-medium text-admin-muted">
-                      {list.itemLabel} {i + 1}
-                    </span>
-                    <div className="flex">
-                      <IconButton
-                        label={`Move ${list.itemLabel.toLowerCase()} ${i + 1} up`}
-                        disabled={i === 0}
-                        onClick={() => setItems(swap(items, i, i - 1))}
-                        className="h-8 w-8"
-                      >
-                        <ArrowUp size={14} />
-                      </IconButton>
-                      <IconButton
-                        label={`Move ${list.itemLabel.toLowerCase()} ${i + 1} down`}
-                        disabled={i === items.length - 1}
-                        onClick={() => setItems(swap(items, i, i + 1))}
-                        className="h-8 w-8"
-                      >
-                        <ArrowDown size={14} />
-                      </IconButton>
-                      <IconButton
-                        label={`Remove ${list.itemLabel.toLowerCase()} ${i + 1}`}
-                        onClick={() => setItems(items.filter((_, j) => j !== i))}
-                        className="h-8 w-8 hover:text-admin-bad"
-                      >
-                        <Trash2 size={14} />
-                      </IconButton>
-                    </div>
-                  </div>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    {list.fields.map(f => (
-                      <FieldInput
-                        key={f.key}
-                        def={f}
-                        id={`c-${list.key}-${i}-${f.key}`}
-                        value={item[f.key]}
-                        error={errors[`${list.key}.${i}.${f.key}`]}
-                        onChange={v =>
-                          setItems(items.map((x, j) => (j === i ? { ...x, [f.key]: v } : x)))
-                        }
-                        wide={f.kind === 'textarea'}
-                      />
-                    ))}
-                  </div>
-                </div>
-              ))}
-              {items.length < list.max && (
-                <Button
-                  size="sm"
-                  icon={<Plus size={14} aria-hidden />}
-                  onClick={() =>
-                    setItems([
-                      ...items,
-                      Object.fromEntries(
-                        list.fields.map(f => [f.key, f.kind === 'boolean' ? false : '']),
-                      ),
-                    ])
-                  }
+        <ProductOptions.Provider value={products.data?.rows ?? (products.error ? null : [])}>
+          <fieldset disabled={!canWrite} className="m-0 min-w-0 space-y-4 border-0 p-0">
+            {schema.fields.map(f => {
+              const input = (
+                <FieldInput
+                  key={f.key}
+                  def={f}
+                  id={`c-${f.key}`}
+                  value={value[f.key]}
+                  error={errors[f.key]}
+                  onChange={v => setValue(prev => ({ ...prev, [f.key]: v }))}
+                />
+              );
+              const attached = listFor(f.key);
+              if (attached.length === 0) return input;
+              return (
+                <SectionPanel
+                  key={f.key}
+                  toggle={input}
+                  open={value[f.key] === true}
+                  lists={attached}
+                  value={value}
+                  hasErrors={attached.some(l =>
+                    Object.keys(errors).some(k => k === l.key || k.startsWith(`${l.key}.`)),
+                  )}
+                  testId={`content-section-${f.key}`}
                 >
-                  Add {list.itemLabel.toLowerCase()}
-                </Button>
-              )}
-            </div>
-          )}
-        </fieldset>
+                  {attached.map(renderList)}
+                </SectionPanel>
+              );
+            })}
+            {lists.filter(l => !l.toggle).map(renderList)}
+          </fieldset>
+        </ProductOptions.Provider>
         <div className="mt-5 flex flex-wrap items-center justify-end gap-2 border-t border-admin-border pt-4">
           {canWrite && hasDraft && (
             <Button variant="ghost" onClick={() => setConfirm('discard')} disabled={pending}>
@@ -360,6 +344,203 @@ function Editor({ state, onChanged }: { state: ContentState; onChanged: () => vo
   );
 }
 
+/** One home page section: its on/off switch, then (expandable) the items it shows. */
+function SectionPanel({
+  toggle,
+  open,
+  lists,
+  value,
+  hasErrors,
+  testId,
+  children,
+}: {
+  toggle: ReactNode;
+  open: boolean;
+  lists: ListDef[];
+  value: Value;
+  hasErrors: boolean;
+  testId: string;
+  children: ReactNode;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  // A problem inside a closed section opens it, so the message is seen.
+  useEffect(() => {
+    if (hasErrors) setExpanded(true);
+  }, [hasErrors]);
+  const count = lists.reduce(
+    (n, l) => n + (Array.isArray(value[l.key]) ? (value[l.key] as unknown[]).length : 0),
+    0,
+  );
+  return (
+    <div className="rounded-lg border border-admin-border" data-testid={testId}>
+      <div className="p-3">{toggle}</div>
+      <button
+        type="button"
+        aria-expanded={expanded}
+        onClick={() => setExpanded(e => !e)}
+        className="flex w-full items-center justify-between gap-2 border-t border-admin-border px-3 py-2 text-left text-xs text-admin-muted hover:bg-admin-subtle/60"
+        data-testid={`${testId}-items`}
+      >
+        <span>
+          {count === 0 ? 'Automatic items' : `${count} ${count === 1 ? 'item' : 'items'} picked`}
+          {!open && ' · section hidden'}
+        </span>
+        <span className="flex items-center gap-1 font-medium text-admin-text">
+          {expanded ? 'Hide items' : 'Edit items'}
+          {expanded ? <ChevronUp size={14} aria-hidden /> : <ChevronDown size={14} aria-hidden />}
+        </span>
+      </button>
+      {expanded && <div className="space-y-4 border-t border-admin-border p-3">{children}</div>}
+    </div>
+  );
+}
+
+/** Add, remove, reorder and edit the items of one list. */
+function ListEditor({
+  list,
+  items,
+  errors,
+  onChange,
+}: {
+  list: ListDef;
+  items: Value[];
+  errors: Record<string, string>;
+  onChange: (next: Value[]) => void;
+}) {
+  const item = list.itemLabel.toLowerCase();
+  return (
+    <div className="space-y-3" data-testid={`content-list-${list.key}`}>
+      {list.toggle && <p className="text-sm font-medium text-admin-text">{list.label}</p>}
+      {errors[list.key] && (
+        <p className="text-xs text-admin-bad" role="alert">
+          {errors[list.key]}
+        </p>
+      )}
+      {items.length === 0 && (
+        <p className="text-sm text-admin-muted">
+          {list.hint ?? `No ${list.label.toLowerCase()} yet.`}
+        </p>
+      )}
+      {items.map((it, i) => (
+        <div key={i} className="rounded-lg border border-admin-border p-3">
+          <div className="mb-2 flex items-center justify-between">
+            <span className="text-xs font-medium text-admin-muted">
+              {list.itemLabel} {i + 1}
+            </span>
+            <div className="flex">
+              <IconButton
+                label={`Move ${item} ${i + 1} up`}
+                disabled={i === 0}
+                onClick={() => onChange(swap(items, i, i - 1))}
+                className="h-8 w-8"
+              >
+                <ArrowUp size={14} />
+              </IconButton>
+              <IconButton
+                label={`Move ${item} ${i + 1} down`}
+                disabled={i === items.length - 1}
+                onClick={() => onChange(swap(items, i, i + 1))}
+                className="h-8 w-8"
+              >
+                <ArrowDown size={14} />
+              </IconButton>
+              <IconButton
+                label={`Remove ${item} ${i + 1}`}
+                onClick={() => onChange(items.filter((_, j) => j !== i))}
+                className="h-8 w-8 hover:text-admin-bad"
+              >
+                <Trash2 size={14} />
+              </IconButton>
+            </div>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {list.fields.map(f => (
+              <FieldInput
+                key={f.key}
+                def={f}
+                id={`c-${list.key}-${i}-${f.key}`}
+                value={it[f.key]}
+                error={errors[`${list.key}.${i}.${f.key}`]}
+                onChange={v => onChange(items.map((x, j) => (j === i ? { ...x, [f.key]: v } : x)))}
+                wide={f.kind === 'textarea'}
+              />
+            ))}
+          </div>
+        </div>
+      ))}
+      {items.length < list.max ? (
+        <Button
+          size="sm"
+          icon={<Plus size={14} aria-hidden />}
+          data-testid={`content-add-${list.key}`}
+          onClick={() =>
+            onChange([
+              ...items,
+              Object.fromEntries(list.fields.map(f => [f.key, f.kind === 'boolean' ? false : ''])),
+            ])
+          }
+        >
+          Add {item}
+        </Button>
+      ) : (
+        <p className="text-xs text-admin-muted">
+          {list.max} {list.label.toLowerCase()} at most.
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Active products for the product picker; null when the list could not be read. */
+const ProductOptions = createContext<ProductListRow[] | null>([]);
+
+function ProductPicker({
+  id,
+  value,
+  onChange,
+}: {
+  id: string;
+  value: string;
+  onChange: (v: string) => void;
+}) {
+  const options = useContext(ProductOptions);
+  // Without access to the product list (role or network), the slug is typed.
+  if (options === null)
+    return (
+      <Input
+        id={id}
+        value={value}
+        maxLength={200}
+        placeholder="product-slug"
+        onChange={e => onChange(e.target.value.trim().toLowerCase())}
+      />
+    );
+  const current = options.find(p => p.slug === value);
+  return (
+    <div className="flex items-center gap-2">
+      <div className="h-12 w-10 shrink-0 overflow-hidden rounded border border-admin-border bg-admin-subtle">
+        {current?.image && (
+          <img src={current.image} alt="" className="h-full w-full object-cover" />
+        )}
+      </div>
+      <Select
+        id={id}
+        value={value}
+        onChange={e => onChange(e.target.value)}
+        className="min-w-0 flex-1"
+      >
+        <option value="">Choose a product…</option>
+        {value && !current && <option value={value}>{value} (not on sale)</option>}
+        {options.map(p => (
+          <option key={p.id} value={p.slug}>
+            {p.name}
+          </option>
+        ))}
+      </Select>
+    </div>
+  );
+}
+
 function swap<T>(list: T[], a: number, b: number): T[] {
   const next = [...list];
   [next[a], next[b]] = [next[b], next[a]];
@@ -391,7 +572,7 @@ function FieldInput({
       />
     );
   const text = typeof value === 'string' ? value : '';
-  const counter = def.max ? `${text.length}/${def.max}` : undefined;
+  const counter = def.max && def.kind !== 'product' ? `${text.length}/${def.max}` : undefined;
   const hint = [def.hint, counter].filter(Boolean).join(' · ') || undefined;
   return (
     <Field
@@ -410,6 +591,8 @@ function FieldInput({
           value={text}
           onChange={e => onChange(e.target.value)}
         />
+      ) : def.kind === 'product' ? (
+        <ProductPicker id={id} value={text} onChange={onChange} />
       ) : def.kind === 'image' ? (
         <ImageField id={id} value={text} onChange={onChange} variant={def.variant} />
       ) : def.kind === 'select' ? (
@@ -633,6 +816,19 @@ function Preview({ keyName, value }: { keyName: ContentKey; value: Value }) {
               <dt className="text-xs text-admin-muted">{f.label}</dt>
               <dd className="text-admin-text">
                 {f.kind === 'boolean' ? (value[f.key] ? 'Shown' : 'Hidden') : s(f.key) || '—'}
+                {CONTENT_SCHEMAS[keyName].lists
+                  ?.filter(l => l.toggle === f.key)
+                  .map(l => {
+                    const n = Array.isArray(value[l.key]) ? (value[l.key] as unknown[]).length : 0;
+                    return (
+                      <span key={l.key} className="text-admin-muted">
+                        {' · '}
+                        {n === 0
+                          ? 'automatic'
+                          : `${n} ${l.itemLabel.toLowerCase()}${n === 1 ? '' : 's'}`}
+                      </span>
+                    );
+                  })}
               </dd>
             </div>
           ))}

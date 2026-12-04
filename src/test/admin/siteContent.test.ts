@@ -120,3 +120,58 @@ describe('responsive banner images', () => {
     expect(merged.image_position).toBe('center');
   });
 });
+
+describe('home page section items', () => {
+  it('defaults every section to automatic content', () => {
+    const d = CONTENT_DEFAULTS.home_sections;
+    expect(d.new_drop_items).toEqual([]);
+    expect(d.collection_items).toEqual([]);
+    expect(d.category_items).toEqual([]);
+    expect(d.best_seller_items).toEqual([]);
+    expect(d.in_the_wild_items).toEqual([]);
+  });
+
+  it('keeps old published toggles working and reads new item lists', () => {
+    const old = mergeContent('home_sections', { show_trust: false });
+    expect(old.show_trust).toBe(false);
+    expect(old.new_drop_items).toEqual([]);
+    const merged = mergeContent('home_sections', {
+      new_drop_items: [{ product: 'black-tee', image: 'https://x.supabase.co/a.jpg' }, 'junk'],
+      category_items: 'not-a-list',
+    });
+    expect(merged.new_drop_items).toEqual([
+      { product: 'black-tee', image: 'https://x.supabase.co/a.jpg' },
+    ]);
+    expect(merged.category_items).toEqual([]);
+  });
+
+  it('validates product picks, tiles and Instagram photos', () => {
+    expect(
+      validateContent('home_sections', {
+        new_drop_items: [{ product: 'black-tee', image: '' }],
+        collection_items: [{ title: 'Core', link: '/collections/core-essentials' }],
+        in_the_wild_items: [{ image: 'https://x.supabase.co/p.jpg', link: '' }],
+      }),
+    ).toEqual({});
+    const e = validateContent('home_sections', {
+      new_drop_items: [{ product: '' }, { product: 'Bad Slug!' }],
+      best_seller_items: [{ product: 'tee', image: 'javascript:alert(1)' }],
+      category_items: [{ title: '', link: 'http://insecure.example' }],
+      in_the_wild_items: [{ image: '', link: '/local' }],
+    });
+    expect(e['new_drop_items.0.product']).toBeDefined();
+    expect(e['new_drop_items.1.product']).toBeDefined();
+    expect(e['best_seller_items.0.image']).toBeDefined();
+    expect(e['category_items.0.title']).toBeDefined();
+    expect(e['category_items.0.link']).toBeDefined();
+    expect(e['in_the_wild_items.0.image']).toBeDefined();
+    expect(e['in_the_wild_items.0.link']).toBeDefined();
+  });
+
+  it('caps how many items a section takes', () => {
+    const many = Array(9).fill({ product: 'tee' });
+    expect(validateContent('home_sections', { new_drop_items: many }).new_drop_items).toContain(
+      '8',
+    );
+  });
+});
