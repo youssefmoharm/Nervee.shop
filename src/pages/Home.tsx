@@ -71,7 +71,12 @@ function thumbnails(items: ProductPick[]): Map<string, string> {
   return out;
 }
 
-/** Products the admin picked, or the automatic list when none are picked. */
+/**
+ * Products the admin picked, or the automatic list when none are picked. The
+ * automatic list is requested at once, alongside the published content, so a
+ * store without picks loads as fast as before; nothing is shown until the
+ * content is known, so automatic products never flash before the picks.
+ */
 function useHomeProducts(
   ready: boolean,
   picks: ProductPick[],
@@ -79,24 +84,26 @@ function useHomeProducts(
   label: string,
 ) {
   const slugKey = pickedSlugs(picks).join(',');
+  const [auto] = useState(() => {
+    const p = automatic();
+    p.catch(() => undefined); // handled where it is used
+    return p;
+  });
   const [state, setState] = useState<{ products: Product[]; loading: boolean; error: boolean }>({
     products: [],
     loading: true,
     error: false,
   });
   useEffect(() => {
-    // Wait for the published content, so automatic products never flash
-    // before the admin's picks.
     if (!ready) return;
     let mounted = true;
-    setState(s => ({ ...s, loading: true }));
     const wanted = slugKey ? slugKey.split(',') : [];
     const load = wanted.length
       ? productService
           .getBySlugs(wanted)
           // Every picked product was removed or hidden: fall back to automatic.
-          .then(picked => (picked.length > 0 ? picked : automatic()))
-      : automatic();
+          .then(picked => (picked.length > 0 ? picked : auto))
+      : auto;
     load
       .then(data => {
         if (mounted) setState({ products: data ?? [], loading: false, error: false });
@@ -110,9 +117,7 @@ function useHomeProducts(
     return () => {
       mounted = false;
     };
-    // `automatic` and `label` are fixed per call site.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, slugKey]);
+  }, [ready, slugKey, auto, label]);
   return state;
 }
 

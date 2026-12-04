@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { supabase } from './supabase';
+import { isSupabaseConfigured, supabase } from './supabase';
 
 /**
  * Storefront content managed from the admin (tables site_content /
@@ -601,6 +601,8 @@ let cache: Promise<Partial<Record<ContentKey, unknown>>> | null = null;
 function loadPublished(): Promise<Partial<Record<ContentKey, unknown>>> {
   if (!cache) {
     cache = (async () => {
+      // No backend configured (local preview, CI): the defaults stand, no request.
+      if (!isSupabaseConfigured) return {};
       const { data, error } = await supabase.from('site_content').select('key, content');
       if (error) return {};
       const out: Partial<Record<ContentKey, unknown>> = {};
