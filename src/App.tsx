@@ -1,5 +1,5 @@
 ﻿import { Suspense, lazy, useState, useEffect } from 'react';
-import { Routes, Route, useLocation, Link } from 'react-router-dom';
+import { Routes, Route, useLocation } from 'react-router-dom';
 import Header from './components/Header';
 import Footer from './components/Footer';
 import Loader from './components/Loader';
@@ -12,7 +12,6 @@ import CrispChat from './components/CrispChat';
 import CookieConsent, { getCookieConsent } from './components/CookieConsent';
 import ScrollToTop from './components/ScrollToTop';
 import ProtectedRoute from './components/ProtectedRoute';
-import AdminRoute from './components/AdminRoute';
 import { ErrorBoundary, ErrorFallback } from './components/ErrorBoundary';
 import { CartProvider } from './context/CartContext';
 import { WishlistProvider } from './context/WishlistContext';
@@ -20,7 +19,6 @@ import { BrowsingHistoryProvider } from './context/BrowsingHistoryContext';
 import { ToastProvider } from './context/ToastContext';
 import { QuickViewProvider } from './context/QuickViewContext';
 import { ComparisonProvider } from './context/ComparisonContext';
-import { AdminProvider } from './context/AdminContext';
 import ComparisonWidget from './components/ComparisonWidget';
 import FloatingDock from './components/FloatingDock';
 import { initSentry, trackError } from './lib/sentry';
@@ -28,6 +26,7 @@ import { initAnalytics, usePageTracking } from './lib/analytics';
 import { initPerformanceMonitoring } from './lib/performance';
 import { useAbandonedCartRecovery } from './hooks/useAbandonedCartRecovery';
 import { useI18n } from './lib/i18n';
+import { ANNOUNCEMENT_HEIGHT_CLASS, useAnnouncement } from './components/AnnouncementBar';
 
 import Home from './pages/Home';
 const Shop = lazy(() => import('./pages/Shop'));
@@ -66,16 +65,7 @@ const AccountWishlist = lazy(() => import('./pages/Account/Wishlist'));
 
 // Lazy-loaded: the admin dashboard is a distinct, heavier bundle that only
 // admins ever visit, so it shouldn't add to the storefront's initial load.
-const AdminDashboard = lazy(() => import('./pages/Admin/Dashboard'));
-const AdminProducts = lazy(() => import('./pages/Admin/Products'));
-const AdminProductForm = lazy(() => import('./pages/Admin/ProductForm'));
-const AdminOrders = lazy(() => import('./pages/Admin/Orders'));
-const AdminCustomers = lazy(() => import('./pages/Admin/Customers'));
-const AdminCustomerDetail = lazy(() => import('./pages/Admin/CustomerDetail'));
-const AdminContacts = lazy(() => import('./pages/Admin/Contacts'));
-const AdminNewsletter = lazy(() => import('./pages/Admin/Newsletter'));
-const AdminDiscounts = lazy(() => import('./pages/Admin/Discounts'));
-const AdminReturns = lazy(() => import('./pages/Admin/Returns'));
+const AdminApp = lazy(() => import('./admin/AdminApp'));
 
 function AdminFallback() {
   return (
@@ -101,6 +91,7 @@ function StorefrontChrome({
   const [chatbotOpen, setChatbotOpen] = useState(false);
   const [showChatTrigger, setShowChatTrigger] = useState(false);
   const { t } = useI18n();
+  const announcement = useAnnouncement();
 
   useEffect(() => {
     setShowChatTrigger(getCookieConsent() !== null);
@@ -129,6 +120,7 @@ function StorefrontChrome({
       <ProductQuickView />
       <CrispChat />
       <CookieConsent />
+      {announcement && <div className={ANNOUNCEMENT_HEIGHT_CLASS} aria-hidden="true" />}
       <main id="main">{children}</main>
       <Footer />
 
@@ -288,111 +280,9 @@ function AppContent() {
         <Route
           path="/admin/*"
           element={
-            <AdminProvider>
-              <Suspense fallback={<AdminFallback />}>
-                <Routes>
-                  <Route
-                    index
-                    element={
-                      <AdminRoute>
-                        <AdminDashboard />
-                      </AdminRoute>
-                    }
-                  />
-                  <Route
-                    path="products"
-                    element={
-                      <AdminRoute>
-                        <AdminProducts />
-                      </AdminRoute>
-                    }
-                  />
-                  <Route
-                    path="products/:id"
-                    element={
-                      <AdminRoute>
-                        <AdminProductForm />
-                      </AdminRoute>
-                    }
-                  />
-                  <Route
-                    path="orders"
-                    element={
-                      <AdminRoute>
-                        <AdminOrders />
-                      </AdminRoute>
-                    }
-                  />
-                  <Route
-                    path="customers"
-                    element={
-                      <AdminRoute>
-                        <AdminCustomers />
-                      </AdminRoute>
-                    }
-                  />
-                  <Route
-                    path="customers/:id"
-                    element={
-                      <AdminRoute>
-                        <AdminCustomerDetail />
-                      </AdminRoute>
-                    }
-                  />
-                  <Route
-                    path="contacts"
-                    element={
-                      <AdminRoute>
-                        <AdminContacts />
-                      </AdminRoute>
-                    }
-                  />
-                  <Route
-                    path="newsletter"
-                    element={
-                      <AdminRoute>
-                        <AdminNewsletter />
-                      </AdminRoute>
-                    }
-                  />
-                  <Route
-                    path="discounts"
-                    element={
-                      <AdminRoute>
-                        <AdminDiscounts />
-                      </AdminRoute>
-                    }
-                  />
-                  <Route
-                    path="returns"
-                    element={
-                      <AdminRoute>
-                        <AdminReturns />
-                      </AdminRoute>
-                    }
-                  />
-                  <Route
-                    path="*"
-                    element={
-                      <AdminRoute>
-                        <div className="min-h-[60vh] flex flex-col items-center justify-center text-center px-5">
-                          <h1 className="nv-heading text-4xl mb-3">Admin page not found</h1>
-                          <p className="text-navy/60 mb-6">
-                            The admin page you&apos;re looking for doesn&apos;t exist.
-                          </p>
-                          <Link
-                            to="/admin"
-                            className="inline-block bg-navy text-white nv-eyebrow px-6 py-3 hover:bg-navy-2 transition-colors"
-                          >
-                            Back to Admin Dashboard
-                          </Link>
-                        </div>
-                      </AdminRoute>
-                    }
-                  />
-                </Routes>
-              </Suspense>
-            </AdminProvider>
+            <Suspense fallback={<AdminFallback />}>
+              <AdminApp />
+            </Suspense>
           }
         />
 

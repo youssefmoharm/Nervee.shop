@@ -29,6 +29,7 @@ import debug from 'debug';
 const log = debug('nerve:analytics');
 
 import { GtagArgs, FbqArgs, AnalyticsEventParameters } from './integration-types';
+import { storefrontEvents } from './firstPartyEvents';
 
 declare global {
   interface Window {
@@ -876,6 +877,8 @@ export function usePageTracking() {
 
   useEffect(() => {
     trackPageView(document.title, location.pathname);
+    // First-party copy for the admin conversion funnel (consent-gated inside).
+    storefrontEvents.pageView(location.pathname);
   }, [location]);
 }
 
@@ -891,6 +894,7 @@ export const ecommerce = {
     price: number,
     itemListName?: string,
   ) => {
+    storefrontEvents.productView(productId);
     trackEcommerce(
       {
         event_name: 'view_item',
@@ -917,6 +921,7 @@ export const ecommerce = {
     variant?: string,
     category?: string,
   ) => {
+    storefrontEvents.addToCart(productId, quantity);
     trackEcommerce({
       event_name: 'add_to_cart',
       product_id: productId,
@@ -961,6 +966,7 @@ export const ecommerce = {
   },
 
   beginCheckout: (value: number, items?: EcommerceItem[], coupon?: string) => {
+    storefrontEvents.beginCheckout();
     trackEcommerce({
       event_name: 'begin_checkout',
       value,

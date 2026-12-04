@@ -1,4 +1,5 @@
--- Admin RLS policies on customers / order_items (migration 038, audit SEC-01)
+-- Admin RLS policies on customers / order_items (migration 038, audit SEC-01;
+-- permission-based since migration 069)
 --
 -- Guards the regression that broke Admin → Customers, the Dashboard customer
 -- count, review-author embeds for admins, and admin order line-item reads:
@@ -19,11 +20,11 @@ BEGIN
   SELECT COUNT(*) INTO v_count
   FROM pg_policies
   WHERE (tablename, policyname) IN (
-      ('customers', 'Admins can view all customers'),
-      ('order_items', 'Admins can view all order items')
+      ('customers', 'Customer viewers read customers'),
+      ('order_items', 'Order viewers read order items')
     )
     AND cmd = 'SELECT'
-    AND qual::text LIKE '%admin_users%';
+    AND qual::text LIKE '%admin_has_permission%';
 
   IF v_count <> 2 THEN
     RAISE EXCEPTION 'FAIL: expected admin SELECT policies on customers + order_items (found %)', v_count;
@@ -43,7 +44,7 @@ BEGIN
                     'refunds', 'order_status_history']) AS t
   WHERE NOT EXISTS (
     SELECT 1 FROM pg_policies p
-    WHERE p.tablename = t AND p.qual::text LIKE '%admin_users%'
+    WHERE p.tablename = t AND p.qual::text LIKE '%admin_has_permission%'
   );
 
   IF v_missing IS NOT NULL THEN

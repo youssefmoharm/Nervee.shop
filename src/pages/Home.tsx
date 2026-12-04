@@ -23,6 +23,8 @@ import { SectionErrorBoundary } from '../components/ErrorBoundary';
 import { FREE_SHIPPING_THRESHOLD } from '../lib/storeConfig';
 import { formatEGP } from '../lib/format';
 import { useI18n } from '../lib/i18n';
+import { safeLink, useSiteContent } from '../lib/siteContent';
+import ContentLink from '../components/ContentLink';
 
 const categoryTiles = categories
   .slice(1)
@@ -137,8 +139,59 @@ const trustItems = [
   },
 ] as const;
 
+/** Admin-managed campaign banner; renders nothing unless published and enabled. */
+function PromoBanner() {
+  const promo = useSiteContent('promo_banner');
+  if (!promo.enabled || !promo.title.trim()) return null;
+  const image = safeLink(promo.image);
+  const cta = safeLink(promo.cta_link);
+  return (
+    <section
+      className="bg-mist text-navy px-5 md:px-8 py-10 md:py-14"
+      aria-labelledby="promo-banner-heading"
+      data-testid="promo-banner"
+    >
+      <div className="mx-auto max-w-[1600px] flex flex-col md:flex-row md:items-center gap-6 md:gap-10">
+        {image && (
+          <img
+            src={image}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            className="w-full md:w-80 aspect-[4/3] object-cover"
+          />
+        )}
+        <div className="flex-1">
+          <h2 id="promo-banner-heading" className="nv-heading text-3xl md:text-5xl mb-3">
+            {promo.title}
+          </h2>
+          {promo.text && <p className="text-navy/70 max-w-2xl mb-5">{promo.text}</p>}
+          {cta && promo.cta_label && (
+            <ContentLink
+              to={cta}
+              className="inline-flex items-center gap-2 bg-navy text-white nv-eyebrow px-7 py-3.5 hover:bg-navy-2 transition-colors"
+            >
+              {promo.cta_label} <ArrowRight size={14} aria-hidden="true" />
+            </ContentLink>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export default function Home() {
   const { t } = useI18n();
+  const sections = useSiteContent('home_sections');
+  const instagram = safeLink(useSiteContent('social').instagram);
+  const instagramLabel = (() => {
+    try {
+      const seg = instagram ? new URL(instagram).pathname.split('/').filter(Boolean)[0] : '';
+      return seg ? `@${seg}` : 'Instagram';
+    } catch {
+      return 'Instagram';
+    }
+  })();
   useSEO({
     title: 'NERVE — Cool but Chic | Contemporary Egyptian Concept Store',
     description:
@@ -218,298 +271,318 @@ export default function Home() {
       {/* 1 — Hero */}
       <HeroCarousel />
 
+      {/* Campaign banner — Admin → Content → Promo banner */}
+      <PromoBanner />
+
       {/* 2 — New Drop / featured product grid */}
-      <section
-        className="bg-white text-navy py-16 md:py-24 px-5 md:px-8"
-        aria-labelledby="new-drop-heading"
-      >
-        <div className="mx-auto max-w-[1600px]">
-          <div className="flex items-end justify-between mb-10 md:mb-14">
-            <div>
-              <p className="nv-eyebrow text-navy/70 mb-2">{t('Just Landed')}</p>
-              <h2 id="new-drop-heading" className="nv-heading text-4xl md:text-6xl">
-                {t('The New Drop')}
-              </h2>
+      {sections.show_new_drop && (
+        <section
+          className="bg-white text-navy py-16 md:py-24 px-5 md:px-8"
+          aria-labelledby="new-drop-heading"
+        >
+          <div className="mx-auto max-w-[1600px]">
+            <div className="flex items-end justify-between mb-10 md:mb-14">
+              <div>
+                <p className="nv-eyebrow text-navy/70 mb-2">{t('Just Landed')}</p>
+                <h2 id="new-drop-heading" className="nv-heading text-4xl md:text-6xl">
+                  {t('The New Drop')}
+                </h2>
+              </div>
+              <Link
+                to="/shop"
+                className="hidden sm:inline-flex nv-eyebrow items-center gap-2 hover:opacity-60"
+              >
+                {t('View All')} <ArrowRight size={14} aria-hidden="true" />
+              </Link>
             </div>
-            <Link
-              to="/shop"
-              className="hidden sm:inline-flex nv-eyebrow items-center gap-2 hover:opacity-60"
+
+            <SectionErrorBoundary
+              fallback={
+                <div className="text-center py-12">
+                  <AlertTriangle className="w-8 h-8 text-navy/30 mx-auto mb-3" aria-hidden="true" />
+                  <p className="text-navy/60 text-sm">
+                    {t('Unable to load products. Please try refreshing.')}
+                  </p>
+                </div>
+              }
             >
-              {t('View All')} <ArrowRight size={14} aria-hidden="true" />
-            </Link>
-          </div>
+              {loadingNewDrop ? (
+                <ProductGridSkeleton />
+              ) : newDropError ? (
+                <div className="text-center py-12">
+                  <AlertTriangle className="w-8 h-8 text-navy/30 mx-auto mb-3" aria-hidden="true" />
+                  <p className="text-navy/60 text-sm">
+                    {t('Unable to load products. Please try refreshing.')}
+                  </p>
+                </div>
+              ) : newDrop.length > 0 ? (
+                <div className={productGridClass}>
+                  {newDrop.slice(0, 8).map(p => (
+                    <ProductCard key={p.id} product={p} />
+                  ))}
+                </div>
+              ) : (
+                <div className="text-center py-12">
+                  <p className="text-navy/60 text-sm">{t('No products yet')}</p>
+                  <p className="text-navy/60 text-sm mt-1">
+                    {t('Check back soon — new drops land regularly.')}
+                  </p>
+                </div>
+              )}
+            </SectionErrorBoundary>
 
-          <SectionErrorBoundary
-            fallback={
-              <div className="text-center py-12">
-                <AlertTriangle className="w-8 h-8 text-navy/30 mx-auto mb-3" aria-hidden="true" />
-                <p className="text-navy/60 text-sm">
-                  {t('Unable to load products. Please try refreshing.')}
-                </p>
-              </div>
-            }
-          >
-            {loadingNewDrop ? (
-              <ProductGridSkeleton />
-            ) : newDropError ? (
-              <div className="text-center py-12">
-                <AlertTriangle className="w-8 h-8 text-navy/30 mx-auto mb-3" aria-hidden="true" />
-                <p className="text-navy/60 text-sm">
-                  {t('Unable to load products. Please try refreshing.')}
-                </p>
-              </div>
-            ) : newDrop.length > 0 ? (
-              <div className={productGridClass}>
-                {newDrop.slice(0, 8).map(p => (
-                  <ProductCard key={p.id} product={p} />
-                ))}
-              </div>
-            ) : (
-              <div className="text-center py-12">
-                <p className="text-navy/60 text-sm">{t('No products yet')}</p>
-                <p className="text-navy/60 text-sm mt-1">
-                  {t('Check back soon — new drops land regularly.')}
-                </p>
-              </div>
-            )}
-          </SectionErrorBoundary>
-
-          <div className="mt-10 sm:hidden">
-            <Link to="/shop" className="nv-eyebrow inline-flex items-center gap-2 hover:opacity-60">
-              {t('View All')} <ArrowRight size={14} aria-hidden="true" />
-            </Link>
+            <div className="mt-10 sm:hidden">
+              <Link
+                to="/shop"
+                className="nv-eyebrow inline-flex items-center gap-2 hover:opacity-60"
+              >
+                {t('View All')} <ArrowRight size={14} aria-hidden="true" />
+              </Link>
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* 3 — Curated collections (brand shopping paths) */}
-      <section className="bg-navy py-16 md:py-24 px-5 md:px-8">
-        <div className="mx-auto max-w-[1600px]">
-          <p className="nv-eyebrow text-white mb-2">{t('Curated Edits')}</p>
-          <h2 className="nv-heading text-4xl md:text-6xl mb-10 md:mb-14">{t('Collections')}</h2>
+      {sections.show_collections && (
+        <section className="bg-navy py-16 md:py-24 px-5 md:px-8">
+          <div className="mx-auto max-w-[1600px]">
+            <p className="nv-eyebrow text-white mb-2">{t('Curated Edits')}</p>
+            <h2 className="nv-heading text-4xl md:text-6xl mb-10 md:mb-14">{t('Collections')}</h2>
 
-          <div className="grid md:grid-cols-3 gap-1">
-            {collections.map(c => (
-              <Link
-                key={c.id}
-                to={`/collections/${c.id}`}
-                className="group relative aspect-[3/4] overflow-hidden block bg-navy-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-4"
-              >
-                <div
-                  className="absolute inset-0 nv-checker opacity-15 group-hover:opacity-25 transition-opacity duration-700"
-                  aria-hidden="true"
-                />
-                <img
-                  src={c.image}
-                  alt=""
-                  width={600}
-                  height={800}
-                  loading="lazy"
-                  decoding="async"
-                  className="absolute inset-0 w-full h-full object-cover mix-blend-luminosity opacity-40 transition-transform duration-700 group-hover:scale-110"
-                />
-                <div
-                  className="absolute inset-0 bg-gradient-to-t from-navy via-navy/40 to-transparent"
-                  aria-hidden="true"
-                />
-                <div className="absolute bottom-0 start-0 p-6">
-                  <p className="nv-eyebrow text-white mb-1">{c.tagline}</p>
-                  <h3 className="nv-heading text-3xl mb-3">{c.name}</h3>
-                  <span className="text-xs font-semibold uppercase tracking-widest2 underline underline-offset-4 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity">
-                    {t('Discover')}
-                  </span>
-                </div>
-              </Link>
-            ))}
+            <div className="grid md:grid-cols-3 gap-1">
+              {collections.map(c => (
+                <Link
+                  key={c.id}
+                  to={`/collections/${c.id}`}
+                  className="group relative aspect-[3/4] overflow-hidden block bg-navy-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-4"
+                >
+                  <div
+                    className="absolute inset-0 nv-checker opacity-15 group-hover:opacity-25 transition-opacity duration-700"
+                    aria-hidden="true"
+                  />
+                  <img
+                    src={c.image}
+                    alt=""
+                    width={600}
+                    height={800}
+                    loading="lazy"
+                    decoding="async"
+                    className="absolute inset-0 w-full h-full object-cover mix-blend-luminosity opacity-40 transition-transform duration-700 group-hover:scale-110"
+                  />
+                  <div
+                    className="absolute inset-0 bg-gradient-to-t from-navy via-navy/40 to-transparent"
+                    aria-hidden="true"
+                  />
+                  <div className="absolute bottom-0 start-0 p-6">
+                    <p className="nv-eyebrow text-white mb-1">{c.tagline}</p>
+                    <h3 className="nv-heading text-3xl mb-3">{c.name}</h3>
+                    <span className="text-xs font-semibold uppercase tracking-widest2 underline underline-offset-4 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity">
+                      {t('Discover')}
+                    </span>
+                  </div>
+                </Link>
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* 5 — Shop by category */}
-      <section
-        className="bg-white text-navy py-16 md:py-24 px-5 md:px-8"
-        aria-labelledby="categories-heading"
-      >
-        <div className="mx-auto max-w-[1600px]">
-          <SectionHeading
-            id="categories-heading"
-            eyebrow="Browse"
-            title="Shop by Category"
-            href="/shop"
-            linkLabel="Shop all"
-          />
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-            {categoryTiles.map((c, i) => (
-              <Link
-                key={c.name}
-                to={`/shop?category=${encodeURIComponent(c.name)}`}
-                className="group relative aspect-[3/4] overflow-hidden block bg-navy focus-visible:outline focus-visible:outline-2 focus-visible:outline-navy focus-visible:outline-offset-4"
-              >
-                <div
-                  className={`absolute inset-0 ${
-                    i % 2 === 0 ? 'nv-checker-inv' : 'nv-checker'
-                  } opacity-25`}
-                  aria-hidden="true"
-                />
-                <div
-                  className="absolute inset-0 bg-navy/70 group-hover:bg-navy/45 transition-colors duration-500"
-                  aria-hidden="true"
-                />
-                <div className="absolute inset-0 flex items-end p-4">
-                  <span className="nv-heading text-xl md:text-2xl text-white leading-tight">
-                    {c.name}
-                  </span>
-                </div>
-                <span
-                  className="absolute bottom-4 end-4 text-white opacity-0 group-hover:opacity-100 transition-opacity"
-                  aria-hidden="true"
-                >
-                  <ArrowRight size={16} />
-                </span>
-              </Link>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* 6 — Best sellers */}
-      <section
-        className="bg-white text-navy border-t border-navy/10 py-16 md:py-24 px-5 md:px-8"
-        aria-labelledby="best-sellers-heading"
-      >
-        <div className="mx-auto max-w-[1600px]">
-          <div className="flex items-end justify-between mb-10 md:mb-14">
-            <div>
-              <p className="nv-eyebrow text-navy/70 mb-2">{t('Fan Favorites')}</p>
-              <h2 id="best-sellers-heading" className="nv-heading text-4xl md:text-6xl">
-                {t('Best Sellers')}
-              </h2>
-            </div>
-            <Link
-              to="/shop?sort=best-selling"
-              className="hidden sm:inline-flex nv-eyebrow items-center gap-2 hover:opacity-60"
-            >
-              {t('View All')} <ArrowRight size={14} aria-hidden="true" />
-            </Link>
-          </div>
-
-          <SectionErrorBoundary
-            fallback={
-              <div className="text-center py-12">
-                <AlertTriangle className="w-8 h-8 text-navy/30 mx-auto mb-3" aria-hidden="true" />
-                <p className="text-navy/60 text-sm">
-                  {t('Unable to load products. Please try refreshing.')}
-                </p>
-              </div>
-            }
-          >
-            {loadingBestSellers ? (
-              <ProductGridSkeleton />
-            ) : bestSellersError ? (
-              <div className="text-center py-12">
-                <AlertTriangle className="w-8 h-8 text-navy/30 mx-auto mb-3" aria-hidden="true" />
-                <p className="text-navy/60 text-sm">
-                  {t('Unable to load products. Please try refreshing.')}
-                </p>
-              </div>
-            ) : bestSellers.length > 0 ? (
-              <div className={productGridClass}>
-                {bestSellers.slice(0, 4).map(p => (
-                  <ProductCard key={p.id} product={p} />
-                ))}
-              </div>
-            ) : (
-              <div className="text-center py-12">
-                <p className="text-navy/60 text-sm">{t('No products yet')}</p>
-              </div>
-            )}
-          </SectionErrorBoundary>
-        </div>
-      </section>
-
-      {/* 7 — Trust / service */}
-      <section
-        className="bg-mist text-navy py-14 md:py-20 px-5 md:px-8"
-        aria-labelledby="trust-heading"
-      >
-        <div className="mx-auto max-w-[1600px]">
-          <h2 id="trust-heading" className="sr-only">
-            {t('Shop with confidence')}
-          </h2>
-          <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6">
-            {trustItems.map(item => {
-              const Icon = item.icon;
-              return (
-                <li key={item.id} className="flex flex-col gap-2">
-                  <Icon size={22} strokeWidth={1.5} className="text-navy" aria-hidden="true" />
-                  <h3 className="nv-eyebrow text-navy">{t(item.titleKey)}</h3>
-                  <p className="text-sm text-navy/70 leading-snug">
-                    {item.id === 'shipping'
-                      ? `${t(item.bodyKey)} ${formatEGP(FREE_SHIPPING_THRESHOLD)}`
-                      : t(item.bodyKey)}
-                  </p>
-                  <Link
-                    to={item.link}
-                    className="text-xs nv-eyebrow underline underline-offset-4 hover:opacity-60 mt-1"
-                  >
-                    {t(item.linkKey)}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      </section>
-
-      {/* 8 — Social proof → honest Instagram path (no fabricated UGC photos) */}
-      <section className="bg-navy py-16 md:py-24 px-5 md:px-8">
-        <div className="mx-auto max-w-[1600px]">
-          <div className="flex flex-wrap items-end justify-between gap-4 mb-10">
-            <div>
-              <p className="nv-eyebrow text-white mb-2">{t('On Instagram')}</p>
-              <h2 className="nv-heading text-4xl md:text-6xl">{t('Nerve in the Wild')}</h2>
-            </div>
-            <a
-              href="https://www.instagram.com/gotthenerve58/"
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex nv-eyebrow items-center gap-2 hover:opacity-60"
-            >
-              <Instagram size={16} aria-hidden="true" /> @gotthenerve58{' '}
-              <ArrowRight size={14} aria-hidden="true" />
-            </a>
-          </div>
-          <ul className="grid grid-cols-3 md:grid-cols-6 gap-1.5">
-            {socialTiles.map((tile, i) => (
-              <li key={tile.id}>
-                <a
-                  href="https://www.instagram.com/gotthenerve58/"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="group aspect-square overflow-hidden block bg-navy-2 relative focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
-                  aria-label={`${t('Nerve in the Wild')} — ${tile.label} (${t('Open Instagram')})`}
+      {sections.show_categories && (
+        <section
+          className="bg-white text-navy py-16 md:py-24 px-5 md:px-8"
+          aria-labelledby="categories-heading"
+        >
+          <div className="mx-auto max-w-[1600px]">
+            <SectionHeading
+              id="categories-heading"
+              eyebrow="Browse"
+              title="Shop by Category"
+              href="/shop"
+              linkLabel="Shop all"
+            />
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+              {categoryTiles.map((c, i) => (
+                <Link
+                  key={c.name}
+                  to={`/shop?category=${encodeURIComponent(c.name)}`}
+                  className="group relative aspect-[3/4] overflow-hidden block bg-navy focus-visible:outline focus-visible:outline-2 focus-visible:outline-navy focus-visible:outline-offset-4"
                 >
                   <div
                     className={`absolute inset-0 ${
                       i % 2 === 0 ? 'nv-checker-inv' : 'nv-checker'
-                    } opacity-20 group-hover:opacity-40 transition-opacity`}
+                    } opacity-25`}
                     aria-hidden="true"
                   />
-                  <div className="absolute inset-0 flex items-center justify-center text-white/80 group-hover:text-white transition-colors">
-                    <Instagram size={22} strokeWidth={1.5} aria-hidden="true" />
+                  <div
+                    className="absolute inset-0 bg-navy/70 group-hover:bg-navy/45 transition-colors duration-500"
+                    aria-hidden="true"
+                  />
+                  <div className="absolute inset-0 flex items-end p-4">
+                    <span className="nv-heading text-xl md:text-2xl text-white leading-tight">
+                      {c.name}
+                    </span>
                   </div>
-                  <span className="absolute bottom-2 start-2 text-[11px] nv-eyebrow text-white">
-                    {tile.label}
+                  <span
+                    className="absolute bottom-4 end-4 text-white opacity-0 group-hover:opacity-100 transition-opacity"
+                    aria-hidden="true"
+                  >
+                    <ArrowRight size={16} />
                   </span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* 6 — Best sellers */}
+      {sections.show_best_sellers && (
+        <section
+          className="bg-white text-navy border-t border-navy/10 py-16 md:py-24 px-5 md:px-8"
+          aria-labelledby="best-sellers-heading"
+        >
+          <div className="mx-auto max-w-[1600px]">
+            <div className="flex items-end justify-between mb-10 md:mb-14">
+              <div>
+                <p className="nv-eyebrow text-navy/70 mb-2">{t('Fan Favorites')}</p>
+                <h2 id="best-sellers-heading" className="nv-heading text-4xl md:text-6xl">
+                  {t('Best Sellers')}
+                </h2>
+              </div>
+              <Link
+                to="/shop?sort=best-selling"
+                className="hidden sm:inline-flex nv-eyebrow items-center gap-2 hover:opacity-60"
+              >
+                {t('View All')} <ArrowRight size={14} aria-hidden="true" />
+              </Link>
+            </div>
+
+            <SectionErrorBoundary
+              fallback={
+                <div className="text-center py-12">
+                  <AlertTriangle className="w-8 h-8 text-navy/30 mx-auto mb-3" aria-hidden="true" />
+                  <p className="text-navy/60 text-sm">
+                    {t('Unable to load products. Please try refreshing.')}
+                  </p>
+                </div>
+              }
+            >
+              {loadingBestSellers ? (
+                <ProductGridSkeleton />
+              ) : bestSellersError ? (
+                <div className="text-center py-12">
+                  <AlertTriangle className="w-8 h-8 text-navy/30 mx-auto mb-3" aria-hidden="true" />
+                  <p className="text-navy/60 text-sm">
+                    {t('Unable to load products. Please try refreshing.')}
+                  </p>
+                </div>
+              ) : bestSellers.length > 0 ? (
+                <div className={productGridClass}>
+                  {bestSellers.slice(0, 4).map(p => (
+                    <ProductCard key={p.id} product={p} />
+                  ))}
+                </div>
+              ) : (
+                <div className="text-center py-12">
+                  <p className="text-navy/60 text-sm">{t('No products yet')}</p>
+                </div>
+              )}
+            </SectionErrorBoundary>
+          </div>
+        </section>
+      )}
+
+      {/* 7 — Trust / service */}
+      {sections.show_trust && (
+        <section
+          className="bg-mist text-navy py-14 md:py-20 px-5 md:px-8"
+          aria-labelledby="trust-heading"
+        >
+          <div className="mx-auto max-w-[1600px]">
+            <h2 id="trust-heading" className="sr-only">
+              {t('Shop with confidence')}
+            </h2>
+            <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6">
+              {trustItems.map(item => {
+                const Icon = item.icon;
+                return (
+                  <li key={item.id} className="flex flex-col gap-2">
+                    <Icon size={22} strokeWidth={1.5} className="text-navy" aria-hidden="true" />
+                    <h3 className="nv-eyebrow text-navy">{t(item.titleKey)}</h3>
+                    <p className="text-sm text-navy/70 leading-snug">
+                      {item.id === 'shipping'
+                        ? `${t(item.bodyKey)} ${formatEGP(FREE_SHIPPING_THRESHOLD)}`
+                        : t(item.bodyKey)}
+                    </p>
+                    <Link
+                      to={item.link}
+                      className="text-xs nv-eyebrow underline underline-offset-4 hover:opacity-60 mt-1"
+                    >
+                      {t(item.linkKey)}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </section>
+      )}
+
+      {/* 8 — Social proof → honest Instagram path (no fabricated UGC photos) */}
+      {sections.show_in_the_wild && instagram && (
+        <section className="bg-navy py-16 md:py-24 px-5 md:px-8">
+          <div className="mx-auto max-w-[1600px]">
+            <div className="flex flex-wrap items-end justify-between gap-4 mb-10">
+              <div>
+                <p className="nv-eyebrow text-white mb-2">{t('On Instagram')}</p>
+                <h2 className="nv-heading text-4xl md:text-6xl">{t('Nerve in the Wild')}</h2>
+              </div>
+              <a
+                href={instagram ?? undefined}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex nv-eyebrow items-center gap-2 hover:opacity-60"
+              >
+                <Instagram size={16} aria-hidden="true" /> {instagramLabel}{' '}
+                <ArrowRight size={14} aria-hidden="true" />
+              </a>
+            </div>
+            <ul className="grid grid-cols-3 md:grid-cols-6 gap-1.5">
+              {socialTiles.map((tile, i) => (
+                <li key={tile.id}>
+                  <a
+                    href={instagram ?? undefined}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="group aspect-square overflow-hidden block bg-navy-2 relative focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+                    aria-label={`${t('Nerve in the Wild')} — ${tile.label} (${t(
+                      'Open Instagram',
+                    )})`}
+                  >
+                    <div
+                      className={`absolute inset-0 ${
+                        i % 2 === 0 ? 'nv-checker-inv' : 'nv-checker'
+                      } opacity-20 group-hover:opacity-40 transition-opacity`}
+                      aria-hidden="true"
+                    />
+                    <div className="absolute inset-0 flex items-center justify-center text-white/80 group-hover:text-white transition-colors">
+                      <Instagram size={22} strokeWidth={1.5} aria-hidden="true" />
+                    </div>
+                    <span className="absolute bottom-2 start-2 text-[11px] nv-eyebrow text-white">
+                      {tile.label}
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
 
       {/* 9 — Newsletter */}
-      <Newsletter />
+      {sections.show_newsletter && <Newsletter />}
     </>
   );
 }

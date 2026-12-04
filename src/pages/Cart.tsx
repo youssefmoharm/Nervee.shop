@@ -5,6 +5,7 @@ import { Lock, Minus, Plus, ShieldCheck, X } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { productService } from '../services/productService';
 import { discountService } from '../services/discountService';
+import { useDiscountRevalidation } from '../hooks/useDiscountRevalidation';
 import { useSEO } from '../lib/seo';
 import { ecommerce, trackCoupon } from '../lib/analytics';
 import { useToast } from '../context/ToastContext';
@@ -34,8 +35,25 @@ export default function Cart() {
   const [recommended, setRecommended] = useState<Product[]>([]);
 
   // Load session to get applied discount
+  const [, refreshSession] = useState(0);
   const session = loadCheckoutSession();
   const appliedDiscount = session?.appliedDiscount;
+
+  // Restricted codes: refresh the eligible amount when the bag changes.
+  useDiscountRevalidation(appliedDiscount?.discount, lines, subtotal, result => {
+    if (result.valid && result.discount) {
+      saveCheckoutSession({
+        appliedDiscount: { code: result.discount.code, discount: result.discount },
+        promoCode: result.discount.code,
+        discountAmount: discountService.calculateDiscount(result.discount, subtotal),
+      });
+    } else {
+      saveCheckoutSession({ appliedDiscount: null, promoCode: null, discountAmount: null });
+      setPromoStatus('idle');
+      showToast(result.error || t('Order total has been updated'), 'error', 3000);
+    }
+    refreshSession(n => n + 1);
+  });
   const discountAmount = appliedDiscount
     ? discountService.calculateDiscount(appliedDiscount.discount, subtotal)
     : 0;
@@ -79,7 +97,11 @@ export default function Cart() {
 
     setApplyingPromo(true);
     try {
-      const result = await discountService.validate(promo.trim(), subtotal);
+      const result = await discountService.validate(
+        promo.trim(),
+        subtotal,
+        discountService.toItems(lines),
+      );
 
       if (!result.valid || !result.discount) {
         trackCoupon('apply', promo.trim(), { status: 'invalid' });

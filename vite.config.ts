@@ -43,11 +43,7 @@ export default defineConfig({
               priority: 65,
               test: (id: string) => {
                 const n = id.replace(/\\/g, '/');
-                return (
-                  n.includes('node_modules/chart.js/') ||
-                  n.includes('node_modules/react-chartjs-2/') ||
-                  n.includes('node_modules/@kurkle/')
-                );
+                return /node_modules\/(recharts|d3-[a-z-]+|victory-vendor|internmap|decimal\.js-light|eventemitter3|es-toolkit|immer|reselect|@reduxjs|react-redux|redux)\//.test(n);
               },
             },
             {

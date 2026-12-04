@@ -1,6 +1,11 @@
 /**
  * Log Admin Activity Edge Function
- * Logs administrative actions to the admin_activity_log table
+ *
+ * Lets the dashboard record client-side actions (for example a report
+ * export) in the append-only admin_activity_log. Database changes are
+ * audited by triggers and RPCs, so entries written here are labelled as
+ * client-reported: the action is prefixed with "client.", and the actor's
+ * id and email always come from the verified token, never the payload.
  */
 
 import { serve } from 'https://deno.land/std@0.190.0/http/server.ts';
@@ -31,9 +36,10 @@ serve(async req => {
     const body = await req.json();
 
     // Validate required fields
-    if (!body.action || !body.userEmail) {
+    if (typeof body.action !== 'string' || !/^[a-z][a-z0-9_]*(\.[a-z0-9_]+){0,3}$/.test(body.action)
+        || body.action.length > 80) {
       return new Response(
-        JSON.stringify({ error: 'Missing required fields: action and userEmail' }),
+        JSON.stringify({ error: 'action must be a dotted lowercase name (max 80 characters)' }),
         { status: 400, headers: { 'Content-Type': 'application/json' } },
       );
     }
@@ -77,16 +83,20 @@ serve(async req => {
     const userAgent = req.headers.get('User-Agent') || 'unknown';
 
     // Insert activity log
+    const clip = (v: unknown, max: number) => (typeof v === 'string' && v ? v.slice(0, max) : null);
+    const small = (v: unknown) =>
+      v && typeof v === 'object' && JSON.stringify(v).length <= 10_000 ? v : null;
     const { error } = await supabase.from('admin_activity_log').insert({
       user_id: user.user.id,
-      user_email: body.userEmail,
-      action: body.action,
-      resource_type: body.resourceType || null,
-      resource_id: body.resourceId || null,
-      old_value: body.oldValue || null,
-      new_value: body.newValue || null,
-      ip_address: ip,
-      user_agent: userAgent,
+      user_email: user.user.email ?? 'unknown',
+      action: `client.${body.action}`,
+      resource_type: clip(body.resourceType, 60),
+      resource_id: clip(body.resourceId, 120),
+      old_value: small(body.oldValue),
+      new_value: small(body.newValue),
+      metadata: { source: 'log-admin-activity' },
+      ip_address: clip(ip.split(',')[0].trim(), 64),
+      user_agent: clip(userAgent, 300),
     });
 
     if (error) {

@@ -5,7 +5,7 @@ import type { Product, CartLine, Size } from '../types';
 import { useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
 import { FREE_SHIPPING_THRESHOLD } from '../lib/storeConfig';
-import { discountService } from '../services/discountService';
+import { discountService, type DiscountCartItem } from '../services/discountService';
 import { saveCheckoutSession, loadCheckoutSession } from '../lib/checkoutSessionManager';
 import { formatEGP } from '../lib/format';
 import { logWarn } from '../lib/logger';
@@ -82,7 +82,10 @@ export default function CompleteTheLook({ mainProduct, suggestedItems }: Complet
 
     // Apply the advertised 10% as a real discount code so the server-side
     // place_order re-pricing honors it (cart line prices are ignored).
-    void applyBundleDiscount(bundleItems.reduce((sum, p) => sum + p.price, 0));
+    void applyBundleDiscount(
+      bundleItems.reduce((sum, p) => sum + p.price, 0),
+      bundleItems.map(p => ({ productId: p.id, quantity: 1 })),
+    );
 
     showToast(
       `${t('Bundle added!')} ${BUNDLE_DISCOUNT_PERCENT}% ${t(
@@ -93,12 +96,12 @@ export default function CompleteTheLook({ mainProduct, suggestedItems }: Complet
     );
   };
 
-  const applyBundleDiscount = async (bundleSubtotal: number) => {
+  const applyBundleDiscount = async (bundleSubtotal: number, items: DiscountCartItem[]) => {
     try {
       const existing = loadCheckoutSession();
       if (existing?.appliedDiscount?.code === BUNDLE_DISCOUNT_CODE) return;
 
-      const result = await discountService.validate(BUNDLE_DISCOUNT_CODE, bundleSubtotal);
+      const result = await discountService.validate(BUNDLE_DISCOUNT_CODE, bundleSubtotal, items);
       if (!result.valid || !result.discount) {
         logWarn('BUNDLE10 validation failed', result.error);
         return;

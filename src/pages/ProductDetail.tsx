@@ -587,7 +587,10 @@ export default function ProductDetail() {
               </button>
               <OptimizedImage
                 src={activeSrc}
-                alt={`${product.name} — ${color?.name || ''} ${t('view')} ${activeImage + 1}`}
+                alt={
+                  product.imageAlts?.[activeSrc] ||
+                  `${product.name} — ${color?.name || ''} ${t('view')} ${activeImage + 1}`
+                }
                 className="w-full h-full object-cover pointer-events-none"
                 priority
               />
@@ -637,7 +640,7 @@ export default function ProductDetail() {
                 >
                   <OptimizedImage
                     src={g}
-                    alt={`${product.name} — ${t('thumbnail')} ${i + 1}`}
+                    alt={product.imageAlts?.[g] || `${product.name} — ${t('thumbnail')} ${i + 1}`}
                     className="w-full h-full object-cover"
                   />
                 </button>

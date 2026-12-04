@@ -1,4 +1,4 @@
-import { test, expect, type Page, type Request } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
@@ -9,13 +9,17 @@ import { resolve } from 'node:path';
  * same storage key supabase-js uses, and every `rest/v1` / `functions/v1`
  * call is intercepted with page.route, so these tests run everywhere:
  *
- *   1. admin access: signed-in admin sees the dashboard with real KPI data
- *   2. unauthorized access: signed-in non-admin gets Access Denied
+ *   1. admin access: the dashboard renders the KPI numbers the database
+ *      returns (admin_kpis / admin_order_queue_counts), nothing invented
+ *   2. unauthorized access: non-admins get Access Denied; a role without a
+ *      permission sees neither the link nor the page
  *   3. order status transitions: invalid options disabled, valid change
  *      posts the expected edge-function payload
  *   4. server-side search: list searches hit PostgREST (not client filter)
- *   5. product form validation: price/compare-at rejected before any write
- *   6. responsive: 375px layout with a working hamburger drawer
+ *   5. product form validation: price/compare-at rejected before any write,
+ *      a valid draft is saved through admin_save_product
+ *   6. navigation: every sidebar link opens a real page (no dead links)
+ *   7. responsive: 375px layout with a working hamburger drawer
  */
 
 const USER_ID = '11111111-1111-4111-8111-111111111111';
@@ -86,43 +90,83 @@ const ORDER = {
   email: 'buyer@example.com',
   first_name: 'Sara',
   last_name: 'Nagy',
+  phone: null,
   total: 1299,
   status: 'placed',
   payment_status: 'pending',
-  payment_provider: null,
+  payment_provider: 'cod',
+  delivery_method: 'standard',
+  governorate: 'Alexandria',
+  city: 'Alexandria',
+  tracking_number: null,
+  shipped_at: null,
+  delivered_at: null,
+  placed_at: '2026-09-20T10:00:00.000Z',
   created_at: '2026-09-20T10:00:00.000Z',
+  discount_code: null,
+  order_items: [{ product_name: 'Oversized Tee', quantity: 1 }],
 };
 
-const DASHBOARD_ROW = {
-  current_revenue: 12000,
-  previous_revenue: 10000,
-  gross_sales: 9000,
-  total_refunds: 500,
-  total_discounts: 300,
-  current_orders: 12,
-  previous_orders: 10,
-  pending_orders: 3,
-  completed_orders: 6,
-  cancelled_orders: 1,
-  new_customers: 4,
-  total_customers: 40,
-  returning_customers: 6,
-  total_products: 25,
-  inactive_products: 2,
-  low_stock_products: 4,
-  out_of_stock_products: 1,
-  total_refund_amount: 500,
-  total_returns: 1,
-  average_order_value: 1000,
-  return_rate: 8.3,
-  revenue_growth_percentage: 20,
-  order_growth_percentage: 20,
-  processing_orders: 2,
-  shipped_orders: 1,
-  delivered_orders: 6,
-  pending_returns: 1,
-  approved_returns: 0,
-  products_sold: 37,
+const ALL_PERMISSIONS = [
+  'dashboard.view', 'analytics.view', 'finance.view', 'finance.write', 'products.view', 'products.write',
+  'inventory.view', 'inventory.write', 'orders.view', 'orders.write', 'orders.refund', 'returns.view',
+  'returns.write', 'customers.view', 'customers.write', 'marketing.view', 'marketing.write', 'content.write',
+  'content.publish', 'support.view', 'support.write', 'reports.export', 'audit.view', 'system.view', 'team.manage',
+];
+
+function period(orders: number, revenue: number) {
+  return {
+    orders,
+    orders_placed: orders,
+    gross_sales: revenue,
+    discounts: 0,
+    shipping: 0,
+    total_revenue: revenue,
+    refunds: 0,
+    refunds_count: 0,
+    units: orders,
+    customers: orders,
+    new_customers: orders,
+    pending: 3,
+    completed: orders - 3,
+    cancelled: 0,
+    refunded_orders: 0,
+    discounted_orders: 0,
+    sessions: 0,
+    purchase_sessions: 0,
+    cogs: null,
+    costed_units: 0,
+    kept_units: orders,
+  };
+}
+
+const KPIS = {
+  current: period(12, 12000),
+  previous: period(10, 10000),
+  now: {
+    open_orders: 5,
+    awaiting_confirmation: 3,
+    awaiting_shipment: 2,
+    in_transit: 1,
+    unpaid_open: 5,
+    low_stock_skus: 4,
+    out_of_stock_skus: 1,
+    active_products: 25,
+    draft_products: 2,
+    products_added: 1,
+    products_added_previous: 0,
+    total_customers: 40,
+    pending_returns: 1,
+    pending_refunds: 0,
+    tracking_since: null,
+  },
+  can_view_revenue: true,
+  can_view_costs: true,
+};
+
+const QUEUE = {
+  placed: 3, processing: 2, shipped: 1, delivered: 6, cancelled: 0, refunded: 0, unpaid_open: 5,
+  stale_placed: 1, stale_shipped: 0, pending_returns: 1, approved_returns: 0, pending_refunds: 0,
 };
 
 const jsonHeaders = {
@@ -130,11 +174,92 @@ const jsonHeaders = {
   'content-range': '0-0/1',
 };
 
-async function seedAdminSession(page: Page, isAdmin: boolean) {
+type RpcHandler = (body: Record<string, unknown>) => unknown;
+
+/** Default answers for admin RPCs; tests override what they assert on. */
+function defaultRpcs(permissions: string[]): Record<string, RpcHandler> {
+  return {
+    admin_my_access: () => ({
+      user_id: USER_ID,
+      email: 'e2e-admin@nerve.test',
+      display_name: 'E2E Admin',
+      role: permissions.length === ALL_PERMISSIONS.length ? 'super_admin' : 'support_agent',
+      role_name: permissions.length === ALL_PERMISSIONS.length ? 'Super Admin' : 'Support',
+      permissions,
+    }),
+    admin_kpis: () => KPIS,
+    admin_order_queue_counts: () => QUEUE,
+    admin_sales_timeseries: () => [],
+    admin_sales_breakdown: () => [],
+    admin_product_performance: () => [],
+    admin_activity_feed: () => [],
+    admin_list_notifications: () => ({ items: [], unread: 0 }),
+    admin_global_search: () => ({ orders: [], products: [], customers: [] }),
+    admin_product_list: () => ({ total: 0, rows: [] }),
+    admin_inventory_overview: () => ({
+      total: 0,
+      rows: [],
+      summary: {
+        skus: 0, products: 0, available_units: 0, reserved_units: 0, on_hand_units: 0, out_of_stock_skus: 0,
+        low_stock_skus: 0, retail_value: 0, cost_value: null, cost_coverage_units: null,
+      },
+    }),
+    admin_customer_list: () => ({ total: 0, rows: [] }),
+    admin_segment_summary: () => [],
+    admin_list_team: () => [],
+    admin_system_health: () => ({
+      checked_at: '2026-09-20T10:00:00.000Z',
+      email: { sent_7d: 0, failed_7d: 0, by_type: [], last_failure: null },
+      jobs: [],
+      payments: { captured_30d: 0, failed_30d: 0, pending_30d: 0 },
+      orders: { stale_placed: 0, stale_shipped: 0, delivered_unpaid: 0, last_order_at: null },
+      tracking: { events_24h: 0, last_event_at: null, tracking_since: null },
+      inventory: { movements_24h: 0, last_movement_at: null, skus_without_ledger: 0, ledger_mismatches: 0 },
+      notifications_24h: 0,
+      audit_entries_24h: 0,
+    }),
+    admin_discount_performance: () => ({
+      codes: [],
+      totals: { orders: 0, discounted_orders: 0, attributed_orders: 0, discount_given: 0, revenue: 0 },
+      recovery: { carts: 0, value: 0, emails_sent: 0, recovered: 0, recovered_value: 0 },
+      newsletter: { active: 0, new: 0, unsubscribed: 0 },
+    }),
+    admin_refund_report: () => [],
+    admin_finance_report: () => ({
+      summary: period(0, 0),
+      expenses_total: 0,
+      expenses_by_category: [],
+      series: [],
+      products_without_cost: 0,
+    }),
+    admin_customer_analytics: () => ({
+      buyers: 0, new_buyers: 0, returning_buyers: 0, previous_buyers: 0, retained_buyers: 0,
+      customers_with_orders: 0, repeat_customers: 0, lifetime_revenue: 0, lifetime_orders: 0,
+      registered_accounts: 0, new_accounts: 0, series: [], ltv_distribution: [], top_customers: [], acquisition: [],
+    }),
+    admin_conversion_funnel: () => ({
+      tracking_since: null, sessions: 0, product_view_sessions: 0, add_to_cart_sessions: 0, checkout_sessions: 0,
+      purchase_sessions: 0, product_views: 0, add_to_carts: 0, by_device: [], by_source: [],
+      abandoned_carts: { carts: 0, value: 0, emails_sent: 0, recovered: 0, recovered_value: 0 },
+    }),
+    admin_geo_breakdown: () => ({ governorates: [], cities: [] }),
+  };
+}
+
+async function seedAdminSession(
+  page: Page,
+  isAdmin: boolean,
+  opts: { permissions?: string[]; rpcs?: Record<string, RpcHandler> } = {},
+) {
   test.skip(!STORAGE_KEY, 'VITE_SUPABASE_URL unavailable — Supabase client not configured');
   await page.addInitScript(
     ({ key, value }: { key: string; value: string }) => window.localStorage.setItem(key, value),
     { key: STORAGE_KEY!, value: fakeSession() },
+  );
+
+  // Fallback for any table read the test does not care about: an empty list.
+  await page.route('**/rest/v1/**', route =>
+    route.fulfill({ status: 200, headers: { ...jsonHeaders, 'content-range': '*/0' }, json: [] }),
   );
 
   // Role gate: admin_users membership decides isAdmin in AuthContext.
@@ -146,6 +271,19 @@ async function seedAdminSession(page: Page, isAdmin: boolean) {
     }),
   );
 
+  // Permissions and data come from SECURITY DEFINER RPCs.
+  const handlers = { ...defaultRpcs(opts.permissions ?? ALL_PERMISSIONS), ...(opts.rpcs ?? {}) };
+  await page.route('**/rest/v1/rpc/**', route => {
+    const name = new URL(route.request().url()).pathname.split('/').pop() ?? '';
+    const handler = handlers[name];
+    const body = (route.request().postDataJSON() ?? {}) as Record<string, unknown>;
+    return route.fulfill({
+      status: 200,
+      headers: { 'content-type': 'application/json; charset=utf-8' },
+      json: handler ? handler(body) : null,
+    });
+  });
+
   // Safety nets so nothing ever reaches the live auth backend.
   await page.route('**/auth/v1/**', route =>
     route.fulfill({
@@ -155,51 +293,15 @@ async function seedAdminSession(page: Page, isAdmin: boolean) {
     }),
   );
 
-  // Mock external analytics/analytics-related scripts to prevent networkidle timeout
-  // Google Tag Manager, GA4, Meta Pixel, and Crisp chat all load external scripts
-  await page.route('https://www.googletagmanager.com/**', route =>
-    route.fulfill({
-      status: 200,
-      headers: { 'content-type': 'application/javascript; charset=utf-8' },
-      body: '// Mock Google Tag Manager',
-    }),
-  );
-  await page.route('https://www.googletagmanager.com/gtm.js**', route =>
-    route.fulfill({
-      status: 200,
-      headers: { 'content-type': 'application/javascript; charset=utf-8' },
-      body: '// Mock GTM script',
-    }),
-  );
-  await page.route('https://connect.facebook.net/**', route =>
-    route.fulfill({
-      status: 200,
-      headers: { 'content-type': 'application/javascript; charset=utf-8' },
-      body: '// Mock Facebook Pixel',
-    }),
-  );
-  await page.route('https://static.crisp.chat/**', route =>
-    route.fulfill({
-      status: 200,
-      headers: { 'content-type': 'application/javascript; charset=utf-8' },
-      body: '// Mock Crisp Chat',
-    }),
-  );
-  // Also catch any other external script sources that might block networkidle
+  // External scripts (GTM, Meta Pixel, Crisp) never load in tests.
   await page.route('https://**/*.js', route => {
-    // Allow scripts from our own domain to load normally
-    if (
-      route.request().url().includes('localhost') ||
-      route.request().url().includes('127.0.0.1')
-    ) {
-      route.continue();
-    } else {
-      route.fulfill({
-        status: 200,
-        headers: { 'content-type': 'application/javascript; charset=utf-8' },
-        body: '// Mock external script',
-      });
-    }
+    const url = route.request().url();
+    if (url.includes('localhost') || url.includes('127.0.0.1')) return route.continue();
+    return route.fulfill({
+      status: 200,
+      headers: { 'content-type': 'application/javascript; charset=utf-8' },
+      body: '// mocked external script',
+    });
   });
 }
 
@@ -210,103 +312,45 @@ async function mockOrders(page: Page, orders: unknown[] = [ORDER]) {
 }
 
 test.describe('Admin — access control', () => {
-  test.beforeEach(async ({ page }) => {
-    // Clear any stale routes from previous tests to prevent interference
-    await page.unrouteAll();
-  });
-
-  test('signed-in admin sees the dashboard with operational KPIs', async ({ page }) => {
+  test('signed-in admin sees the dashboard with the database KPIs', async ({ page }) => {
     await seedAdminSession(page, true);
     await mockOrders(page);
-    // RPC endpoints use POST and require exact path match (no wildcard at end)
-    await page.route('**/rest/v1/rpc/get_dashboard_overview', route =>
-      route.fulfill({
-        status: 200,
-        headers: { 'content-type': 'application/json; charset=utf-8' },
-        json: [DASHBOARD_ROW],
-      }),
-    );
-    await page.route('**/rest/v1/order_items**', route =>
-      route.fulfill({
-        status: 200,
-        headers: { 'content-type': 'application/json; charset=utf-8' },
-        json: [],
-      }),
-    );
-    // product_inventory: listLowStock queries with select including products embed
-    // Return low stock rows that match the threshold filter logic (stock <= threshold)
-    await page.route('**/rest/v1/product_inventory**', route =>
-      route.fulfill({
-        status: 200,
-        headers: { 'content-type': 'application/json; charset=utf-8', 'content-range': '0-3/4' },
-        json: [
-          {
-            product_id: 'p1',
-            size: 'M',
-            stock_quantity: 2,
-            low_stock_threshold: 5,
-            products: [{ name: 'Test Product M', slug: 'test-m' }],
-          },
-          {
-            product_id: 'p2',
-            size: 'L',
-            stock_quantity: 0,
-            low_stock_threshold: 3,
-            products: [{ name: 'Test Product L', slug: 'test-l' }],
-          },
-          {
-            product_id: 'p3',
-            size: 'S',
-            stock_quantity: 4,
-            low_stock_threshold: 4,
-            products: [{ name: 'Test Product S', slug: 'test-s' }],
-          },
-          {
-            product_id: 'p4',
-            size: 'XL',
-            stock_quantity: 1,
-            low_stock_threshold: 2,
-            products: [{ name: 'Test Product XL', slug: 'test-xl' }],
-          },
-        ],
-      }),
-    );
 
-    // Use 'load' instead of 'networkidle' to avoid timing out on external
-    // scripts (analytics, chat, etc.) that never complete
     await page.goto('/admin', { waitUntil: 'load' });
-
-    // Wait for the dashboard to finish loading its data
-    await expect(page.getByTestId('admin-dashboard')).toBeVisible({ timeout: 10000 });
+    await expect(page.getByTestId('admin-dashboard')).toBeVisible({ timeout: 15000 });
 
     // Needs-attention tiles carry the RPC's operational counts.
     await expect(page.getByTestId('attention-pending-orders-count')).toHaveText('3');
+    await expect(page.getByTestId('attention-awaiting-shipment-count')).toHaveText('2');
+    await expect(page.getByTestId('attention-stale-orders-count')).toHaveText('1');
     await expect(page.getByTestId('attention-low-stock-count')).toHaveText('4');
     await expect(page.getByTestId('attention-pending-returns-count')).toHaveText('1');
 
-    // Fulfillment strip + recent orders are real data, not placeholders.
-    const strip = page.getByTestId('status-strip');
-    await expect(strip).toContainText('Processing');
-    await expect(strip).toContainText('2');
+    // KPI cards show the period values and a comparison (12 vs 10 orders).
+    await expect(page.getByTestId('kpi-orders')).toContainText('12');
+    await expect(page.getByTestId('kpi-total-revenue')).toContainText('12,000');
     await expect(page.getByTestId('recent-orders')).toContainText('NV-1001');
-    await expect(page.getByRole('heading', { name: 'Best Selling Products' })).toBeVisible();
-
-    // Dead nav links from the audit are gone.
-    await expect(page.getByRole('link', { name: 'Analytics' })).toHaveCount(0);
-    await expect(page.getByRole('link', { name: 'Audit Logs' })).toHaveCount(0);
   });
 
   test('signed-in non-admin is denied with a visible Access Denied screen', async ({ page }) => {
     await seedAdminSession(page, false);
-
-    // Use 'load' to avoid timing out on external scripts
     await page.goto('/admin/orders', { waitUntil: 'load' });
 
     await expect(page.getByTestId('admin-access-denied')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Access Denied' })).toBeVisible();
-    // The orders UI must never mount for a non-admin.
     await expect(page.getByTestId('orders-table')).toHaveCount(0);
     await expect(page).toHaveURL(/\/admin\/orders/);
+  });
+
+  test('a role without finance access sees neither the link nor the page', async ({ page }) => {
+    await seedAdminSession(page, true, { permissions: ['orders.view', 'support.view'] });
+    await mockOrders(page);
+
+    await page.goto('/admin/finance', { waitUntil: 'load' });
+    await expect(page.getByTestId('admin-forbidden')).toBeVisible({ timeout: 15000 });
+    const nav = page.getByRole('navigation', { name: 'Admin' });
+    await expect(nav.getByRole('link', { name: 'Finance' })).toHaveCount(0);
+    await expect(nav.getByRole('link', { name: 'Orders' })).toBeVisible();
   });
 });
 
@@ -328,7 +372,7 @@ test.describe('Admin — order operations', () => {
     });
 
     await page.goto('/admin/orders', { waitUntil: 'load' });
-    await expect(page.getByTestId('orders-table')).toBeVisible();
+    await expect(page.getByTestId('orders-table')).toBeVisible({ timeout: 15000 });
 
     const select = page.getByTestId('order-status-NV-1001');
     await expect(select).toBeVisible();
@@ -347,12 +391,30 @@ test.describe('Admin — order operations', () => {
     expect(functionCalls[0].orderId).toBe(ORDER.id);
   });
 
+  test('cancelling asks for confirmation and a reason first', async ({ page }) => {
+    await seedAdminSession(page, true);
+    await mockOrders(page);
+    const functionCalls: unknown[] = [];
+    await page.route('**/functions/v1/update-order-status', async route => {
+      functionCalls.push(route.request().postDataJSON());
+      await route.fulfill({ status: 200, json: { order: { ...ORDER, status: 'cancelled' } } });
+    });
+
+    await page.goto('/admin/orders', { waitUntil: 'load' });
+    await page.getByTestId('order-status-NV-1001').selectOption('cancelled');
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole('button', { name: /cancel order/i }).click();
+    await expect(dialog.getByText(/give a short reason/i)).toBeVisible();
+    expect(functionCalls).toHaveLength(0);
+  });
+
   test('list search is a server-side query, not a client filter', async ({ page }) => {
     await seedAdminSession(page, true);
     await mockOrders(page);
 
     await page.goto('/admin/orders', { waitUntil: 'load' });
-    await expect(page.getByTestId('orders-table')).toBeVisible();
+    await expect(page.getByTestId('orders-table')).toBeVisible({ timeout: 15000 });
 
     const searchPromise = page.waitForRequest(
       req =>
@@ -368,33 +430,22 @@ test.describe('Admin — order operations', () => {
 
 test.describe('Admin — product form validation', () => {
   async function openNewProductForm(page: Page) {
-    await seedAdminSession(page, true);
-    await page.route('**/rest/v1/collections*', route =>
-      route.fulfill({
-        status: 200,
-        headers: { 'content-type': 'application/json; charset=utf-8' },
-        json: [],
-      }),
-    );
-    // Any product write in these tests would mean validation was bypassed.
-    const writes: Request[] = [];
-    await page.route('**/rest/v1/products*', async route => {
-      if (route.request().method() !== 'GET') writes.push(route.request());
-      await route.fulfill({
-        status: 201,
-        headers: { 'content-type': 'application/json; charset=utf-8' },
-        json: [],
-      });
+    const saves: Record<string, unknown>[] = [];
+    await seedAdminSession(page, true, {
+      rpcs: {
+        admin_save_product: body => {
+          saves.push(body);
+          return { id: 'e2e-tee', slug: 'e2e-tee', created: true };
+        },
+      },
     });
-
-    // Use 'load' to avoid timing out on external scripts
     await page.goto('/admin/products/new', { waitUntil: 'load' });
-    await expect(page.getByRole('heading', { name: 'New Product' })).toBeVisible();
-    return writes;
+    await expect(page.getByRole('heading', { name: 'New Product' })).toBeVisible({ timeout: 15000 });
+    return saves;
   }
 
   test('price of 0 cannot be saved', async ({ page }) => {
-    const writes = await openNewProductForm(page);
+    const saves = await openNewProductForm(page);
 
     await page.getByTestId('product-name-input').fill('Zero Price Product');
     await page.getByTestId('product-price-input').fill('0');
@@ -402,21 +453,19 @@ test.describe('Admin — product form validation', () => {
     await page.getByTestId('product-material-input').fill('Cotton');
     await page.getByTestId('product-save-button').click();
 
-    // The number input's min=0.01 blocks submission at the browser layer…
     const priceValid = await page
       .getByTestId('product-price-input')
       .evaluate((el: HTMLInputElement) => el.checkValidity());
     expect(priceValid).toBe(false);
-    // …and no product write ever happens.
     await page.waitForTimeout(300);
-    expect(writes).toHaveLength(0);
+    expect(saves).toHaveLength(0);
     await expect(page).toHaveURL(/\/admin\/products\/new/);
   });
 
   test('compare-at price below the selling price is rejected before any write', async ({
     page,
   }) => {
-    const writes = await openNewProductForm(page);
+    const saves = await openNewProductForm(page);
 
     await page.getByTestId('product-name-input').fill('Compare At Product');
     await page.getByTestId('product-price-input').fill('399');
@@ -429,8 +478,49 @@ test.describe('Admin — product form validation', () => {
       page.getByText('Compare-at price must be higher than the selling price.'),
     ).toBeVisible();
     await page.waitForTimeout(300);
-    expect(writes).toHaveLength(0);
+    expect(saves).toHaveLength(0);
     await expect(page).toHaveURL(/\/admin\/products\/new/);
+  });
+
+  test('a valid draft is saved through admin_save_product', async ({ page }) => {
+    const saves = await openNewProductForm(page);
+
+    await page.getByTestId('product-name-input').fill('E2E Tee');
+    await page.getByTestId('product-price-input').fill('650');
+    await page.getByTestId('product-description-input').fill('Heavyweight cotton tee.');
+    await page.getByTestId('product-material-input').fill('Cotton');
+    await page.getByTestId('product-save-button').click();
+
+    await expect.poll(() => saves.length, { timeout: 10000 }).toBe(1);
+    const p = saves[0].p as Record<string, unknown>;
+    expect(p).toMatchObject({ name: 'E2E Tee', slug: 'e2e-tee', price: 650, status: 'draft' });
+    await page.waitForURL(/\/admin\/products(\?|$)/);
+  });
+});
+
+test.describe('Admin — navigation', () => {
+  test('every sidebar link opens a real page', async ({ page }) => {
+    test.setTimeout(120_000);
+    await seedAdminSession(page, true);
+    await mockOrders(page);
+    await page.setViewportSize({ width: 1440, height: 900 });
+
+    await page.goto('/admin', { waitUntil: 'load' });
+    const nav = page.getByRole('navigation', { name: 'Admin' });
+    await expect(nav).toBeVisible({ timeout: 15000 });
+    const hrefs = await nav.getByRole('link').evaluateAll(links =>
+      links.map(l => (l as HTMLAnchorElement).getAttribute('href') ?? ''),
+    );
+    expect(hrefs.length).toBeGreaterThan(10);
+
+    for (const href of hrefs) {
+      await nav.locator(`a[href="${href}"]`).first().click();
+      await page.waitForURL(url => url.pathname === href.split('?')[0]);
+      await expect(page.getByTestId('admin-not-found')).toHaveCount(0);
+      await expect(page.getByTestId('admin-forbidden')).toHaveCount(0);
+      await expect(page.locator('main h1').first()).toBeVisible({ timeout: 10000 });
+      await expect(page.getByText('This page hit an unexpected problem')).toHaveCount(0);
+    }
   });
 });
 
@@ -440,24 +530,16 @@ test.describe('Admin — responsive dashboard', () => {
   test('orders page works at 375px with a hamburger drawer', async ({ page }) => {
     await seedAdminSession(page, true);
     await mockOrders(page);
-    await page.route('**/rest/v1/products*', route =>
-      route.fulfill({
-        status: 200,
-        headers: { 'content-type': 'application/json; charset=utf-8', 'content-range': '0-0/0' },
-        json: [],
-      }),
-    );
 
-    // Use 'load' to avoid timing out on external scripts
     await page.goto('/admin/orders', { waitUntil: 'load' });
-    await expect(page.getByTestId('orders-table')).toBeVisible();
+    await expect(page.getByTestId('orders-table')).toBeVisible({ timeout: 15000 });
 
     // Hamburger opens the off-canvas sidebar…
-    const sidebar = page.locator('nav').first();
+    const sidebar = page.getByRole('navigation', { name: 'Admin' });
     await expect(sidebar).not.toHaveClass(/(^|\s)translate-x-0(\s|$)/);
     await page.getByTestId('admin-menu-button').click();
     await expect(sidebar).toHaveClass(/(^|\s)translate-x-0(\s|$)/);
-    await expect(page.locator('[role="presentation"]')).toBeVisible();
+    await expect(page.locator('[role="presentation"]')).toHaveCount(1);
 
     // …and navigating from it lands on the target page with the drawer closed.
     await sidebar.getByRole('link', { name: 'Products' }).click();

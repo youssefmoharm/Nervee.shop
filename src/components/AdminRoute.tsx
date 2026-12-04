@@ -1,9 +1,10 @@
 import { type ReactNode } from 'react';
-import { Link, Navigate } from 'react-router-dom';
+import { Link, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
 export default function AdminRoute({ children }: { children: ReactNode }) {
   const { user, isAdmin, loading } = useAuth();
+  const location = useLocation();
 
   if (loading) {
     return (
@@ -13,7 +14,11 @@ export default function AdminRoute({ children }: { children: ReactNode }) {
     );
   }
 
-  if (!user) return <Navigate to="/login" replace />;
+  // Come back to the requested admin page after signing in.
+  if (!user)
+    return (
+      <Navigate to="/login" replace state={{ from: `${location.pathname}${location.search}` }} />
+    );
 
   // Server-side enforcement lives in RLS + edge requireAdmin + admin-gated
   // RPCs; this gate is the UX layer. Non-admins stay on this screen (no auto

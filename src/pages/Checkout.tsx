@@ -7,6 +7,8 @@ import { useAuth } from '../context/AuthContext';
 import type { CartLine } from '../types';
 import { orderService } from '../services/orderService';
 import { discountService, type DiscountCode } from '../services/discountService';
+import { useDiscountRevalidation } from '../hooks/useDiscountRevalidation';
+import { storefrontEvents } from '../lib/firstPartyEvents';
 import { useSEO } from '../lib/seo';
 import { useToast } from '../context/ToastContext';
 import { EGYPT_GOVERNORATES } from '../data/governorates';
@@ -197,7 +199,11 @@ export default function Checkout() {
 
     setApplyingDiscount(true);
     try {
-      const result = await discountService.validate(form.discountCode.trim(), subtotal);
+      const result = await discountService.validate(
+        form.discountCode.trim(),
+        subtotal,
+        discountService.toItems(lines),
+      );
 
       if (!result.valid || !result.discount) {
         trackCoupon('apply', form.discountCode.trim(), { status: 'invalid' });
@@ -231,6 +237,17 @@ export default function Checkout() {
       setApplyingDiscount(false);
     }
   };
+
+  // Restricted codes: refresh the eligible amount when the cart changes.
+  useDiscountRevalidation(appliedDiscount?.discount, lines, subtotal, result => {
+    if (result.valid && result.discount) {
+      setAppliedDiscount({ code: result.discount.code, discount: result.discount });
+    } else {
+      setAppliedDiscount(null);
+      setForm(f => ({ ...f, discountCode: '' }));
+      showToast(result.error || t('Order total has been updated'), 'error', 3000);
+    }
+  });
 
   const handleRemoveDiscount = () => {
     if (appliedDiscount) {
@@ -312,6 +329,9 @@ export default function Checkout() {
     // detail. `ecommerce.purchase` refuses to report a transaction ID that the
     // persistent ledger has already seen, so refreshing the confirmation view
     // or re-running this path can never double-count revenue.
+    // First-party purchase event keyed by the order's id; the server checks the
+    // order exists, values it from the order, and records it once.
+    storefrontEvents.purchase(order.id);
     ecommerce.purchase(order.order_number, order.total, toEcommerceItems(lines), {
       coupon: appliedDiscount?.code,
       shipping_tier: form.delivery,

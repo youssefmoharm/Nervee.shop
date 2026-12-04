@@ -11,19 +11,37 @@ BEGIN;
 DO $$
 DECLARE
   -- Storefront calls these without a session.
-  v_anon_ok text[] := ARRAY['validate_discount_code', 'vote_review_helpful'];
-  -- Signed-in callers; each one checks auth.uid() or admin_users itself.
+  v_anon_ok text[] := ARRAY['validate_discount_code', 'validate_cart_discount', 'vote_review_helpful',
+    'track_storefront_events'];
+  -- Signed-in callers; each one checks auth.uid() or admin_has_permission() itself.
   v_auth_ok text[] := ARRAY[
-    'validate_discount_code', 'vote_review_helpful', 'verify_review_purchase',
-    'merge_guest_cart',
+    'validate_discount_code', 'validate_cart_discount', 'vote_review_helpful', 'verify_review_purchase',
+    'merge_guest_cart', 'track_storefront_events',
     'active_conversations_for_admin', 'tickets_needing_attention_for_admin',
     'close_conversation', 'create_ticket_from_chat', 'update_conversation_metadata',
-    'get_ai_context', 'get_best_sellers', 'get_customer_statistics', 'get_daily_sales',
-    'get_daily_sales_summary', 'get_dashboard_overview', 'get_inventory_statistics',
-    'get_monthly_sales', 'get_order_status_distribution', 'get_order_status_distribution_rpc',
-    'get_return_analytics', 'get_revenue_breakdown', 'get_sales_by_category',
-    'get_sales_by_location', 'get_top_products',
-    'resolve_return_request', 'update_inventory_with_lock'];
+    'get_ai_context', 'resolve_return_request', 'update_inventory_with_lock',
+    -- 069 RBAC
+    'admin_has_permission', 'admin_my_access', 'admin_list_team', 'admin_add_member',
+    'admin_update_member', 'admin_remove_member', 'admin_save_role', 'admin_delete_role',
+    -- 070 catalog / inventory
+    'admin_save_product', 'admin_bulk_update_products', 'admin_delete_products',
+    'admin_adjust_inventory', 'admin_bulk_adjust_inventory', 'admin_set_low_stock_threshold',
+    'admin_inventory_overview', 'admin_product_list', 'admin_backfill_order_costs',
+    -- 071 orders / refunds
+    'admin_create_refund', 'admin_complete_refund', 'admin_fail_refund', 'admin_add_note',
+    'admin_update_support_ticket', 'admin_reply_support_ticket',
+    'admin_order_detail', 'admin_order_queue_counts',
+    -- 072 notifications
+    'admin_list_notifications', 'admin_mark_notifications_read', 'admin_set_notification_preference',
+    -- 073 content
+    'admin_save_content_draft', 'admin_publish_content', 'admin_restore_content_version',
+    'admin_discard_content_draft',
+    -- 075 analytics
+    'admin_kpis', 'admin_sales_timeseries', 'admin_sales_breakdown', 'admin_product_performance',
+    'admin_product_analytics', 'admin_customer_list', 'admin_segment_summary', 'admin_customer_profile',
+    'admin_customer_analytics', 'admin_conversion_funnel', 'admin_geo_breakdown', 'admin_finance_report',
+    'admin_refund_report', 'admin_discount_performance', 'admin_activity_feed', 'admin_global_search',
+    'admin_system_health', 'admin_log_export'];
   v_role text;
   v_bad text;
 BEGIN
@@ -57,7 +75,9 @@ BEGIN
     'public.create_unsubscribe_token(text, text)', 'public.should_send_email(text, text)',
     'public.log_email_send(text, text, text, jsonb, text, text)',
     'public.mark_back_in_stock_notified(uuid)', 'public.mark_cart_abandonment_email_sent(text)',
-    'public.mark_cart_abandonment_recovered(text)', 'public.cleanup_expired_idempotency()']) AS f
+    'public.mark_cart_abandonment_recovered(text)', 'public.cleanup_expired_idempotency()',
+    'public.admin_run_alert_checks()', 'public.purge_old_storefront_events()',
+    'public.order_amount_paid(uuid)', 'public.update_order_status(uuid, text, text, text, text, uuid)']) AS f
   WHERE NOT has_function_privilege('service_role', f, 'EXECUTE');
   IF v_bad IS NOT NULL THEN
     RAISE EXCEPTION 'FAIL: service_role lost EXECUTE on: %', v_bad;

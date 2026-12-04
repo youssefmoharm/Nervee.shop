@@ -1,7 +1,9 @@
-﻿import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
 import { useI18n } from '../lib/i18n';
+import { CONTENT_DEFAULTS, safeLink, useSiteContent } from '../lib/siteContent';
+import ContentLink from './ContentLink';
 
 interface CarouselSlide {
   id: string;
@@ -11,43 +13,33 @@ interface CarouselSlide {
   ctaLink: string;
 }
 
-/** Editorial slides — no discount claims unless a live promo backs them. */
-const slides: CarouselSlide[] = [
-  {
-    id: 'slide-1',
-    eyebrow: 'New Season',
-    description: 'The pieces that become part of who you are. Shop the new collection.',
-    ctaLabel: 'Shop New Drop',
-    ctaLink: '/shop?category=New%20Arrivals',
-  },
-  {
-    id: 'slide-2',
-    eyebrow: 'Core Essentials',
-    description: 'Heavyweight cotton staples you reach for first. Cool but chic, always.',
-    ctaLabel: 'Shop Core',
-    ctaLink: '/collections/core-essentials',
-  },
-  {
-    id: 'slide-3',
-    eyebrow: 'Nerve Archive',
-    description: 'Numbered releases. Small batches. Never coming back.',
-    ctaLabel: 'Shop Archive',
-    ctaLink: '/collections/nerve-archive',
-  },
-  {
-    id: 'slide-4',
-    eyebrow: 'Street Form',
-    description: 'Technical cuts built for the pace of the city.',
-    ctaLabel: 'Shop Street Form',
-    ctaLink: '/collections/street-form',
-  },
-];
+/**
+ * Editorial slides — managed in Admin → Content → Home hero (falls back to the
+ * built-in copy in CONTENT_DEFAULTS). No discount claims unless a live promo backs them.
+ */
+function useSlides(): CarouselSlide[] {
+  const { slides } = useSiteContent('home_hero');
+  const valid = slides.filter(
+    s => s && typeof s.eyebrow === 'string' && s.eyebrow.trim() && safeLink(s.cta_link),
+  );
+  const source = valid.length ? valid : CONTENT_DEFAULTS.home_hero.slides;
+  return source.map((s, i) => ({
+    id: `slide-${i + 1}`,
+    eyebrow: s.eyebrow,
+    description: s.description ?? '',
+    ctaLabel: s.cta_label || 'Shop now',
+    ctaLink: s.cta_link,
+  }));
+}
 
 const AUTOPLAY_MS = 6000;
 
 export default function HeroCarousel() {
   const { t } = useI18n();
-  const [currentSlide, setCurrentSlide] = useState(0);
+  const slides = useSlides();
+  const count = slides.length;
+  const [rawSlide, setCurrentSlide] = useState(0);
+  const currentSlide = rawSlide % count;
   const [isPaused, setIsPaused] = useState(false);
   const [userPaused, setUserPaused] = useState(false);
   const resumeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -76,30 +68,30 @@ export default function HeroCarousel() {
   }, []);
 
   const nextSlide = useCallback(() => {
-    setCurrentSlide(prev => (prev + 1) % slides.length);
+    setCurrentSlide(prev => (prev + 1) % count);
     clearResumeTimer();
     resumeTimerRef.current = setTimeout(() => {
       resumeTimerRef.current = null;
     }, AUTOPLAY_MS);
-  }, []);
+  }, [count]);
 
   const prevSlide = useCallback(() => {
-    setCurrentSlide(prev => (prev - 1 + slides.length) % slides.length);
+    setCurrentSlide(prev => (prev - 1 + count) % count);
     clearResumeTimer();
     resumeTimerRef.current = setTimeout(() => {
       resumeTimerRef.current = null;
     }, AUTOPLAY_MS);
-  }, []);
+  }, [count]);
 
   const autoplayActive = !prefersReducedMotion && !isPaused && !userPaused;
 
   useEffect(() => {
     if (!autoplayActive) return;
     const interval = setInterval(() => {
-      setCurrentSlide(prev => (prev + 1) % slides.length);
+      setCurrentSlide(prev => (prev + 1) % count);
     }, AUTOPLAY_MS);
     return () => clearInterval(interval);
-  }, [autoplayActive]);
+  }, [autoplayActive, count]);
 
   // Attach interaction handlers via the ref (section is non-interactive in JSX —
   // arrow keys / hover pause only apply while the hero itself is engaged).
@@ -181,12 +173,12 @@ export default function HeroCarousel() {
             {t(slide.description)}
           </p>
           <div className="flex flex-wrap items-center gap-3">
-            <Link
+            <ContentLink
               to={slide.ctaLink}
               className="inline-flex items-center justify-center bg-white text-navy nv-eyebrow px-7 py-3.5 hover:bg-mist transition-colors"
             >
               {t(slide.ctaLabel)}
-            </Link>
+            </ContentLink>
             <Link
               to="/shop"
               className="inline-flex items-center justify-center border border-white/40 text-white nv-eyebrow px-7 py-3.5 hover:bg-white/10 transition-colors"

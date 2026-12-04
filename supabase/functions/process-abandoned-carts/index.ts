@@ -59,7 +59,7 @@ serve(async req => {
     const cronOk = isAuthorizedCron(req);
     let authorized = cronOk || token === serviceRoleKey;
     if (!authorized && token) {
-      const admin = await requireAdmin(req, supabase);
+      const admin = await requireAdmin(req, supabase, 'marketing.write');
       authorized = !!admin;
     }
     if (!authorized) {

@@ -30,14 +30,14 @@ ON CONFLICT (product_id, size) DO UPDATE SET stock_quantity = 10, in_stock = TRU
 
 INSERT INTO orders (
   id, order_number, email, first_name, last_name, phone, address, city, governorate,
-  subtotal, shipping_cost, total, delivery_method, status
+  subtotal, shipping_cost, total, delivery_method, status, payment_provider
 ) VALUES
   ('10000000-0000-4000-8000-000000000001', 'PGTAP-ORD-1', 'pgtap1@example.com',
    'Test', 'Fixture', '01000000000', '1 Test St', 'Cairo', 'Cairo',
-   500, 0, 500, 'standard', 'placed'),
+   500, 0, 500, 'standard', 'placed', 'cod'),
   ('10000000-0000-4000-8000-000000000002', 'PGTAP-ORD-2', 'pgtap2@example.com',
    'Test', 'Fixture', '01000000001', '2 Test St', 'Giza', 'Giza',
-   500, 0, 500, 'standard', 'cancelled')
+   500, 0, 500, 'standard', 'cancelled', 'cod')
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO order_items (order_id, product_id, product_name, product_slug, color, size, image, price, quantity, subtotal)
@@ -183,6 +183,26 @@ BEGIN
   IF NOT v_rejected THEN
     RAISE EXCEPTION 'FAIL: delivered->cancelled was allowed';
   END IF;
+
+  -- COD delivery records the collected cash (migration 071).
+  IF (SELECT payment_status FROM orders WHERE id = v_order) <> 'paid'
+     OR NOT EXISTS (SELECT 1 FROM payment_attempts WHERE order_id = v_order AND status = 'captured' AND amount = 500) THEN
+    RAISE EXCEPTION 'FAIL: COD delivery did not record the captured payment';
+  END IF;
+
+  -- delivered -> refunded needs a verified refund covering the collected cash.
+  v_rejected := FALSE;
+  BEGIN
+    PERFORM update_order_status(v_order, 'refunded', NULL, NULL, 'customer request', v_admin);
+  EXCEPTION WHEN raise_exception THEN
+    v_rejected := TRUE;
+  END;
+  IF NOT v_rejected THEN
+    RAISE EXCEPTION 'FAIL: order was marked refunded without a verified refund';
+  END IF;
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_admin, 'role', 'authenticated')::text, true);
+  PERFORM admin_complete_refund((admin_create_refund(v_order, 500, 'instapay', 'customer request')).id, 'IPN-123456', NULL);
+  PERFORM set_config('request.jwt.claims', '', true);
 
   -- delivered -> refunded restocks the 2 fixture units (stock currently 0).
   PERFORM update_order_status(v_order, 'refunded', NULL, NULL, 'customer request', v_admin);
