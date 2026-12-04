@@ -771,7 +771,6 @@ test.describe('Admin — home page section items @mocked', () => {
     expect(listArgs).toMatchObject({ p_status: 'active' });
 
     // New drop: pick a product and give it its own thumbnail.
-    await page.getByTestId('content-section-show_new_drop-items').click();
     await expect(page.getByText('No products picked: the 8 newest products show.')).toBeVisible();
     await page.getByTestId('content-add-new_drop_items').click();
     await page.locator('#c-new_drop_items-0-product').selectOption('grey-hoodie');
@@ -782,7 +781,6 @@ test.describe('Admin — home page section items @mocked', () => {
     await expect(page.getByTestId('c-new_drop_items-0-image-size')).toBeVisible();
 
     // Shop by category: add two tiles, remove the first.
-    await page.getByTestId('content-section-show_categories-items').click();
     await page.getByTestId('content-add-category_items').click();
     await page.getByTestId('content-add-category_items').click();
     await page.locator('#c-category_items-1-title').fill('Hoodies');
@@ -816,12 +814,57 @@ test.describe('Admin — home page section items @mocked', () => {
     await expect(page.getByTestId('content-editor-home_sections')).toBeVisible({
       timeout: 15000,
     });
-    await page.getByTestId('content-section-show_collections-items').click();
     await page.getByTestId('content-add-collection_items').click();
     // Close the section, then try to save the empty tile.
     await page.getByTestId('content-section-show_collections-items').click();
     await page.getByTestId('content-save-draft').click();
     await expect(page.getByText('Title is required.')).toBeVisible();
     expect(saved).toBe(false);
+  });
+
+  test('shows what the store shows now and copies it in for editing', async ({ page }) => {
+    await seedAdminSession(page, true);
+    const color = (slug: string) => [
+      { name: 'Black', hex: '#000', image: `/${slug}.png`, hover_image: null, sort_order: 0 },
+    ];
+    await page.route('**/rest/v1/products**', route => {
+      const url = new URL(route.request().url());
+      const rows = [
+        { id: 'p1', name: 'Black Tee', slug: 'black-tee', category: 'T-Shirts', price: 900 },
+        { id: 'p2', name: 'Grey Hoodie', slug: 'grey-hoodie', category: 'Hoodies', price: 1500 },
+      ].map(r => ({
+        ...r,
+        is_active: true,
+        is_best_seller: url.searchParams.has('is_best_seller'),
+        created_at: '2026-11-01T00:00:00Z',
+        product_colors: color(r.slug),
+      }));
+      return route.fulfill({
+        status: 200,
+        headers: { ...jsonHeaders, 'content-range': '0-1/2' },
+        json: rows,
+      });
+    });
+    let savedDraft: Record<string, unknown> | null = null;
+    await page.route('**/rest/v1/rpc/admin_save_content_draft', route => {
+      savedDraft = route.request().postDataJSON() as Record<string, unknown>;
+      return route.fulfill({ status: 200, headers: jsonHeaders, json: null });
+    });
+    await page.goto('/admin/content?key=home_sections', { waitUntil: 'load' });
+    const current = page.getByTestId('content-current-new_drop_items');
+    await expect(current.getByText('On the store now')).toBeVisible({ timeout: 15000 });
+    await expect(current.getByText('Black Tee')).toBeVisible();
+    await expect(current.getByText('Grey Hoodie')).toBeVisible();
+    // Collections: the built-in three show while the table is empty.
+    await expect(page.getByTestId('content-current-collection_items').locator('li')).toHaveCount(3);
+
+    await page.getByTestId('content-edit-current-new_drop_items').click();
+    await expect(page.locator('#c-new_drop_items-0-product')).toBeVisible();
+    await expect(page.locator('#c-new_drop_items-1-product')).toBeVisible();
+    await page.getByRole('button', { name: 'Remove product 1' }).click();
+    await page.getByTestId('content-save-draft').click();
+    await expect.poll(() => savedDraft).not.toBeNull();
+    const content = savedDraft!.p_content as Record<string, Record<string, string>[]>;
+    expect(content.new_drop_items).toEqual([{ product: 'grey-hoodie', image: '' }]);
   });
 });

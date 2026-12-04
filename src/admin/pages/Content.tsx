@@ -14,6 +14,7 @@ import {
   ChevronDown,
   ChevronUp,
   History,
+  Pencil,
   ImagePlus,
   Loader2,
   Plus,
@@ -33,6 +34,7 @@ import { useAction, useAdminQuery } from '../lib/hooks';
 import { dateTime, relative } from '../lib/format';
 import { toAdminError } from '../lib/rpc';
 import { IMAGE_ACCEPT, uploadImage } from '../lib/uploads';
+import { CURRENT_ITEM_LOADERS } from '../lib/homeCurrentItems';
 import {
   CONTENT_DEFAULTS,
   CONTENT_SCHEMAS,
@@ -362,7 +364,7 @@ function SectionPanel({
   testId: string;
   children: ReactNode;
 }) {
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(true);
   // A problem inside a closed section opens it, so the message is seen.
   useEffect(() => {
     if (hasErrors) setExpanded(true);
@@ -416,11 +418,14 @@ function ListEditor({
           {errors[list.key]}
         </p>
       )}
-      {items.length === 0 && (
-        <p className="text-sm text-admin-muted">
-          {list.hint ?? `No ${list.label.toLowerCase()} yet.`}
-        </p>
-      )}
+      {items.length === 0 &&
+        (CURRENT_ITEM_LOADERS[list.key] ? (
+          <CurrentItems list={list} onEdit={onChange} />
+        ) : (
+          <p className="text-sm text-admin-muted">
+            {list.hint ?? `No ${list.label.toLowerCase()} yet.`}
+          </p>
+        ))}
       {items.map((it, i) => (
         <div key={i} className="rounded-lg border border-admin-border p-3">
           <div className="mb-2 flex items-center justify-between">
@@ -486,6 +491,61 @@ function ListEditor({
         <p className="text-xs text-admin-muted">
           {list.max} {list.label.toLowerCase()} at most.
         </p>
+      )}
+    </div>
+  );
+}
+
+/**
+ * While a section has no picked items, what the store shows there now, with
+ * a button that copies those items into the list so they can be edited.
+ */
+function CurrentItems({ list, onEdit }: { list: ListDef; onEdit: (items: Value[]) => void }) {
+  const q = useAdminQuery(() => CURRENT_ITEM_LOADERS[list.key](), [list.key]);
+  const rows = q.data ?? [];
+  return (
+    <div
+      className="rounded-lg border border-dashed border-admin-border p-3"
+      data-testid={`content-current-${list.key}`}
+    >
+      <p className="text-sm font-medium text-admin-text">On the store now</p>
+      <p className="mb-3 text-xs text-admin-muted">{list.hint}</p>
+      {q.loading && !q.data ? (
+        <SkeletonRows rows={2} />
+      ) : q.error ? (
+        <p className="text-xs text-admin-bad">Could not read what the store shows now.</p>
+      ) : rows.length === 0 ? (
+        <p className="text-xs text-admin-muted">Nothing is showing in this section right now.</p>
+      ) : (
+        <ol className="mb-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          {rows.map((r, i) => (
+            <li
+              key={i}
+              className="flex items-center gap-2 rounded-md border border-admin-border p-2 text-xs"
+            >
+              <div className="h-12 w-10 shrink-0 overflow-hidden rounded bg-admin-subtle">
+                {r.image && <img src={r.image} alt="" className="h-full w-full object-cover" />}
+              </div>
+              <span className="min-w-0 truncate text-admin-text">{r.label}</span>
+            </li>
+          ))}
+        </ol>
+      )}
+      {rows.length > 0 && (
+        <>
+          <Button
+            size="sm"
+            icon={<Pencil size={14} aria-hidden />}
+            data-testid={`content-edit-current-${list.key}`}
+            onClick={() => onEdit(rows.slice(0, list.max).map(r => ({ ...r.value })))}
+          >
+            Edit these items
+          </Button>
+          <p className="mt-2 text-xs text-admin-muted">
+            After you edit, the store shows exactly your list. Remove every item to go back to
+            automatic.
+          </p>
+        </>
       )}
     </div>
   );
