@@ -13,7 +13,7 @@
       {
         "protocol": "https",
         "hostname": "gfmxvvjqlhrnmidutjwx.supabase.co",
-        "pathname": "^/storage/v1/object/public/product-images/.*$"
+        "pathname": "^/storage/v1/object/public/(product-images|content-images|collection-images)/.*$"
       }
     ]
   },

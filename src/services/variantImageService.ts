@@ -312,9 +312,13 @@ function optimizationEnabled(): boolean {
   );
 }
 
-/** True for public product-images URLs that vercel.json allows the optimiser to fetch. */
+/** Public buckets that vercel.json `images.remotePatterns` lets the optimiser fetch. */
+const OPTIMIZABLE_URL =
+  /^https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/public\/(product-images|content-images|collection-images)\/[^?#]+$/;
+
+/** True for public Storage URLs (product, content and collection photos) the optimiser may fetch. */
 export function isOptimizableUrl(url?: string | null): boolean {
-  return !!url && /^https:\/\/[a-z0-9]+\.supabase\.co\//.test(url) && !!storagePathFromUrl(url);
+  return !!url && OPTIMIZABLE_URL.test(url);
 }
 
 export function optimizedUrl(url: string, width: number): string {

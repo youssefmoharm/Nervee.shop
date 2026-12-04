@@ -27,6 +27,7 @@ import { formatEGP } from '../lib/format';
 import { useI18n } from '../lib/i18n';
 import { safeLink, useSiteContent } from '../lib/siteContent';
 import ContentLink from '../components/ContentLink';
+import ResponsiveImage, { toObjectPosition } from '../components/ResponsiveImage';
 import { useCatalogFacets, withProducts } from '../hooks/useCatalogFacets';
 
 const categoryTiles = categories
@@ -146,7 +147,8 @@ const trustItems = [
 function PromoBanner() {
   const promo = useSiteContent('promo_banner');
   if (!promo.enabled || !promo.title.trim()) return null;
-  const image = safeLink(promo.image);
+  const image = safeLink(promo.image) ?? '';
+  const mobileImage = safeLink(promo.mobile_image) ?? '';
   const cta = safeLink(promo.cta_link);
   return (
     <section
@@ -155,13 +157,17 @@ function PromoBanner() {
       data-testid="promo-banner"
     >
       <div className="mx-auto max-w-[1600px] flex flex-col md:flex-row md:items-center gap-6 md:gap-10">
-        {image && (
-          <img
-            src={image}
+        {(image || mobileImage) && (
+          <ResponsiveImage
+            desktopSrc={image}
+            mobileSrc={mobileImage}
             alt=""
-            loading="lazy"
-            decoding="async"
-            className="w-full md:w-80 aspect-[4/3] object-cover"
+            position={toObjectPosition(promo.image_position)}
+            desktopSizes="(min-width: 1024px) 480px, 40vw"
+            mobileSizes="calc(100vw - 40px)"
+            maxWidth={1280}
+            className="w-full aspect-[4/5] sm:aspect-[4/3] md:w-[40%] md:max-w-[480px] md:shrink-0"
+            testId="promo-image"
           />
         )}
         <div className="flex-1">

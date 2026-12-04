@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { solidPng } from './pngFixture';
 
 /**
  * Admin dashboard operations — fully mocked (no live backend, no secrets).
@@ -620,5 +621,87 @@ test.describe('Admin — responsive dashboard @mocked', () => {
     await expect(
       page.getByTestId('products-table').or(page.getByTestId('products-empty')),
     ).toBeVisible();
+  });
+});
+
+test.describe('Admin — responsive banner photos @mocked', () => {
+  test('upload, preview, remove and save a desktop photo beside the mobile one', async ({
+    page,
+  }) => {
+    await seedAdminSession(page, true);
+    await page.setViewportSize({ width: 1440, height: 900 });
+
+    const uploads: string[] = [];
+    const LANDSCAPE = solidPng(320, 180, [40, 60, 110]);
+    const PORTRAIT = solidPng(180, 320, [150, 60, 60]);
+    await page.route('**/storage/v1/object/**', route => {
+      const req = route.request();
+      const path = new URL(req.url()).pathname;
+      if (req.method() === 'POST') {
+        uploads.push(path);
+        return route.fulfill({
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+          json: { Key: path.replace('/storage/v1/object/', '') },
+        });
+      }
+      return route.fulfill({
+        status: 200,
+        contentType: 'image/png',
+        body: path.includes('/slider/') ? PORTRAIT : LANDSCAPE,
+      });
+    });
+    let savedDraft: Record<string, unknown> | null = null;
+    await page.route('**/rest/v1/rpc/admin_save_content_draft', route => {
+      savedDraft = route.request().postDataJSON() as Record<string, unknown>;
+      return route.fulfill({ status: 200, headers: jsonHeaders, json: null });
+    });
+
+    await page.goto('/admin/content?key=home_hero', { waitUntil: 'load' });
+    await expect(page.getByTestId('content-editor-home_hero')).toBeVisible({ timeout: 15000 });
+
+    // Built-in slides: the portrait slider photo stands in on desktop.
+    const slide1 = page.getByRole('group', { name: 'Slide 1 on phone and desktop' });
+    await expect(slide1.getByText('Laptop / desktop · using the mobile image')).toBeVisible();
+    await expect(page.getByTestId('c-slides-0-mobile_image-size')).toHaveText(
+      '180 × 320 px · portrait',
+    );
+
+    // Upload a landscape desktop photo for slide 1.
+    await page
+      .locator('input[type="file"]')
+      .first()
+      .setInputFiles({ name: 'wide.png', mimeType: 'image/png', buffer: LANDSCAPE });
+    await expect(page.getByTestId('c-slides-0-image-size')).toHaveText('320 × 180 px · landscape');
+    expect(uploads).toHaveLength(1);
+    expect(uploads[0]).toMatch(/^\/storage\/v1\/object\/content-images\/site\/.+\.png$/);
+    await expect(slide1.getByText('Laptop / desktop', { exact: true })).toBeVisible();
+    // Previews load lazily, like the store.
+    await slide1.scrollIntoViewIfNeeded();
+    await expect(slide1.getByTestId('preview-desktop')).toHaveAttribute('data-fit', 'cover');
+    await expect(slide1.getByTestId('preview-mobile')).toHaveAttribute('data-variant', 'mobile');
+
+    // Remove it again: back to the fallback.
+    await page
+      .locator('#c-slides-0-image')
+      .locator('..')
+      .getByRole('button', { name: 'Remove' })
+      .click();
+    await expect(slide1.getByText('Laptop / desktop · using the mobile image')).toBeVisible();
+
+    // Upload once more, pick a focus point and save the draft.
+    await page
+      .locator('input[type="file"]')
+      .first()
+      .setInputFiles({ name: 'wide.png', mimeType: 'image/png', buffer: LANDSCAPE });
+    await expect(page.getByTestId('c-slides-0-image-size')).toBeVisible();
+    await page.locator('#c-slides-0-image_position').selectOption('top');
+    await page.getByTestId('content-save-draft').click();
+    await expect.poll(() => savedDraft).not.toBeNull();
+    const slides = (savedDraft!.p_content as { slides: Record<string, string>[] }).slides;
+    expect(slides[0].image).toContain('/storage/v1/object/public/content-images/site/');
+    expect(slides[0].mobile_image).toContain('/product-images/slider/slide%201.jpeg');
+    expect(slides[0].image_position).toBe('top');
+    expect(slides[1].image ?? '').toBe('');
   });
 });
