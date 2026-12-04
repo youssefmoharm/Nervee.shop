@@ -1,7 +1,7 @@
--- Migration 084: support ticket workflow for the admin dashboard.
+-- Migration 085: support ticket workflow for the admin dashboard.
 --
 -- support_tickets / ticket_responses are read-only to admins through RLS
--- (migration 077). Status, priority, assignment and staff replies go through
+-- (migration 078). Status, priority, assignment and staff replies go through
 -- these RPCs so every change is permission-checked (support.write), keeps
 -- the resolution timestamps consistent and lands in the audit log.
 -- Internal notes use admin_notes (entity_type 'support_ticket').

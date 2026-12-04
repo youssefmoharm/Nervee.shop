@@ -1,4 +1,4 @@
--- Migration 081: analytics, finance, customer intelligence, search, activity
+-- Migration 084: analytics, finance, customer intelligence, search, activity
 -- and system-health RPCs for the admin control center.
 --
 -- Every function is SECURITY DEFINER, checks the caller's permission first,

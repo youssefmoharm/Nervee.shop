@@ -184,7 +184,7 @@ BEGIN
     RAISE EXCEPTION 'FAIL: delivered->cancelled was allowed';
   END IF;
 
-  -- COD delivery records the collected cash (migration 079).
+  -- COD delivery records the collected cash (migration 080).
   IF (SELECT payment_status FROM orders WHERE id = v_order) <> 'paid'
      OR NOT EXISTS (SELECT 1 FROM payment_attempts WHERE order_id = v_order AND status = 'captured' AND amount = 500) THEN
     RAISE EXCEPTION 'FAIL: COD delivery did not record the captured payment';

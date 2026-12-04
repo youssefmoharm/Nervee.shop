@@ -1,4 +1,4 @@
--- Migration 076: catalog control and an inventory ledger.
+-- Migration 079: catalog control and an inventory ledger.
 --
 --   * products: lifecycle status (draft / active / archived) kept in sync with
 --     the storefront's is_active flag, SKU, short description, subcategory,

@@ -1,4 +1,4 @@
--- Migration 078: admin notification center.
+-- Migration 081: admin notification center.
 --
 -- Notifications are generated in the database, next to the events they
 -- describe, so nothing depends on a browser being open:

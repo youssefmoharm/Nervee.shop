@@ -28,16 +28,16 @@ DECLARE
     'admin_save_product', 'admin_bulk_update_products', 'admin_delete_products',
     'admin_adjust_inventory', 'admin_bulk_adjust_inventory', 'admin_set_low_stock_threshold',
     'admin_inventory_overview', 'admin_product_list', 'admin_backfill_order_costs',
-    -- 077 orders / refunds
+    -- 078 orders / refunds
     'admin_create_refund', 'admin_complete_refund', 'admin_fail_refund', 'admin_add_note',
     'admin_update_support_ticket', 'admin_reply_support_ticket',
     'admin_order_detail', 'admin_order_queue_counts',
-    -- 078 notifications
+    -- 079 notifications
     'admin_list_notifications', 'admin_mark_notifications_read', 'admin_set_notification_preference',
-    -- 079 content
+    -- 080 content
     'admin_save_content_draft', 'admin_publish_content', 'admin_restore_content_version',
     'admin_discard_content_draft',
-    -- 081 analytics
+    -- 082 analytics
     'admin_kpis', 'admin_sales_timeseries', 'admin_sales_breakdown', 'admin_product_performance',
     'admin_product_analytics', 'admin_customer_list', 'admin_segment_summary', 'admin_customer_profile',
     'admin_customer_analytics', 'admin_conversion_funnel', 'admin_geo_breakdown', 'admin_finance_report',

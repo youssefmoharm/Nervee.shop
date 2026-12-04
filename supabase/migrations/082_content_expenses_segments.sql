@@ -1,4 +1,4 @@
--- Migration 079: storefront content management, operating expenses,
+-- Migration 082: storefront content management, operating expenses,
 -- customer segments, upload hardening.
 --
 --   * site_content: what the storefront renders (public read). Admins edit

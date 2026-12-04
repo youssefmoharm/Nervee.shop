@@ -1,4 +1,4 @@
--- Migrations 076-081 end to end on real records:
+-- Migrations 076-082 end to end on real records:
 --   catalog drafts/publishing, the inventory ledger, discount parity between
 --   the cart preview and checkout, COD capture on delivery, verified refunds,
 --   and the finance / KPI / timeseries sums built from those orders.

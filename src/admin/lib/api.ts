@@ -4,7 +4,7 @@ import { rpcRange, type Grain, type Period, type ReportRange } from './dates';
 import type { PeriodMetrics } from './metrics';
 
 /**
- * Typed wrappers over the admin RPCs (migrations 077–084). Each wrapper
+ * Typed wrappers over the admin RPCs (migrations 078–085). Each wrapper
  * names the RPC once, so pages never pass raw strings around, and every
  * result type mirrors the jsonb the database builds.
  */
@@ -1228,7 +1228,7 @@ export interface PermissionRow {
 
 export const team = {
   members: () => rpc<TeamMember[]>('admin_list_team'),
-  /** Roles and the permission catalog are readable by every admin (077). */
+  /** Roles and the permission catalog are readable by every admin (078). */
   async roles(): Promise<{ roles: RoleRow[]; permissions: PermissionRow[] }> {
     const [roles, links, perms] = await Promise.all([
       supabase

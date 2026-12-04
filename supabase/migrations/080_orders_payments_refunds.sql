@@ -1,4 +1,4 @@
--- Migration 079: order operations, verified payments and refunds, discount
+-- Migration 080: order operations, verified payments and refunds, discount
 -- restrictions, internal notes.
 --
 --   * Discount codes can be restricted to products or categories. The
@@ -17,7 +17,7 @@
 --   * Returns: rejection requires a reason; completing a return requires the
 --     verified refund first. Admin notes are append-only.
 --   * Every stock change made by checkout / cancellation / refund is tagged
---     in the inventory ledger (migration 078) with its order.
+--     in the inventory ledger (migration 079) with its order.
 
 -- ---------------------------------------------------------------------------
 -- 1. Discount restrictions and attribution
@@ -507,7 +507,7 @@ GRANT EXECUTE ON FUNCTION public.update_order_status(uuid, text, text, text, tex
 -- at delivery, record it the same way.
 INSERT INTO public.payment_attempts (order_id, provider, amount, currency, status, provider_response, idempotency_key, created_at)
 SELECT o.id, 'cod', o.total, 'EGP', 'captured',
-  jsonb_build_object('source', 'delivery_confirmation', 'note', 'Backfilled from delivered_at (migration 079)'),
+  jsonb_build_object('source', 'delivery_confirmation', 'note', 'Backfilled from delivered_at (migration 080)'),
   'cod-capture:' || o.id::text, COALESCE(o.delivered_at, o.updated_at)
 FROM public.orders o
 WHERE o.payment_provider = 'cod' AND o.status IN ('delivered', 'refunded')

@@ -7,7 +7,7 @@ This document covers how the dashboard is built, what it needs from the database
 ## Contents
 
 1. [Architecture](#1-architecture)
-2. [Database changes (migrations 077–084)](#2-database-changes-migrations-077084)
+2. [Database changes (migrations 078–085)](#2-database-changes-migrations-078085)
 3. [Roles and permissions](#3-roles-and-permissions)
 4. [Pages](#4-pages)
 5. [Metric definitions](#5-metric-definitions)
@@ -52,7 +52,7 @@ This document covers how the dashboard is built, what it needs from the database
 
 The old admin (`src/pages/Admin/*`, `src/components/Admin/*`, `AdminContext`, `adminService`) was removed and replaced, not duplicated. `chart.js` and `react-chartjs-2` were dropped; Recharts is the only chart library.
 
-## 2. Database changes (migrations 077–084)
+## 2. Database changes (migrations 078–085)
 
 All migrations are idempotent and contain only additions or replacements. Nothing deletes business data. They run after the storefront migrations 069–074 that are already in production (free-text sizes, per-size product photos, chat fixes, foreign-key indexes).
 
@@ -161,13 +161,13 @@ All formulas live in `src/admin/lib/metrics.ts`. The database returns raw sums f
   - The announcement bar sits in the header, with a spacer so the page does not shift under it.
   - The hero slides, promo banner, home-section toggles, footer tagline, social icons, contact details and extra FAQ entries are all editable from the admin.
 - **Gallery alt text** comes from `products.image_alts`. A product with an empty gallery falls back to its colour images.
-- **Restricted discount codes** are validated against the cart lines (`validate_cart_discount`). The storefront revalidates them when the cart changes, and falls back to the old validator if migration 079 has not been applied. `place_order` re-prices the order either way.
+- **Restricted discount codes** are validated against the cart lines (`validate_cart_discount`). The storefront revalidates them when the cart changes, and falls back to the old validator if migration 080 has not been applied. `place_order` re-prices the order either way.
 - **First-party events** (`src/lib/firstPartyEvents.ts`) are sent only after the visitor accepts analytics cookies: page views, product views, add-to-cart, begin checkout and purchase. The privacy page's cookie section describes them.
 
 ## 7. Setup and deployment
 
-1. **Apply the migrations** in order, 077 through 084, to the Supabase project (`supabase db push`, or the SQL editor). Apply them to a branch or staging project first. They require `pg_cron` for the scheduled checks; without it they still apply and skip scheduling with a notice.
-2. **Check that someone is a Super Admin.** Migration 077 converts every legacy `admin` user to `store_manager`, which cannot manage the team. If no `super_admin` row exists, promote the owner once in the SQL editor:
+1. **Apply the migrations** in order, 078 through 085, to the Supabase project (`supabase db push`, or the SQL editor). Apply them to a branch or staging project first. They require `pg_cron` for the scheduled checks; without it they still apply and skip scheduling with a notice.
+2. **Check that someone is a Super Admin.** Migration 078 converts every legacy `admin` user to `store_manager`, which cannot manage the team. If no `super_admin` row exists, promote the owner once in the SQL editor:
    ```sql
    update admin_users set role = 'super_admin' where user_id = '<owner auth user id>';
    ```
@@ -175,7 +175,7 @@ All formulas live in `src/admin/lib/metrics.ts`. The database returns raw sums f
 4. **Deploy the frontend** (Vercel). No new environment variables are needed. The CSP now also allows `wss://*.supabase.co`.
 5. **Images.** Upload product and content images through the admin, which uses Supabase Storage. The site's CSP only allows images from Supabase Storage and the site itself, so an `https://` image hosted elsewhere will not display.
 
-**Before migrations are applied**, the dashboard detects missing functions and shows "Database update pending" instead of failing. Until migration 077 is applied, every admin has full access, which mirrors the old behaviour, and the database keeps its pre-077 rules. The storefront keeps working on its fallbacks.
+**Before migrations are applied**, the dashboard detects missing functions and shows "Database update pending" instead of failing. Until migration 078 is applied, every admin has full access, which mirrors the old behaviour, and the database keeps its pre-078 rules. The storefront keeps working on its fallbacks.
 
 ## 8. Testing
 
@@ -184,7 +184,7 @@ All formulas live in `src/admin/lib/metrics.ts`. The database returns raw sums f
 | Type check                         | `npm run typecheck`                                                              | Pass                                                                                                                                                                            |
 | Lint                               | `npm run lint`                                                                   | Pass (one pre-existing warning in `tests/e2e/admin-login.spec.ts`)                                                                                                              |
 | Unit and component tests           | `npx vitest run`                                                                 | 400/400 pass (41 files, including the storefront tests merged from `main`)                                                                                                      |
-| Database tests                     | `supabase/tests/database/*.sql` (pgTAP-style, run against a disposable Postgres) | 19/19 files pass on migrations 001–084, plus a concurrency test for stock adjustments                                                                                           |
+| Database tests                     | `supabase/tests/database/*.sql` (pgTAP-style, run against a disposable Postgres) | 19/19 files pass on migrations 001–085, plus a concurrency test for stock adjustments                                                                                           |
 | End-to-end, admin (mocked backend) | `npx playwright test tests/e2e/admin-operations.spec.ts`                         | 11/11 pass (Chromium)                                                                                                                                                           |
 | End-to-end, full suite             | `npx playwright test --project=chromium`                                         | 22 storefront cart, checkout and confirmation tests fail, and the same 22 fail on the base commit (they need a seeded live backend). The rest pass or skip without credentials. |
 | Build                              | `tsc -b && vite build && node scripts/verify-no-placeholders.mjs`                | Pass. The storefront entry preloads no admin code.                                                                                                                              |
@@ -197,7 +197,7 @@ All formulas live in `src/admin/lib/metrics.ts`. The database returns raw sums f
 - `dates`: ranges and comparisons.
 - `export`: CSV quoting, formula neutralising, XLSX zip and print escaping.
 - `rpcAndSeries`: error mapping and series alignment.
-- `access`: role loading, the fallback before migration 077, and a check that every sidebar link has a route.
+- `access`: role loading, the fallback before migration 078, and a check that every sidebar link has a route.
 
 The storefront tests are `src/test/services/discountService.test.ts` and `src/test/lib/firstPartyEvents.test.ts`.
 
@@ -225,7 +225,7 @@ VITE_SUPABASE_URL=https://e2emock.supabase.co VITE_SUPABASE_ANON_KEY=e2e-anon-ke
 
 - **Per-size photos are managed in Storage, not in the editor.** The product page shows photos from `product-images/<product id>/<size folder>/` when they exist (migration 074); the editor manages colour photos and the gallery, which are shown otherwise. Upload per-size photos in Supabase Storage.
 - **Inventory is tracked per size, not per colour.** That is how `product_inventory` is keyed. Per-colour stock would need a schema change and a storefront change.
-- **Conversion data needs consent and has a start date.** The funnel counts only visitors who accepted analytics cookies, starting from the deployment of migration 082. The dashboard shows "tracking since".
+- **Conversion data needs consent and has a start date.** The funnel counts only visitors who accepted analytics cookies, starting from the deployment of migration 083. The dashboard shows "tracking since".
 - **Customer identity is by email.** Guest orders and accounts are joined on a normalised email. A customer who uses two emails appears as two customers.
 - **Cash-on-delivery and manual refunds are "verified" by a recorded reference** (transfer ID, receipt number) entered by an admin with `orders.refund`. There is no automated Paymob refund API integration, so card refunds are made in the Paymob dashboard and then recorded here.
 - **There is no tax field.** Prices include 14% VAT and the checkout shows the VAT share, but orders do not store it, so reports do not break out VAT.
@@ -233,4 +233,4 @@ VITE_SUPABASE_URL=https://e2emock.supabase.co VITE_SUPABASE_ANON_KEY=e2e-anon-ke
 - **`admin_customer_base` scales with the number of orders.** Customer lists and segments aggregate orders on request. This is fine at the current size; past roughly 100k orders it would want a materialised summary.
 - **"Last N days" includes today**, so the most recent day is partial.
 - **Images removed from a product or content block stay in Storage.** No automatic clean-up runs, to avoid deleting images still used elsewhere.
-- **Costs before migration 079 are unknown.** Older order lines have no recorded unit cost. Finance → cost coverage can fill them with today's product cost; this is labelled as a backfill, never silent.
+- **Costs before migration 080 are unknown.** Older order lines have no recorded unit cost. Finance → cost coverage can fill them with today's product cost; this is labelled as a backfill, never silent.

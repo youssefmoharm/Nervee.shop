@@ -45,7 +45,7 @@ interface DiscountRow {
   subtotal?: number | null;
 }
 
-/** PostgREST / Postgres "function does not exist": migration 079 not applied yet. */
+/** PostgREST / Postgres "function does not exist": migration 080 not applied yet. */
 function isMissingFunction(error: { code?: string } | null): boolean {
   return !!error && (error.code === 'PGRST202' || error.code === '42883');
 }
@@ -86,7 +86,7 @@ export const discountService = {
   /**
    * Validate a discount code. With cart lines it uses validate_cart_discount,
    * which prices the lines server-side and honours category/product
-   * restrictions; without them (or before migration 079) it falls back to the
+   * restrictions; without them (or before migration 080) it falls back to the
    * subtotal-only validate_discount_code. place_order re-checks either way.
    */
   async validate(
