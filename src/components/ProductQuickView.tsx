@@ -115,6 +115,8 @@ export default function ProductQuickView() {
     );
   };
 
+  const lastOneForSize =
+    !!selectedSize && !!product.sizes.find(s => s.size === selectedSize)?.lastOne;
   const inStockForSize = selectedSize
     ? product.sizes.find(s => s.size === selectedSize)?.inStock
     : null;
@@ -356,7 +358,11 @@ export default function ProductQuickView() {
                       inStockForSize ? 'text-green-600' : 'text-red-600'
                     }`}
                   >
-                    {inStockForSize ? t('✓ In Stock') : t('✗ Out of Stock')}
+                    {!inStockForSize
+                      ? t('✗ Out of Stock')
+                      : lastOneForSize
+                      ? t('Only 1 left')
+                      : t('✓ In Stock')}
                   </div>
                 )}
 

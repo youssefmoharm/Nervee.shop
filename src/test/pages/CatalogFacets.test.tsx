@@ -13,7 +13,10 @@ const facets = vi.hoisted(() => ({
 }));
 
 vi.mock('../../services/productService', () => ({
-  productService: { getCatalogFacets: () => Promise.resolve(facets.value) },
+  productService: {
+    getCatalogFacets: () => Promise.resolve(facets.value),
+    getCollections: () => Promise.resolve([]),
+  },
 }));
 vi.mock('../../lib/seo', () => ({ useSEO: () => {} }));
 
@@ -40,25 +43,39 @@ describe('withProducts', () => {
 });
 
 describe('Collections page', () => {
-  it('says so instead of showing empty collections', async () => {
-    facets.value = { categories: new Set(['Denim', 'Hoodies']), collectionIds: new Set() };
+  const renderPage = () =>
     render(
       <MemoryRouter>
         <Collections />
       </MemoryRouter>,
     );
-    expect(await screen.findByText('No collections are available right now.')).toBeInTheDocument();
-    expect(screen.queryByText('CORE ESSENTIALS')).not.toBeInTheDocument();
+
+  it('shows all three collections, marking empty ones Coming soon instead of linking', async () => {
+    facets.value = { categories: new Set(['Denim', 'Hoodies']), collectionIds: new Set() };
+    renderPage();
+    expect(await screen.findAllByText('Coming soon')).toHaveLength(3);
+    expect(screen.getByText('CORE ESSENTIALS')).toBeInTheDocument();
+    expect(screen.queryAllByRole('link')).toHaveLength(0);
   });
 
-  it('lists a collection that has products', async () => {
-    facets.value = { categories: new Set(['T-Shirts']), collectionIds: new Set(['street-form']) };
-    render(
-      <MemoryRouter>
-        <Collections />
-      </MemoryRouter>,
-    );
-    expect(await screen.findByText('STREET FORM')).toBeInTheDocument();
-    expect(screen.queryByText('CORE ESSENTIALS')).not.toBeInTheDocument();
+  it('links a collection that has products to its page', async () => {
+    facets.value = { categories: new Set(['Denim']), collectionIds: new Set(['street-form']) };
+    renderPage();
+    const link = await screen.findByRole('link', { name: /STREET FORM/ });
+    expect(link).toHaveAttribute('href', '/collections/street-form');
+    expect(screen.getAllByText('Coming soon')).toHaveLength(2);
+  });
+
+  it('uses the collection photos from the product-images bucket', async () => {
+    facets.value = { categories: new Set(), collectionIds: new Set(['core-essentials']) };
+    renderPage();
+    await screen.findByRole('link', { name: /CORE ESSENTIALS/ });
+    const photos = screen.getAllByTestId('collection-photo');
+    expect(photos).toHaveLength(3);
+    for (const img of photos) {
+      expect(decodeURIComponent(img.getAttribute('src') ?? '')).toContain(
+        '/storage/v1/object/public/product-images/',
+      );
+    }
   });
 });

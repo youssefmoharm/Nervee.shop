@@ -2,7 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
 import { useI18n } from '../lib/i18n';
-import { CONTENT_DEFAULTS, safeLink, useSiteContent } from '../lib/siteContent';
+import { fetchPriority } from '../lib/images';
+import type { CatalogFacets } from '../services/productService';
+import { optimizedSrcSet, optimizedUrl, preloadImage } from '../services/variantImageService';
+import { CONTENT_DEFAULTS, safeLink, useSiteContent, type HeroSlide } from '../lib/siteContent';
 import ContentLink from './ContentLink';
 
 interface CarouselSlide {
@@ -11,37 +14,76 @@ interface CarouselSlide {
   description: string;
   ctaLabel: string;
   ctaLink: string;
+  /** Collection the CTA opens; while it has no products the CTA opens the shop instead. */
+  collectionId?: string;
+  /** Photo URL (Supabase Storage) or site path; empty shows the plain navy hero. */
   image: string;
 }
 
-/**
- * Editorial slides — managed in Admin → Content → Home hero (falls back to the
- * built-in copy and slider photos in CONTENT_DEFAULTS). No discount claims
- * unless a live promo backs them.
- */
-function useSlides(): CarouselSlide[] {
-  const { slides } = useSiteContent('home_hero');
-  const valid = slides.filter(
-    s => s && typeof s.eyebrow === 'string' && s.eyebrow.trim() && safeLink(s.cta_link),
-  );
-  const source = valid.length ? valid : CONTENT_DEFAULTS.home_hero.slides;
-  return source.map((s, i) => ({
+function toSlide(s: HeroSlide, i: number): CarouselSlide {
+  const link = s.cta_link;
+  return {
     id: `slide-${i + 1}`,
     eyebrow: s.eyebrow,
     description: s.description ?? '',
     ctaLabel: s.cta_label || 'Shop now',
-    ctaLink: s.cta_link,
-    // Only site paths and https URLs (Supabase Storage) are used as backgrounds.
+    ctaLink: link,
+    collectionId: /^\/collections\/([a-z0-9-]+)\/?$/.exec(link)?.[1],
+    // Only site paths and https URLs (Supabase Storage) are used as photos.
     image: safeLink(s.image) ?? '',
-  }));
+  };
+}
+
+/** The built-in slides (slider photos in Storage), used until Admin → Content publishes others. */
+export const slides: CarouselSlide[] = CONTENT_DEFAULTS.home_hero.slides.map(toSlide);
+
+/**
+ * Editorial slides — managed in Admin → Content → Home hero. No discount
+ * claims unless a live promo backs them.
+ */
+function useSlides(): CarouselSlide[] {
+  const { slides: published } = useSiteContent('home_hero');
+  const valid = published.filter(
+    s => s && typeof s.eyebrow === 'string' && s.eyebrow.trim() && safeLink(s.cta_link),
+  );
+  return valid.length ? valid.map(toSlide) : slides;
+}
+
+/**
+ * Where a slide's main button goes. A collection with nothing on sale (or
+ * while the catalog is loading) sends shoppers to the shop instead of an
+ * empty page; if the catalog cannot be read, the slide keeps its own link.
+ */
+export function slideCta(
+  slide: CarouselSlide,
+  facets: CatalogFacets | null | undefined,
+): { label: string; link: string; isShopAll: boolean } {
+  const live =
+    !slide.collectionId || facets === null || !!facets?.collectionIds.has(slide.collectionId);
+  return live
+    ? { label: slide.ctaLabel, link: slide.ctaLink, isShopAll: false }
+    : { label: 'Shop all', link: '/shop', isShopAll: true };
+}
+
+const HERO_SIZES = '(min-width: 768px) 60vw, 100vw';
+
+function slideImage(slide: CarouselSlide) {
+  const original = slide.image;
+  return {
+    original,
+    src: optimizedUrl(original, 1920),
+    srcSet: optimizedSrcSet(original),
+    backdrop: optimizedUrl(original, 256),
+  };
 }
 
 const AUTOPLAY_MS = 6000;
 
-export default function HeroCarousel() {
+export default function HeroCarousel({ facets }: { facets?: CatalogFacets | null }) {
   const { t } = useI18n();
   const slides = useSlides();
   const count = slides.length;
+  const [failed, setFailed] = useState<Set<string>>(() => new Set());
   const [rawSlide, setCurrentSlide] = useState(0);
   const currentSlide = rawSlide % count;
   const [isPaused, setIsPaused] = useState(false);
@@ -134,6 +176,16 @@ export default function HeroCarousel() {
   }, [nextSlide, prevSlide]);
 
   const slide = slides[currentSlide];
+  const image = slideImage(slide);
+  const cta = slideCta(slide, facets);
+
+  // Warm the next slide's photo so the switch does not show an empty frame.
+  useEffect(() => {
+    const next = slideImage(slides[(currentSlide + 1) % count]);
+    if (next.src) {
+      void preloadImage(next.src, { srcSet: next.srcSet, sizes: HERO_SIZES, timeoutMs: 10000 });
+    }
+  }, [currentSlide, count, slides]);
 
   return (
     <section
@@ -142,33 +194,44 @@ export default function HeroCarousel() {
       aria-roledescription="carousel"
       aria-label={t('Featured collections')}
     >
-      {/* Background image for current slide */}
-      {slide.image && (
-        <div
-          key={slide.id}
-          className="absolute inset-0 bg-cover bg-center transition-opacity duration-1000"
-          // Quoted so characters in the URL cannot break out of the CSS value.
-          style={{ backgroundImage: `url(${JSON.stringify(slide.image)})` }}
+      {/*
+        The whole photo is shown (object-contain), never cropped: slide photos
+        are portrait and the hero is wide. A blurred copy fills the sides.
+      */}
+      {image.original && (
+        <img
+          key={`${slide.id}-backdrop`}
+          src={failed.has(slide.id) ? image.original : image.backdrop}
+          alt=""
           aria-hidden="true"
+          decoding="async"
+          data-testid="hero-backdrop"
+          className="absolute inset-0 h-full w-full object-cover scale-110 blur-2xl brightness-75"
+        />
+      )}
+      {image.original && (
+        <img
+          key={slide.id}
+          src={failed.has(slide.id) ? image.original : image.src}
+          srcSet={failed.has(slide.id) ? undefined : image.srcSet}
+          sizes={HERO_SIZES}
+          alt=""
+          aria-hidden="true"
+          decoding="async"
+          data-testid="hero-photo"
+          {...fetchPriority(currentSlide === 0 ? 'high' : 'auto')}
+          onError={() =>
+            setFailed(prev => (prev.has(slide.id) ? prev : new Set(prev).add(slide.id)))
+          }
+          className="absolute inset-0 h-full w-full object-contain object-center md:object-right"
         />
       )}
 
-      {/* Dark overlay for better text readability - reduced opacity */}
-      <div className="absolute inset-0 bg-navy/20" aria-hidden="true" />
-
-      {/* Brand surface — navy field + signature checker accents */}
-      <div className="absolute inset-0" aria-hidden="true">
-        <div className="absolute inset-0 opacity-[0.05] nv-checker-inv" />
-        <div className="absolute -end-24 -top-24 w-[420px] h-[420px] md:w-[560px] md:h-[560px] bg-navy-2 rotate-12 opacity-80" />
-        <div className="absolute -start-32 -bottom-40 w-[380px] h-[380px] md:w-[520px] md:h-[520px] nv-checker opacity-10" />
-        <div
-          className="absolute inset-y-0 start-0 w-full md:w-1/2 bg-gradient-to-r from-navy/60 via-navy/40 to-transparent"
-          style={{
-            background:
-              'linear-gradient(90deg, rgba(6,23,53,0.6) 0%, rgba(6,23,53,0.4) 42%, rgba(6,23,53,0) 100%)',
-          }}
-        />
-      </div>
+      {/* Readability: darken behind the text only (bottom on phones, left on wider screens) */}
+      <div
+        className="absolute inset-0 bg-gradient-to-t from-navy/80 via-navy/20 to-transparent md:bg-gradient-to-r md:from-navy/70 md:via-navy/25 md:to-transparent"
+        aria-hidden="true"
+      />
 
       {/* Slide indicator bar */}
       <div
@@ -192,17 +255,19 @@ export default function HeroCarousel() {
           </p>
           <div className="flex flex-wrap items-center gap-3">
             <ContentLink
-              to={slide.ctaLink}
+              to={cta.link}
               className="inline-flex items-center justify-center bg-white text-navy nv-eyebrow px-7 py-3.5 hover:bg-mist transition-colors"
             >
-              {t(slide.ctaLabel)}
+              {t(cta.label)}
             </ContentLink>
-            <Link
-              to="/shop"
-              className="inline-flex items-center justify-center border border-white/40 text-white nv-eyebrow px-7 py-3.5 hover:bg-white/10 transition-colors"
-            >
-              {t('Shop all')}
-            </Link>
+            {!cta.isShopAll && (
+              <Link
+                to="/shop"
+                className="inline-flex items-center justify-center border border-white/40 text-white nv-eyebrow px-7 py-3.5 hover:bg-white/10 transition-colors"
+              >
+                {t('Shop all')}
+              </Link>
+            )}
           </div>
         </div>
 

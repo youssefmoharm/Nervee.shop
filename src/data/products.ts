@@ -14,6 +14,13 @@ const supabaseImg = (path: string) => {
   return `/placeholder-product.svg`;
 };
 
+// Collection photos uploaded to the product-images bucket (folder/file names as uploaded).
+const collectionPhoto = (path: string) =>
+  `${SUPABASE_URL}/storage/v1/object/public/${STORAGE_BUCKET}/${path
+    .split('/')
+    .map(encodeURIComponent)
+    .join('/')}`;
+
 // Keep the old img function for backward compatibility with existing products
 const img = (_productSlug?: string, _color?: string) => `/placeholder-product.svg`;
 
@@ -24,7 +31,7 @@ export const collections: Collection[] = [
     tagline: 'EVERYDAY PIECES',
     description:
       'The foundation of the NERVE closet — heavyweight cotton staples designed to be lived in, worn out, and reached for first.',
-    image: img('nerve-core-essentials'),
+    image: collectionPhoto('Everyday price/everyday price.jpg'),
   },
   {
     id: 'nerve-archive',
@@ -32,7 +39,7 @@ export const collections: Collection[] = [
     tagline: 'LIMITED EDITIONS',
     description:
       'Small-batch releases that don\u2019t come back. Numbered pieces for the ones who were there first.',
-    image: img('nerve-archive-edit'),
+    image: collectionPhoto('Limited editions/limited edition.jpg'),
   },
   {
     id: 'street-form',
@@ -40,7 +47,7 @@ export const collections: Collection[] = [
     tagline: 'BUILT FOR MOVEMENT',
     description:
       'Technical fabrics and articulated cuts built for the pace of the city — engineered comfort with a sharp silhouette.',
-    image: img('nerve-street-form'),
+    image: collectionPhoto('built for movement/built for movement.jpg'),
   },
 ];
 
@@ -481,8 +488,8 @@ products.push(
     slug: 'honey-wide-leg-denim',
     name: 'HONEY Extra Wide-Leg Denim',
     category: 'Denim',
-    collectionId: null,
-    price: 2850,
+    collectionId: 'street-form',
+    price: 1200,
     currency: 'EGP',
     badge: 'NEW',
     isBestSeller: false,
@@ -517,8 +524,8 @@ products.push(
     slug: 'heavy-ribbed-cardigan',
     name: 'Heavy-Ribbed Cardigan',
     category: 'Hoodies',
-    collectionId: null,
-    price: 2450,
+    collectionId: 'core-essentials',
+    price: 1300,
     currency: 'EGP',
     badge: 'NEW',
     isBestSeller: true,

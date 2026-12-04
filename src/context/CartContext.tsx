@@ -95,6 +95,37 @@ export function CartProvider({ children }: { children: ReactNode }) {
     saveCheckoutSession({ cartLines: lines });
   }, [lines]);
 
+  // A guest bag keeps the price from when each item was added. Refresh it from
+  // the database so the bag and checkout show what the order will be charged
+  // (the server always re-prices). Signed-in bags are already read with prices.
+  const guestProductKey = user
+    ? ''
+    : Array.from(new Set(lines.map(l => l.productId)))
+        .sort()
+        .join(',');
+  useEffect(() => {
+    if (!guestProductKey) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const prices = await cartService.currentPrices?.(guestProductKey.split(','));
+        if (cancelled || !prices || prices.size === 0) return;
+        setLines(prev =>
+          prev.some(l => prices.has(l.productId) && prices.get(l.productId) !== l.price)
+            ? prev.map(l =>
+                prices.has(l.productId) ? { ...l, price: prices.get(l.productId)! } : l,
+              )
+            : prev,
+        );
+      } catch (error) {
+        logError('Could not refresh bag prices', error);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [guestProductKey]);
+
   // On sign-in: merge the guest cart into the DB cart once, then load the
   // authoritative DB cart. On sign-out: drop the previous user's cart so the
   // next person on a shared device inherits nothing (FLOW-05).

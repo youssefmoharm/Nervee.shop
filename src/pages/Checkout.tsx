@@ -30,6 +30,8 @@ import {
 import { formatEGP } from '../lib/format';
 import { useI18n } from '../lib/i18n';
 import EmptyState from '../components/EmptyState';
+import PolicyNotes from '../components/PolicyNotes';
+import { DELIVERY_WINDOW } from '../lib/storePolicies';
 
 type Step = 1 | 2 | 3 | 4 | 5;
 
@@ -618,7 +620,7 @@ export default function Checkout() {
                       />
                       <div className="flex-1">
                         <p className="font-medium text-navy">{t('Standard Delivery')}</p>
-                        <p className="text-xs text-navy/60">{t('2-5 business days')}</p>
+                        <p className="text-xs text-navy/60">{t(DELIVERY_WINDOW)}</p>
                       </div>
                       <span className="text-sm font-semibold text-navy">
                         {formatEGP(estimateShippingCost(subtotal, 'standard'))}
@@ -786,6 +788,7 @@ export default function Checkout() {
                     </div>
                   </div>
                 )}
+                <PolicyNotes className="mt-6 mx-auto max-w-sm text-start" withPolicyLink />
                 <Link
                   to="/shop"
                   className="inline-block mt-8 bg-navy text-white nv-eyebrow px-8 py-4 hover:bg-navy-2 transition-colors"
@@ -933,6 +936,8 @@ export default function Checkout() {
                 </div>
               </div>
 
+              <PolicyNotes className="mx-3 md:mx-6 mb-3 md:mb-6" withPolicyLink />
+
               {/* Discount Code Section */}
               <div className="mx-3 md:mx-6 mb-3 md:mb-6">
                 <div className="rounded-lg border border-navy/10 bg-mist/30 p-3 md:p-4">
@@ -985,7 +990,7 @@ export default function Checkout() {
                 <Truck size={14} className="flex-shrink-0 mt-0.5 text-navy/60" />
                 <span>
                   <span className="font-semibold text-navy/80">
-                    {t('Standard 2–5 days · Express 1–2 days')}
+                    {t('Standard 4–7 days · Express 1–2 business days')}
                   </span>{' '}
                   {t('· cash on delivery across Egypt.')}{' '}
                   <Link to="/shipping" className="underline hover:text-navy">
