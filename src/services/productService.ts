@@ -1,6 +1,7 @@
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { logError } from '../lib/logger';
 import { safeImageSrc } from '../lib/images';
+import { normalizeCategory } from '../lib/categories';
 import { ProductRow, ColorRow, AvailabilityRow, CollectionRow } from './types';
 import {
   products as mockProducts,
@@ -78,7 +79,7 @@ function transformProduct(row: ProductRow): Product {
     slug: row.slug,
     name: row.name,
     // Category is a DB enum; trust Supabase data over the static union
-    category: row.category as Category,
+    category: normalizeCategory(row.category) as Category,
     collectionId: row.collection_id || '',
     price: row.price,
     compareAtPrice: row.compare_at_price || undefined,

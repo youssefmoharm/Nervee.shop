@@ -32,11 +32,11 @@ const tee: Product = {
   createdAt: '2026-01-01',
 };
 
-const hoodie: Product = {
+const cardigan: Product = {
   id: '2',
-  slug: 'zip-hoodie',
-  name: 'ZIP HOODIE',
-  category: 'Hoodies',
+  slug: 'zip-cardigan',
+  name: 'ZIP CARDIGAN',
+  category: 'Cardigans',
   collectionId: 'c2',
   price: 2500,
   currency: 'EGP',
@@ -82,18 +82,18 @@ const unknownAvailability: Product = {
   sizes: [],
 };
 
-const catalog = [tee, hoodie, soldOutCap];
+const catalog = [tee, cardigan, soldOutCap];
 
 describe('searchCatalog', () => {
   it('matches exactly and does not flag fuzzy', () => {
-    const { products, fuzzy } = searchCatalog(catalog, 'hoodie');
-    expect(products.map(p => p.name)).toEqual(['ZIP HOODIE']);
+    const { products, fuzzy } = searchCatalog(catalog, 'cardigan');
+    expect(products.map(p => p.name)).toEqual(['ZIP CARDIGAN']);
     expect(fuzzy).toBe(false);
   });
 
   it('recovers typos through the fuzzy fallback', () => {
-    const { products, fuzzy } = searchCatalog(catalog, 'hoddie');
-    expect(products.map(p => p.name)).toContain('ZIP HOODIE');
+    const { products, fuzzy } = searchCatalog(catalog, 'cardgan');
+    expect(products.map(p => p.name)).toContain('ZIP CARDIGAN');
     expect(fuzzy).toBe(true);
   });
 
@@ -105,7 +105,7 @@ describe('searchCatalog', () => {
 
   it('finds products by color name', () => {
     const { products, fuzzy } = searchCatalog(catalog, 'navy');
-    expect(products.map(p => p.name)).toEqual(['CORE TEE', 'ZIP HOODIE', 'SOLD OUT CAP']);
+    expect(products.map(p => p.name)).toEqual(['CORE TEE', 'ZIP CARDIGAN', 'SOLD OUT CAP']);
     expect(fuzzy).toBe(false);
   });
 
@@ -116,13 +116,13 @@ describe('searchCatalog', () => {
 
 describe('filterProducts facets', () => {
   it('filters by category', () => {
-    const { products } = filterProducts(catalog, { category: 'Hoodies' });
-    expect(products.map(p => p.name)).toEqual(['ZIP HOODIE']);
+    const { products } = filterProducts(catalog, { category: 'Cardigans' });
+    expect(products.map(p => p.name)).toEqual(['ZIP CARDIGAN']);
   });
 
   it('filters by color', () => {
     const { products } = filterProducts(catalog, { colors: ['Black'] });
-    expect(products.map(p => p.name)).toEqual(['ZIP HOODIE']);
+    expect(products.map(p => p.name)).toEqual(['ZIP CARDIGAN']);
   });
 
   it('only matches a size that is actually in stock', () => {
@@ -143,7 +143,7 @@ describe('filterProducts facets', () => {
     expect(products.map(p => p.name).sort()).toEqual([
       'CORE TEE',
       'UNKNOWN STOCK TEE',
-      'ZIP HOODIE',
+      'ZIP CARDIGAN',
     ]);
   });
 
@@ -154,19 +154,19 @@ describe('filterProducts facets', () => {
 
   it('combines search with every facet', () => {
     const { products, fuzzy } = filterProducts([...catalog, unknownAvailability], {
-      query: 'hoddie',
-      category: 'Hoodies',
+      query: 'cardgan',
+      category: 'Cardigans',
       colors: ['Navy'],
       sizes: ['L'],
       priceMax: 3000,
       inStockOnly: true,
     });
-    expect(products.map(p => p.name)).toEqual(['ZIP HOODIE']);
+    expect(products.map(p => p.name)).toEqual(['ZIP CARDIGAN']);
     expect(fuzzy).toBe(true);
   });
 
   it('yields an empty set when a facet excludes the matches', () => {
-    const { products } = filterProducts(catalog, { query: 'hoodie', category: 'Caps' });
+    const { products } = filterProducts(catalog, { query: 'cardigan', category: 'Caps' });
     expect(products).toHaveLength(0);
   });
 });
@@ -179,7 +179,7 @@ describe('search suggestions', () => {
   });
 
   it('falls back to close names when nothing matches exactly', () => {
-    expect(getSearchSuggestions(catalog, 'hoddie')).toContain('ZIP HOODIE');
+    expect(getSearchSuggestions(catalog, 'cardgan')).toContain('ZIP CARDIGAN');
   });
 
   it('returns nothing for an empty query', () => {
@@ -189,7 +189,7 @@ describe('search suggestions', () => {
 
 describe('did-you-mean', () => {
   it('suggests close product names for a misspelling', () => {
-    expect(getDidYouMean(catalog, 'hoddie')).toContain('ZIP HOODIE');
+    expect(getDidYouMean(catalog, 'cardgan')).toContain('ZIP CARDIGAN');
   });
 
   it('ignores queries too short to fuzzy match', () => {
@@ -210,7 +210,7 @@ describe('did-you-mean', () => {
 describe('sortProducts', () => {
   it('sorts newest first', () => {
     expect(sortProducts(catalog, 'newest').map(p => p.name)).toEqual([
-      'ZIP HOODIE',
+      'ZIP CARDIGAN',
       'SOLD OUT CAP',
       'CORE TEE',
     ]);
@@ -223,7 +223,7 @@ describe('sortProducts', () => {
 
   it('sorts best sellers first, then newest', () => {
     expect(sortProducts(catalog, 'best-selling').map(p => p.name)).toEqual([
-      'ZIP HOODIE',
+      'ZIP CARDIGAN',
       'SOLD OUT CAP',
       'CORE TEE',
     ]);
@@ -244,7 +244,7 @@ describe('sortProducts', () => {
   });
 
   it('does not mutate the input array', () => {
-    const input = [tee, soldOutCap, hoodie];
+    const input = [tee, soldOutCap, cardigan];
     sortProducts(input, 'price-asc');
     expect(input.map(p => p.id)).toEqual(['1', '3', '2']);
   });
@@ -254,7 +254,7 @@ describe('getFilterOptions', () => {
   it('derives only values the catalog contains', () => {
     const options = getFilterOptions(catalog);
     expect(options.colors.sort()).toEqual(['Black', 'Navy']);
-    expect(options.categories.sort()).toEqual(['Caps', 'Hoodies', 'T-Shirts']);
+    expect(options.categories.sort()).toEqual(['Caps', 'Cardigans', 'T-Shirts']);
     expect(options.sizes).toEqual(['S', 'M', 'L']);
     expect(options.priceMin).toBe(500);
     expect(options.priceMax).toBe(2500);
@@ -273,7 +273,7 @@ describe('getFilterOptions', () => {
 
 describe('getTrendingTerms', () => {
   it('prefers best sellers, then categories with the most products', () => {
-    expect(getTrendingTerms([...catalog, { ...tee, id: '5' }])).toContain('ZIP HOODIE');
+    expect(getTrendingTerms([...catalog, { ...tee, id: '5' }])).toContain('ZIP CARDIGAN');
     expect(getTrendingTerms(catalog).every(term => typeof term === 'string')).toBe(true);
   });
 

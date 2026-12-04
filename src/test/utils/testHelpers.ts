@@ -138,8 +138,8 @@ export const mockApiError = (status: number, message: string) => {
 // Test data generators
 export const generateTestProducts = (count: number): Product[] => {
   const categories: Array<
-    'T-Shirts' | 'Hoodies' | 'Pants' | 'Denim' | 'Tops' | 'Jackets' | 'Caps' | 'Accessories'
-  > = ['T-Shirts', 'Hoodies', 'Pants'];
+    'T-Shirts' | 'Cardigans' | 'Pants' | 'Denim' | 'Tops' | 'Jackets' | 'Caps' | 'Accessories'
+  > = ['T-Shirts', 'Cardigans', 'Pants'];
   return Array.from({ length: count }, (_, i) =>
     mockProduct({
       id: `test-product-${i + 1}`,

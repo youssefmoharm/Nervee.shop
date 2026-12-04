@@ -24,9 +24,9 @@ const sampleProducts: Product[] = [
   },
   {
     id: '2',
-    slug: 'slim-hoodie',
-    name: 'Slim Hoodie',
-    category: 'Hoodies' as const,
+    slug: 'slim-cardigan',
+    name: 'Slim Cardigan',
+    category: 'Cardigans' as const,
     collectionId: 'c2',
     price: 1200,
     currency: 'EGP' as const,
@@ -49,17 +49,17 @@ describe('product discovery helpers', () => {
 
   it('filters products by query and category', () => {
     const { products, fuzzy } = filterProducts(sampleProducts, {
-      query: 'hoodie',
-      category: 'Hoodies',
+      query: 'cardigan',
+      category: 'Cardigans',
     });
     expect(products).toHaveLength(1);
-    expect(products[0].name).toBe('Slim Hoodie');
+    expect(products[0].name).toBe('Slim Cardigan');
     expect(fuzzy).toBe(false);
   });
 
   it('recovers from typos with fuzzy matching', () => {
-    const { products, fuzzy } = filterProducts(sampleProducts, { query: 'hoddie' });
-    expect(products.map(p => p.name)).toContain('Slim Hoodie');
+    const { products, fuzzy } = filterProducts(sampleProducts, { query: 'cardgan' });
+    expect(products.map(p => p.name)).toContain('Slim Cardigan');
     expect(fuzzy).toBe(true);
   });
 

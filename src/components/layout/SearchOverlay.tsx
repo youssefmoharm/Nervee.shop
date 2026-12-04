@@ -180,7 +180,7 @@ export default function SearchOverlay({ open, onClose }: { open: boolean; onClos
                   goToShop(query);
                 }
               }}
-              placeholder={t('Search tees, hoodies, denim...')}
+              placeholder={t('Search tees, cardigans, denim...')}
               className="flex-1 bg-transparent nv-heading text-2xl md:text-4xl focus:outline-none placeholder:text-white/25"
               aria-label={t('Search query')}
             />

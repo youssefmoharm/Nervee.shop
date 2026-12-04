@@ -30,6 +30,7 @@ import {
 import { Breadcrumb } from '../components/ui/Breadcrumb';
 import { formatEGP } from '../lib/format';
 import { useI18n } from '../lib/i18n';
+import { normalizeCategory } from '../lib/categories';
 
 const FALLBACK_PRICE_MAX = 10000;
 const PAGE_SIZE = 12;
@@ -78,7 +79,18 @@ export default function Shop() {
   // URL is the single source of truth for every shareable piece of state:
   // refresh, share links and browser back/forward all round-trip cleanly.
   const qParam = params.get('q') ?? '';
-  const category = params.get('category');
+  const rawCategory = params.get('category');
+  const category = normalizeCategory(rawCategory);
+
+  // Old links to a renamed category (e.g. ?category=Hoodies) are rewritten
+  // in place to the current name, so the URL and filters stay in step.
+  useEffect(() => {
+    if (rawCategory && category !== rawCategory) {
+      const next = new URLSearchParams(params);
+      next.set('category', category as string);
+      setParams(next, { replace: true });
+    }
+  }, [rawCategory, category, params, setParams]);
   const colorsParam = params.get('colors') ?? '';
   const sizesParam = params.get('sizes') ?? '';
   const badgesParam = params.get('badges') ?? '';
@@ -674,7 +686,7 @@ export default function Shop() {
               onFocus={() => setShowSuggestions(true)}
               onBlur={() => setShowSuggestions(false)}
               onKeyDown={handleSearchKeyDown}
-              placeholder={t('Search tees, hoodies, bags…')}
+              placeholder={t('Search tees, cardigans, bags…')}
               className="w-full rounded-full border border-navy/20 bg-white px-10 py-3 text-sm outline-none focus:border-navy"
             />
             {searchQuery && (

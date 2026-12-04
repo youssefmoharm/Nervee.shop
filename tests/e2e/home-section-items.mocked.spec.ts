@@ -67,7 +67,7 @@ async function mockBackend(page: Page, homeSections: Record<string, unknown> | n
       const slugFilter = url.searchParams.get('slug');
       const rows = [
         productRow('p1', 'Black Tee', 'black-tee'),
-        productRow('p2', 'Grey Hoodie', 'grey-hoodie'),
+        productRow('p2', 'Grey Cardigan', 'grey-cardigan'),
       ];
       const json = slugFilter
         ? rows.filter(r => slugFilter.includes(r.slug))
@@ -91,12 +91,12 @@ async function mockBackend(page: Page, homeSections: Record<string, unknown> | n
 test.describe('Home page section items @mocked', () => {
   test('shows the picked products, thumbnails, tiles and Instagram photos', async ({ page }) => {
     const seen = await mockBackend(page, {
-      new_drop_items: [{ product: 'grey-hoodie', image: storage('hoodie-thumb') }],
+      new_drop_items: [{ product: 'grey-cardigan', image: storage('cardigan-thumb') }],
       collection_items: [
         { title: 'Winter Edit', subtitle: 'Heavy layers', link: '/collections/winter' },
       ],
       category_items: [
-        { title: 'Hoodies', link: '/shop?category=Hoodies', image: storage('cat-hoodies') },
+        { title: 'Cardigans', link: '/shop?category=Cardigans', image: storage('cat-cardigans') },
       ],
       in_the_wild_items: [
         { image: storage('ig-1'), caption: 'Fit check', link: 'https://www.instagram.com/p/abc/' },
@@ -107,10 +107,10 @@ test.describe('Home page section items @mocked', () => {
 
     const newDrop = page.locator('section[aria-labelledby="new-drop-heading"]');
     await expect(newDrop.getByTestId('product-card')).toHaveCount(1, { timeout: 15000 });
-    await expect(newDrop.getByRole('link', { name: 'Grey Hoodie' }).first()).toBeVisible();
-    await expect(newDrop.locator('img').first()).toHaveAttribute('src', /hoodie-thumb/);
+    await expect(newDrop.getByRole('link', { name: 'Grey Cardigan' }).first()).toBeVisible();
+    await expect(newDrop.locator('img').first()).toHaveAttribute('src', /cardigan-thumb/);
     // The picked slug was requested; the automatic newest list was not.
-    expect(seen.productQueries.some(q => q.includes('grey-hoodie'))).toBe(true);
+    expect(seen.productQueries.some(q => q.includes('grey-cardigan'))).toBe(true);
 
     const collections = page.getByTestId('home-collection-tiles');
     await expect(collections.getByRole('link', { name: /Winter Edit/ })).toHaveAttribute(
@@ -120,7 +120,7 @@ test.describe('Home page section items @mocked', () => {
     await expect(page.getByTestId('collection-panels')).toHaveCount(0);
 
     const categories = page.getByTestId('home-category-tiles');
-    await expect(categories.getByRole('link', { name: /Hoodies/ })).toBeVisible();
+    await expect(categories.getByRole('link', { name: /Cardigans/ })).toBeVisible();
 
     const wild = page.getByTestId('in-the-wild-photos');
     await expect(wild.locator('li')).toHaveCount(1);

@@ -71,19 +71,19 @@ INSERT INTO product_inventory (product_id, size, in_stock, stock_quantity) VALUE
 ('p-002', 'L', TRUE, 22), ('p-002', 'XL', TRUE, 18), ('p-002', 'XXL', TRUE, 10)
 ON CONFLICT (product_id, size) DO NOTHING;
 
--- p-003: CORE ZIP HOODIE
+-- p-003: CORE ZIP CARDIGAN
 INSERT INTO products VALUES
-('p-003', 'core-zip-hoodie', 'CORE ZIP HOODIE', 'Hoodies', 'core-essentials',
+('p-003', 'core-zip-cardigan', 'CORE ZIP CARDIGAN', 'Cardigans', 'core-essentials',
  2450, 2900, 'EGP', 'SALE', TRUE, TRUE,
- 'Full-zip hoodie in brushed-back fleece with a lined hood and ribbed cuffs. Metal NERVE zip pull, embroidered wordmark on chest.',
+ 'Full-zip cardigan in brushed-back fleece with a lined hood and ribbed cuffs. Metal NERVE zip pull, embroidered wordmark on chest.',
  '80% cotton, 20% polyester fleece, 380gsm',
  '["Machine wash cold", "Zip up before washing", "Do not tumble dry"]'::jsonb,
  NULL, NOW(), NOW())
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO product_colors (product_id, name, hex, image, hover_image, sort_order) VALUES
-('p-003', 'Navy', '#061735', 'https://picsum.photos/seed/zip-hoodie-navy/900/1125', 'https://picsum.photos/seed/zip-hoodie-navy-b/900/1125', 0),
-('p-003', 'Gray', '#A7A7A7', 'https://picsum.photos/seed/zip-hoodie-gray/900/1125', 'https://picsum.photos/seed/zip-hoodie-gray-b/900/1125', 1)
+('p-003', 'Navy', '#061735', 'https://picsum.photos/seed/zip-cardigan-navy/900/1125', 'https://picsum.photos/seed/zip-cardigan-navy-b/900/1125', 0),
+('p-003', 'Gray', '#A7A7A7', 'https://picsum.photos/seed/zip-cardigan-gray/900/1125', 'https://picsum.photos/seed/zip-cardigan-gray-b/900/1125', 1)
 ON CONFLICT (product_id, name) DO NOTHING;
 
 INSERT INTO product_inventory (product_id, size, in_stock, stock_quantity) VALUES
