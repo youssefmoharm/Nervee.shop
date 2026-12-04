@@ -13,6 +13,7 @@ import {
   ecommerce,
   hasFiredPurchase,
   initAnalytics,
+  initTikTokPixel,
   resetAnalyticsState,
   sanitizeParameters,
   trackContact,
@@ -65,7 +66,13 @@ beforeEach(() => {
 afterEach(() => {
   delete window.gtag;
   delete window.dataLayer;
+  delete window.fbq;
+  delete window.ttq;
+  delete window.TiktokAnalyticsObject;
   document.querySelectorAll('script[data-gtm-container]').forEach(script => script.remove());
+  document
+    .querySelectorAll('script[src*="connect.facebook.net"], script[src*="analytics.tiktok.com"]')
+    .forEach(script => script.remove());
   localStorage.clear();
   resetAnalyticsState();
 });
@@ -403,5 +410,87 @@ describe('list of every event the funnel can emit', () => {
     for (const name of required) {
       expect(emitted, `missing funnel event: ${name}`).toContain(name);
     }
+  });
+});
+
+describe('Meta and TikTok pixels', () => {
+  const fbq = vi.fn();
+  const ttq = { page: vi.fn(), track: vi.fn() };
+
+  beforeEach(() => {
+    delete window.gtag;
+    fbq.mockClear();
+    ttq.page.mockClear();
+    ttq.track.mockClear();
+    window.fbq = fbq as unknown as Window['fbq'];
+    window.ttq = ttq;
+  });
+
+  afterEach(() => {
+    delete window.fbq;
+    delete window.ttq;
+  });
+
+  const fbEvents = (name: string) =>
+    fbq.mock.calls.filter(c => c[0] === 'track' && c[1] === name).map(c => c[2]);
+  const ttEvents = (name: string) =>
+    ttq.track.mock.calls.filter(c => c[0] === name).map(c => c[1] as Record<string, unknown>);
+
+  it('sends a PageView on every route change, once per route', () => {
+    window.history.pushState({}, '', '/');
+    trackPageView('Home', '/');
+    trackPageView('Home', '/');
+    window.history.pushState({}, '', '/shop');
+    trackPageView('Shop', '/shop');
+
+    expect(fbEvents('PageView')).toHaveLength(2);
+    expect(ttq.page).toHaveBeenCalledTimes(2);
+  });
+
+  it('maps the funnel to standard events on both pixels', () => {
+    ecommerce.viewProduct('p-1', 'Oversized Tee', 'T-Shirts', 650);
+    ecommerce.addToCart('p-1', 'Oversized Tee', 650, 2, 'Navy / M', 'T-Shirts');
+    ecommerce.beginCheckout(1300, items);
+    ecommerce.purchase('NERVE-3000', 1400, items);
+
+    for (const name of ['ViewContent', 'AddToCart', 'InitiateCheckout', 'Purchase']) {
+      expect(fbEvents(name)).toHaveLength(1);
+      expect(ttEvents(name)).toHaveLength(1);
+    }
+
+    expect(fbEvents('Purchase')[0]).toMatchObject({
+      value: 1400,
+      currency: 'EGP',
+      content_ids: ['p-1'],
+      contents: [{ id: 'p-1', quantity: 2, item_price: 650 }],
+      order_id: 'NERVE-3000',
+    });
+    expect(ttEvents('Purchase')[0]).toMatchObject({
+      value: 1400,
+      currency: 'EGP',
+      content_type: 'product',
+      contents: [{ content_id: 'p-1', quantity: 2, price: 650 }],
+    });
+    expect(ttEvents('AddToCart')[0]).toMatchObject({ value: 1300, currency: 'EGP' });
+  });
+
+  it('reports a purchase once on both pixels, even after a reload', () => {
+    ecommerce.purchase('NERVE-3001', 900, items);
+    resetAnalyticsState();
+    ecommerce.purchase('NERVE-3001', 900, items);
+
+    expect(fbEvents('Purchase')).toHaveLength(1);
+    expect(ttEvents('Purchase')).toHaveLength(1);
+  });
+
+  it('loads the TikTok base code from the configured pixel ID', () => {
+    delete window.ttq;
+    initTikTokPixel();
+    const script = document.querySelector<HTMLScriptElement>(
+      'script[src^="https://analytics.tiktok.com/i18n/pixel/events.js"]',
+    );
+    expect(script?.src).toContain('sdkid=DC9D2BRC77U1K7VRJIGG');
+    expect(window.ttq).toBeDefined();
+    script?.remove();
   });
 });

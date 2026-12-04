@@ -4,6 +4,7 @@
  * Supports multiple providers:
  * - Google Analytics 4 (free)
  * - Meta Pixel (Facebook Ads)
+ * - TikTok Pixel (TikTok Ads)
  * - Custom events
  * - Performance monitoring
  *
@@ -30,11 +31,21 @@ const log = debug('nerve:analytics');
 
 import { GtagArgs, FbqArgs, AnalyticsEventParameters } from './integration-types';
 import { storefrontEvents } from './firstPartyEvents';
+import { META_PIXEL_ID, TIKTOK_PIXEL_ID } from './trackingConfig';
+
+/** The TikTok pixel queue (`ttq`) — only the calls this module makes. */
+export interface TikTokPixel {
+  page: () => void;
+  track: (event: string, params?: Record<string, unknown>) => void;
+  load?: (pixelId: string, options?: Record<string, unknown>) => void;
+}
 
 declare global {
   interface Window {
     gtag?: (...args: GtagArgs) => void;
     fbq?: (...args: FbqArgs) => void;
+    ttq?: TikTokPixel;
+    TiktokAnalyticsObject?: string;
     dataLayer?: unknown[];
   }
 }
@@ -181,7 +192,7 @@ function stableKey(eventName: string, parameters: Record<string, unknown>): stri
 }
 
 function providersActive(): boolean {
-  return typeof window !== 'undefined' && Boolean(window.gtag || window.fbq);
+  return typeof window !== 'undefined' && Boolean(window.gtag || window.fbq || window.ttq);
 }
 
 /* ------------------------------------------------------------------------- *
@@ -305,10 +316,10 @@ export function initGoogleAnalytics() {
 
 // Initialize Meta Pixel (Facebook)
 export function initMetaPixel() {
-  const pixelId = import.meta.env.VITE_META_PIXEL_ID;
+  const pixelId = META_PIXEL_ID;
 
   if (!pixelId) {
-    log('Meta Pixel ID not configured. Add VITE_META_PIXEL_ID to environment.');
+    log('Meta Pixel disabled (VITE_META_PIXEL_ID=off).');
     return;
   }
 
@@ -332,6 +343,7 @@ export function initMetaPixel() {
     queue?: unknown[][];
     loaded?: boolean;
     version?: string;
+    disablePushState?: boolean;
   }
   interface FbqWindow extends Window {
     fbq?: FbqMethod;
@@ -349,12 +361,91 @@ export function initMetaPixel() {
   fbWin.fbq.loaded = true;
   fbWin.fbq.version = '2.0';
   fbWin.fbq.queue = [];
+  // The pixel would otherwise fire its own PageView on every history.pushState.
+  // The router hook (usePageTracking) sends exactly one per route change
+  // instead, so the two cannot double-count.
+  fbWin.fbq.disablePushState = true;
 
-  // Initialize with pixel ID (safe - numeric only)
+  // Initialize with pixel ID (safe - numeric only). PageView is sent by
+  // trackPageView(), which initAnalytics() calls right after this.
   if (fbWin.fbq) {
     fbWin.fbq('init', pixelId);
-    fbWin.fbq('track', 'PageView');
   }
+}
+
+// Initialize TikTok Pixel — the official base code, ported to DOM APIs so it
+// needs no inline script (the CSP forbids those).
+export function initTikTokPixel() {
+  const pixelId = TIKTOK_PIXEL_ID;
+
+  if (!pixelId) {
+    log('TikTok Pixel disabled (VITE_TIKTOK_PIXEL_ID=off).');
+    return;
+  }
+
+  if (!/^[A-Z0-9]+$/.test(pixelId)) {
+    log('Invalid TikTok Pixel ID format');
+    return;
+  }
+
+  if (window.ttq) return;
+
+  type Queue = unknown[][] & Record<string, unknown>;
+  const ttq = [] as unknown as Queue;
+  const methods = [
+    'page',
+    'track',
+    'identify',
+    'instances',
+    'debug',
+    'on',
+    'off',
+    'once',
+    'ready',
+    'alias',
+    'group',
+    'enableCookie',
+    'disableCookie',
+    'holdConsent',
+    'revokeConsent',
+    'grantConsent',
+  ];
+  const setAndDefer = (target: Queue, method: string) => {
+    target[method] = (...args: unknown[]) => {
+      target.push([method, ...args]);
+    };
+  };
+  methods.forEach(method => setAndDefer(ttq, method));
+
+  ttq.methods = methods;
+  ttq.setAndDefer = setAndDefer;
+  ttq._i = {};
+  ttq._t = {};
+  ttq._o = {};
+  ttq.instance = (id: string) => {
+    const inst = (ttq._i as Record<string, Queue>)[id] || ([] as unknown as Queue);
+    methods.forEach(method => setAndDefer(inst, method));
+    return inst;
+  };
+  ttq.load = (id: string, options: Record<string, unknown> = {}) => {
+    const src = 'https://analytics.tiktok.com/i18n/pixel/events.js';
+    const instance = [] as unknown as Queue;
+    instance._u = src;
+    (ttq._i as Record<string, Queue>)[id] = instance;
+    (ttq._t as Record<string, number>)[id] = Date.now();
+    (ttq._o as Record<string, unknown>)[id] = options;
+
+    const script = document.createElement('script');
+    script.type = 'text/javascript';
+    script.async = true;
+    script.src = `${src}?sdkid=${encodeURIComponent(id)}&lib=ttq`;
+    document.head.appendChild(script);
+  };
+
+  window.TiktokAnalyticsObject = 'ttq';
+  window.ttq = ttq as unknown as TikTokPixel;
+  window.ttq.load?.(pixelId);
+  // PageView (ttq.page) is sent by trackPageView(), one per route.
 }
 
 /* ------------------------------------------------------------------------- *
@@ -364,7 +455,6 @@ export function initMetaPixel() {
 /** Same path hit twice inside this window is one navigation, not two. */
 const PAGE_VIEW_DEDUPE_MS = 1500;
 
-let fbPageViewSent = false;
 let perfTracked = false;
 
 // Track page view
@@ -390,10 +480,15 @@ export function trackPageView(pageName: string, path?: string) {
       });
     }
 
-    // Meta Pixel — only once per full page load (SPA navigations reuse FB PageView)
-    if (window.fbq && !fbPageViewSent) {
-      fbPageViewSent = true;
+    // Meta Pixel — one PageView per route (the SPA has no page loads after
+    // the first, and the pixel's own pushState tracking is switched off).
+    if (window.fbq) {
       window.fbq('track', 'PageView');
+    }
+
+    // TikTok Pixel — same, one page() per route.
+    if (window.ttq) {
+      window.ttq.page();
     }
   }
 
@@ -484,6 +579,15 @@ function metaContents(items: EcommerceItem[] | undefined) {
   }));
 }
 
+/** TikTok Pixel standard event for each funnel step it has an equivalent for. */
+const TIKTOK_EVENTS: Partial<Record<EcommerceEventName, string>> = {
+  view_item: 'ViewContent',
+  add_to_cart: 'AddToCart',
+  begin_checkout: 'InitiateCheckout',
+  add_payment_info: 'AddPaymentInfo',
+  purchase: 'Purchase',
+};
+
 // E-commerce specific tracking
 export interface TrackEcommerceOptions {
   /** Suppress an identical repeat for this long (see `trackEventOnce`). */
@@ -553,7 +657,6 @@ export function trackEcommerce(event: EcommerceEvent, options: TrackEcommerceOpt
     switch (event_name) {
       case 'purchase':
         window.fbq('track', 'Purchase', { ...shared, order_id: rest.transaction_id });
-        if (rest.transaction_id) markPurchaseFired(rest.transaction_id);
         break;
       case 'begin_checkout':
         window.fbq('track', 'InitiateCheckout', shared);
@@ -579,8 +682,32 @@ export function trackEcommerce(event: EcommerceEvent, options: TrackEcommerceOpt
     }
   }
 
-  // GA4 is the system of record: ledger the transaction there too, so the
-  // guard holds even when only Google Analytics is configured.
+  // TikTok Pixel — standard events.
+  if (window.ttq) {
+    const tiktokEvent = TIKTOK_EVENTS[event_name];
+    if (tiktokEvent) {
+      const tiktokParams: Record<string, unknown> = {
+        contents: items?.map(item => ({
+          content_id: item.item_id,
+          content_type: 'product',
+          content_name: item.item_name,
+          content_category: item.item_category,
+          quantity: item.quantity,
+          price: item.price,
+        })),
+        content_type: 'product',
+        value: typeof clean.value === 'number' ? clean.value : undefined,
+        currency,
+      };
+      if (event_name === 'purchase' && rest.transaction_id) {
+        tiktokParams.order_id = rest.transaction_id;
+      }
+      window.ttq.track(tiktokEvent, tiktokParams);
+    }
+  }
+
+  // One ledger entry per reported transaction, whichever providers are
+  // listening, so a refresh can never report it again.
   if (event_name === 'purchase' && rest.transaction_id) {
     markPurchaseFired(rest.transaction_id);
   }
@@ -847,6 +974,7 @@ export function initAnalytics() {
   initGoogleTagManager();
   initGoogleAnalytics();
   initMetaPixel();
+  initTikTokPixel();
 
   // Start monitoring
   trackWebVitals();
@@ -864,7 +992,6 @@ export function resetAnalyticsState(): void {
   recentEvents.clear();
   purchaseLedger = null;
   analyticsInitialized = false;
-  fbPageViewSent = false;
   perfTracked = false;
 }
 
