@@ -90,6 +90,7 @@ export const pantsSizeChart: ProductSizeChart = {
     { heightCm: 167, weightKg: 47, wearing: '30' },
     { heightCm: 150, weightKg: 50, wearing: '32' },
     { heightCm: 183, weightKg: 81, wearing: '36' },
+    { heightCm: 172, weightKg: 60, wearing: '38' },
   ],
 };
 
