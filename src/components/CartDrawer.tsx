@@ -1,4 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom';
+import PolicyNotes from './PolicyNotes';
 import { safeImageSrc } from '../lib/images';
 import { Minus, Plus, X } from 'lucide-react';
 import FocusTrap from 'focus-trap-react';
@@ -193,6 +194,7 @@ export default function CartDrawer() {
                 <p className="text-xs text-navy/60">
                   {t('Shipping and taxes calculated at checkout.')}
                 </p>
+                <PolicyNotes />
                 <button
                   type="button"
                   onClick={e => {

@@ -1,3 +1,5 @@
+import PolicyNotes from '../components/PolicyNotes';
+import { DELIVERY_TEXT, EXCHANGE_HOW, EXCHANGE_TEXT } from '../lib/storePolicies';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import FocusTrap from 'focus-trap-react';
@@ -10,7 +12,6 @@ import {
   Lock,
   Mail,
   Minus,
-  Package,
   Plus,
   RotateCcw,
   Ruler,
@@ -870,6 +871,9 @@ export default function ProductDetail() {
               </div>
             )}
 
+            {/* Delivery window and free size exchange, worded as on cart and checkout */}
+            <PolicyNotes className="mt-6" withPolicyLink />
+
             {/* Trust — only policies the store actually offers */}
             <ul
               className="mt-4 flex flex-wrap gap-2 text-xs text-navy/70"
@@ -880,19 +884,9 @@ export default function ProductDetail() {
                 {t('Free delivery over')} {formatEGP(FREE_SHIPPING_THRESHOLD)}
               </li>
               <li className="rounded-full bg-mist px-3 py-1 flex items-center gap-1.5">
-                <Package size={12} aria-hidden="true" />
-                {t('Standard delivery in 2-5 business days across Egypt.')}
-              </li>
-              <li className="rounded-full bg-mist px-3 py-1 flex items-center gap-1.5">
                 <RotateCcw size={12} aria-hidden="true" />
                 <Link to="/returns" className="underline hover:text-navy">
                   {t('7-day free returns on unworn items')}
-                </Link>
-              </li>
-              <li className="rounded-full bg-mist px-3 py-1 flex items-center gap-1.5">
-                <Ruler size={12} aria-hidden="true" />
-                <Link to="/returns" className="underline hover:text-navy">
-                  {t('Free size exchanges within 30 days.')}
                 </Link>
               </li>
               <li className="rounded-full bg-mist px-3 py-1 flex items-center gap-1.5">
@@ -1315,7 +1309,7 @@ export default function ProductDetail() {
                           <div className="flex items-start gap-2">
                             <Truck size={16} className="mt-0.5 flex-shrink-0" />
                             <div>
-                              <p>{t('Standard delivery in 2-5 business days across Egypt.')}</p>
+                              <p>{t(DELIVERY_TEXT)}</p>
                               <p>
                                 {t('Express delivery:')} {t('1-2 business days')},{' '}
                                 {formatEGP(EXPRESS_SHIPPING_COST)}.
@@ -1337,7 +1331,8 @@ export default function ProductDetail() {
                             <RotateCcw size={16} className="mt-0.5 flex-shrink-0" />
                             <div>
                               <p>{t('Free returns within 7 days of delivery on unworn items.')}</p>
-                              <p>{t('Free size exchanges within 30 days.')}</p>
+                              <p>{t(EXCHANGE_TEXT)}</p>
+                              <p>{t(EXCHANGE_HOW)}</p>
                               <Link to="/returns" className="underline text-navy inline-block mt-1">
                                 {t('Full returns policy')}
                               </Link>

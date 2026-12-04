@@ -1,3 +1,4 @@
+import { DELIVERY_WINDOW } from './storePolicies';
 import {
   EXPRESS_SHIPPING_COST,
   FREE_SHIPPING_THRESHOLD,
@@ -17,7 +18,7 @@ export function estimateShippingCost(subtotal: number, deliveryMethod: DeliveryM
 
 export function getDeliveryEstimateLabel(deliveryMethod: DeliveryMethod, subtotal: number) {
   const shipping = estimateShippingCost(subtotal, deliveryMethod);
-  const window = deliveryMethod === 'express' ? '1–2 business days' : '2–5 business days';
+  const window = deliveryMethod === 'express' ? '1–2 business days' : DELIVERY_WINDOW;
   return shipping === 0
     ? `${window} · free shipping`
     : `${window} · ${formatEGP(shipping)} shipping`;

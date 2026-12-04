@@ -78,7 +78,7 @@ describe('checkout helpers', () => {
   });
 
   it('returns a friendly estimate label', () => {
-    expect(getDeliveryEstimateLabel('standard', 1500)).toContain('2–5 business days');
+    expect(getDeliveryEstimateLabel('standard', 1500)).toContain('4–7 days');
     expect(getDeliveryEstimateLabel('express', 1500)).toContain('1–2 business days');
   });
 });

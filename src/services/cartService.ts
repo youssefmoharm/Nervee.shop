@@ -28,6 +28,25 @@ export const cartService = {
     }
   },
 
+  /**
+   * Current price of each product, for a guest bag saved before a price
+   * change. Checkout always charges the database price, so the bag must show it.
+   */
+  async currentPrices(productIds: string[]): Promise<Map<string, number>> {
+    const prices = new Map<string, number>();
+    if (productIds.length === 0) return prices;
+    const { data, error } = await supabase
+      .from('products')
+      .select('id, price')
+      .in('id', productIds);
+    if (error) throw error;
+    for (const row of (data ?? []) as Array<{ id: string; price: number }>) {
+      if (typeof row.price === 'number' && Number.isFinite(row.price))
+        prices.set(row.id, row.price);
+    }
+    return prices;
+  },
+
   /** Full cart for the signed-in customer, joined with product data for display. */
   async fetchMine(): Promise<CartLine[]> {
     try {

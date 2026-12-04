@@ -12,7 +12,9 @@ import {
 } from 'lucide-react';
 import type { Product } from '../types';
 import { productService } from '../services/productService';
-import { collections, categories } from '../data/products';
+import { categories } from '../data/products';
+import CollectionPanels from '../components/CollectionPanels';
+import { useCollections } from '../hooks/useCollections';
 import { useSEO, useStructuredData } from '../lib/seo';
 import { logError } from '../lib/sentry';
 import HeroCarousel from '../components/HeroCarousel';
@@ -154,14 +156,10 @@ export default function Home() {
   const [bestSellersError, setBestSellersError] = useState(false);
   const [loadingNewDrop, setLoadingNewDrop] = useState(true);
   const [loadingBestSellers, setLoadingBestSellers] = useState(true);
-  // Leave out collection and category tiles that would open an empty page.
+  // Category tiles that would open an empty page are left out; empty
+  // collections stay, marked Coming soon.
   const facets = useCatalogFacets();
-  const visibleCollections = withProducts(
-    collections,
-    facets,
-    c => c.id,
-    f => f.collectionIds,
-  );
+  const collectionList = useCollections();
   const visibleCategories = withProducts(
     categoryTiles,
     facets,
@@ -297,50 +295,20 @@ export default function Home() {
         </div>
       </section>
 
-      {/* 3 — Curated collections (brand shopping paths) */}
-      {visibleCollections.length > 0 && (
-        <section className="bg-navy py-16 md:py-24 px-5 md:px-8">
-          <div className="mx-auto max-w-[1600px]">
-            <p className="nv-eyebrow text-white mb-2">{t('Curated Edits')}</p>
-            <h2 className="nv-heading text-4xl md:text-6xl mb-10 md:mb-14">{t('Collections')}</h2>
-
-            <div className="grid md:grid-cols-3 gap-1">
-              {visibleCollections.map(c => (
-                <Link
-                  key={c.id}
-                  to={`/collections/${c.id}`}
-                  className="group relative aspect-[3/4] overflow-hidden block bg-navy-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-4"
-                >
-                  <div
-                    className="absolute inset-0 nv-checker opacity-15 group-hover:opacity-25 transition-opacity duration-700"
-                    aria-hidden="true"
-                  />
-                  <img
-                    src={c.image}
-                    alt=""
-                    width={600}
-                    height={800}
-                    loading="lazy"
-                    decoding="async"
-                    className="absolute inset-0 w-full h-full object-cover mix-blend-luminosity opacity-40 transition-transform duration-700 group-hover:scale-110"
-                  />
-                  <div
-                    className="absolute inset-0 bg-gradient-to-t from-navy via-navy/40 to-transparent"
-                    aria-hidden="true"
-                  />
-                  <div className="absolute bottom-0 start-0 p-6">
-                    <p className="nv-eyebrow text-white mb-1">{c.tagline}</p>
-                    <h3 className="nv-heading text-3xl mb-3">{c.name}</h3>
-                    <span className="text-xs font-semibold uppercase tracking-widest2 underline underline-offset-4 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity">
-                      {t('Discover')}
-                    </span>
-                  </div>
-                </Link>
-              ))}
-            </div>
+      {/* 3 — The three collections, photos from storage, each opening its products */}
+      <section className="bg-navy py-16 md:py-24" aria-labelledby="home-collections">
+        <div className="mx-auto max-w-[1600px]">
+          <div className="px-5 md:px-8">
+            <p className="nv-eyebrow text-white/70 mb-2">{t('Curated Edits')}</p>
+            <h2 id="home-collections" className="nv-heading text-4xl md:text-6xl mb-10 md:mb-14">
+              {t('Collections')}
+            </h2>
           </div>
-        </section>
-      )}
+          <div className="px-1 md:px-8">
+            <CollectionPanels collections={collectionList} facets={facets} />
+          </div>
+        </div>
+      </section>
 
       {/* 5 — Shop by category */}
       {visibleCategories.length > 0 && (

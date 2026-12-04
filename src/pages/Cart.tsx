@@ -16,6 +16,7 @@ import type { Product } from '../types';
 import ProductCard from '../components/ProductCard';
 import ShippingProgressBar from '../components/ShippingProgressBar';
 import EmptyState from '../components/EmptyState';
+import PolicyNotes from '../components/PolicyNotes';
 
 export default function Cart() {
   const { t } = useI18n();
@@ -272,8 +273,8 @@ export default function Cart() {
                 >
                   {t('Proceed to Checkout')}
                 </Link>
+                <PolicyNotes withPolicyLink />
                 <p className="text-xs text-navy/60 leading-relaxed">
-                  {t('Standard delivery')} 2–5 {t('business days')}.{' '}
                   <Link to="/shipping" className="underline hover:text-navy">
                     {t('Shipping details')}
                   </Link>

@@ -33,7 +33,7 @@ export function About() {
             <p className="text-lg leading-relaxed mb-4">
               We ship across Egypt with cash on delivery — free standard shipping on orders over EGP
               2,000, Express 1–2 day delivery available. Returns within 7 days of delivery on unworn
-              tagged items, with free size exchanges within 30 days.
+              tagged items, with free size exchanges within 7 days of receiving your order.
             </p>
             <p className="text-lg leading-relaxed">
               {t('Questions?')}{' '}
