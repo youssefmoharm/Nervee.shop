@@ -8,10 +8,18 @@ import { useToast } from '../context/ToastContext';
 import { useQuickView } from '../context/QuickViewContext';
 import { useComparison } from '../hooks/useComparison';
 import OptimizedImage from './OptimizedImage';
+import { optimizedSrcSet } from '../services/variantImageService';
 import { formatEGP } from '../lib/format';
 import { useI18n } from '../lib/i18n';
 
-const ProductCard = memo(function ProductCard({ product }: { product: Product }) {
+const ProductCard = memo(function ProductCard({
+  product,
+  priority = false,
+}: {
+  product: Product;
+  /** First row of a grid: load eagerly with high priority (it is the LCP image). */
+  priority?: boolean;
+}) {
   const { t } = useI18n();
   const [colorIdx, setColorIdx] = useState(0);
   const [hovered, setHovered] = useState(false);
@@ -87,6 +95,12 @@ const ProductCard = memo(function ProductCard({ product }: { product: Product })
         <Link to={`/product/${product.slug}`} aria-label={product.name}>
           <OptimizedImage
             src={hovered && color.hoverImage ? color.hoverImage : color.image}
+            srcSet={optimizedSrcSet(
+              hovered && color.hoverImage ? color.hoverImage : color.image,
+              960,
+            )}
+            sizes="(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 50vw"
+            priority={priority}
             alt={product.name}
             className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.045]"
           />

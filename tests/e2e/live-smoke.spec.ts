@@ -30,6 +30,37 @@ test.describe('@live Live smoke — nerveey.shop', () => {
     }
   });
 
+  // Regression for 086: guests once saw no sizes at all (availability query
+  // failed with a permission error), so nobody signed out could order. Adds
+  // to the bag only (browser storage); no order is placed.
+  test('a signed-out visitor can pick a size and add it to the bag', async ({ page }) => {
+    const failed: string[] = [];
+    page.on('response', r => {
+      if (r.url().includes('/rest/v1/product_availability') && r.status() >= 400) {
+        failed.push(`${r.status()} ${r.url()}`);
+      }
+    });
+    await page.goto(`${LIVE}/shop`);
+    const firstProduct = page.locator('a[href*="/product/"]').first();
+    await expect(firstProduct).toBeVisible({ timeout: 15000 });
+    await firstProduct.click();
+    await expect(page).toHaveURL(/\/product\//);
+    const sizes = page.getByTestId('size-option');
+    await expect(sizes.first()).toBeVisible({ timeout: 15000 });
+    expect(failed).toEqual([]);
+    const count = await sizes.count();
+    let picked = false;
+    for (let i = 0; i < count && !picked; i++) {
+      if (await sizes.nth(i).isEnabled()) {
+        await sizes.nth(i).click();
+        picked = true;
+      }
+    }
+    expect(picked, 'at least one size is in stock').toBe(true);
+    await page.getByTestId('add-to-bag-button').click();
+    await expect(page.getByTestId('cart-count')).toHaveText('1', { timeout: 10000 });
+  });
+
   test('guest order tracking page loads', async ({ page }) => {
     const res = await page.goto(`${LIVE}/guest-order`);
     expect(res?.status()).toBe(200);
