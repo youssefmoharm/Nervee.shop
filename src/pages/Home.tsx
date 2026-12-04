@@ -13,15 +13,15 @@ import {
 import type { Product } from '../types';
 import { productService } from '../services/productService';
 import { categories } from '../data/products';
-import CollectionPanels from '../components/CollectionPanels';
+import CollectionPanels from '../components/home/CollectionPanels';
 import { useCollections } from '../hooks/useCollections';
 import { useSEO, useStructuredData } from '../lib/seo';
 import { logError } from '../lib/sentry';
-import HeroCarousel from '../components/HeroCarousel';
-import ProductCard from '../components/ProductCard';
-import Newsletter from '../components/Newsletter';
-import Skeleton from '../components/Skeleton';
-import { SectionErrorBoundary } from '../components/ErrorBoundary';
+import HeroCarousel from '../components/home/HeroCarousel';
+import ProductCard from '../components/product/ProductCard';
+import Newsletter from '../components/home/Newsletter';
+import Skeleton from '../components/ui/Skeleton';
+import { SectionErrorBoundary } from '../components/ui/ErrorBoundary';
 import { FREE_SHIPPING_THRESHOLD } from '../lib/storeConfig';
 import { formatEGP } from '../lib/format';
 import { useI18n } from '../lib/i18n';
@@ -31,9 +31,9 @@ import {
   useSiteContentState,
   type ProductPick,
 } from '../lib/siteContent';
-import { SocialGrid, TileGrid, usablePosts, usableTiles } from '../components/HomeTiles';
-import ContentLink from '../components/ContentLink';
-import ResponsiveImage, { toObjectPosition } from '../components/ResponsiveImage';
+import { SocialGrid, TileGrid, usablePosts, usableTiles } from '../components/home/HomeTiles';
+import ContentLink from '../components/ui/ContentLink';
+import ResponsiveImage, { toObjectPosition } from '../components/ui/ResponsiveImage';
 import { useCatalogFacets, withProducts } from '../hooks/useCatalogFacets';
 
 const categoryTiles = categories

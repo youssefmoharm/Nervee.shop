@@ -20,7 +20,7 @@ tracked below)
 | `npx playwright test`   | ✅     | 255 pass / 0 fail / 24 skipped (3 browsers)       |
 | `npm run build`         | ✅     | CI and Git-backed production deployment are Ready |
 | `npm audit`             | ✅     | 0 vulnerabilities                                 |
-| Audit campaign          | ✅     | `AUDIT_REPORT.md` — all launch-critical IDs fixed |
+| Audit campaign          | ✅     | all launch-critical IDs fixed (report in git history) |
 
 ## 2. Database migrations — ✅ / security follow-up required
 
@@ -98,8 +98,7 @@ exist — seed them and the 24 skips collapse to real coverage:
 | FLOW-10                                                               | order-tracking timeline UI (`order_status_history`)     | data present; UI is nice-to-have    |
 | UX-02                                                                 | 63 missing `ar.ts` keys (mixed-language fallback)       | keys fall back to English safely    |
 | A11Y-01                                                               | `/shop` heading order h1→h2→h3                          | exempted in a11y.spec, listed below |
-| BUG-09                                                                | `DiscountCodeInput`/`comparisonService` still dead code | imageService wired via FLOW-08      |
-| FLOW-12..17, BUG-01/10/11/12/14, SEO-06, UX-04/07, LEG-04, TEST-01/04 | Low-severity backlog                                    | see `AUDIT_REPORT.md`               |
+| FLOW-12..17, BUG-01/10/11/12/14, SEO-06, UX-04/07, LEG-04, TEST-01/04 | Low-severity backlog                                    | see git history (AUDIT_REPORT.md)   |
 | —                                                                     | 5 aria-label ar.ts translations + `text-navy` leftovers | follow UX-02 translation pass       |
 
 ## 7. Sign-off sequence

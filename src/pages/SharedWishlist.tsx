@@ -4,7 +4,7 @@ import { ChevronRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { getShare } from '../services/wishlistShareService';
 import { productService } from '../services/productService';
-import ProductCard from '../components/ProductCard';
+import ProductCard from '../components/product/ProductCard';
 import { useSEO } from '../hooks/useSEO';
 import type { Product } from '../types';
 import { useI18n } from '../lib/i18n';

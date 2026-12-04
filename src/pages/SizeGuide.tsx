@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { ChevronRight, HelpCircle } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import SizeGuideTool from '../components/SizeGuideTool';
-import SizeChartTable from '../components/SizeChartTable';
+import SizeGuideTool from '../components/product/SizeGuideTool';
+import SizeChartTable from '../components/product/SizeChartTable';
 import { materialFitGuides, faqItems, fitDescriptions } from '../data/sizingData';
 import { useSEO } from '../lib/seo';
-import Button from '../components/Button';
+import Button from '../components/ui/Button';
 import { useI18n } from '../lib/i18n';
 
 export default function SizeGuide() {

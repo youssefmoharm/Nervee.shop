@@ -152,13 +152,24 @@ Nervee.shop/
 ├── public/
 │
 ├── src/
-│   ├── components/
-│   ├── pages/
-│   │   └── Admin/
-│   ├── context/
-│   ├── services/
+│   ├── admin/            # admin control center (/admin): pages, components, data layer
+│   ├── components/       # storefront components, grouped by purpose:
+│   │   ├── layout/       #   header, footer, announcement bar, search, cookie banner
+│   │   ├── home/         #   hero carousel, home tiles, collections, newsletter
+│   │   ├── product/      #   product card, quick view, size guide, comparison
+│   │   ├── cart/         #   cart drawer, free-shipping progress
+│   │   ├── auth/         #   route guards, password strength
+│   │   ├── account/      #   profile form
+│   │   ├── support/      #   chatbot, live chat
+│   │   └── ui/           #   shared building blocks: buttons, images, loaders, toasts
+│   ├── pages/            # storefront routes
+│   ├── context/          # React context providers (cart, auth, wishlist, ...)
+│   ├── services/         # Supabase data access for the storefront
+│   ├── hooks/
 │   ├── lib/
-│   └── ...
+│   ├── data/
+│   ├── types/
+│   └── test/             # unit tests (Vitest)
 │
 ├── supabase/
 │   ├── migrations/

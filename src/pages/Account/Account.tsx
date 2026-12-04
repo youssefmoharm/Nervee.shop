@@ -1,5 +1,5 @@
 import AccountLayout from './AccountLayout';
-import ProfileForm from '../../components/ProfileForm';
+import ProfileForm from '../../components/account/ProfileForm';
 import { useI18n } from '../../lib/i18n';
 import { useSEO } from '../../hooks/useSEO';
 

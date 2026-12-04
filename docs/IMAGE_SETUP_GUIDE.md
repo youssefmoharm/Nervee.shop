@@ -86,36 +86,12 @@ Generated URLs automatically follow pattern:
 https://{project-id}.supabase.co/storage/v1/object/public/product-images/products/{slug}/{color}/{imageType}.jpg
 ```
 
-### Option 2: Programmatic Upload (Admin)
+### Option 2: Admin product editor
 
-Use the `uploadProductImage` function in your admin panel:
-
-```typescript
-import { uploadProductImage } from '../services/imageService';
-
-// In your admin component
-const handleImageUpload = async (file: File) => {
-  const result = await uploadProductImage(
-    file,
-    'nerve-core-tee', // product slug
-    'navy', // color
-    '01-front', // image type
-  );
-
-  if (result.success) {
-    console.log('Image uploaded:', result.url);
-  } else {
-    console.error('Upload failed:', result.error);
-  }
-};
-```
-
-**Supported Image Types:**
-
-- `01-front` — Front view of product
-- `02-back` — Back view
-- `03-detail` — Close-up detail shot
-- `04-on-model` — On-model/lifestyle shot
+Sign in at `/admin`, open **Products → a product**, and upload colour photos and
+gallery images there. The editor checks type and size (JPG, PNG, WebP or AVIF, up
+to 5 MB) and stores files under `product-images/products/<slug>/`. Per-size photos
+still go straight into Storage: `product-images/<product id>/<size folder>/`.
 
 ### Option 3: Batch Upload Script
 
@@ -246,40 +222,6 @@ Navigate to:
 
 ---
 
-## Admin Upload Panel
-
-### Setup (Optional)
-
-Create admin upload interface in:
-`src/pages/Admin/ProductForm.tsx`
-
-```typescript
-import { uploadProductImage } from '../../services/imageService';
-
-export function ProductImageUpload({ productSlug, color }: Props) {
-  const handleDrop = async (e: React.DragEvent) => {
-    const files = Array.from(e.dataTransfer.files);
-
-    for (const file of files) {
-      const imageType = determineImageType(file.name); // Extract from filename
-      const result = await uploadProductImage(file, productSlug, color, imageType);
-
-      if (result.success) {
-        console.log(`✅ Uploaded: ${imageType} → ${result.url}`);
-      }
-    }
-  };
-
-  return (
-    <div onDrop={handleDrop} className="upload-zone">
-      <p>Drag product images (01-front.jpg, 02-back.jpg, etc.)</p>
-    </div>
-  );
-}
-````
-
----
-
 ## Troubleshooting
 
 ### Issue: Placeholder Always Showing
@@ -393,8 +335,7 @@ export function ProductImageUpload({ productSlug, color }: Props) {
 
 **Modified Files:**
 
-- `src/services/imageService.ts` — Fallback to local placeholder
-- `src/components/OptimizedImage.tsx` — Error handling improvement
+- `src/components/ui/OptimizedImage.tsx` — Error handling improvement
 
 **Status:** ✅ Ready for production deployment with placeholder
 **Next Action:** Upload images to Supabase when ready

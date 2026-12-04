@@ -2,7 +2,7 @@ import { useSEO } from '../lib/seo';
 import { useI18n } from '../lib/i18n';
 import { useCatalogFacets } from '../hooks/useCatalogFacets';
 import { useCollections } from '../hooks/useCollections';
-import CollectionPanels from '../components/CollectionPanels';
+import CollectionPanels from '../components/home/CollectionPanels';
 
 export default function Collections() {
   const { t } = useI18n();

@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import PasswordStrengthIndicator from '../../components/PasswordStrengthIndicator';
+import PasswordStrengthIndicator from '../../components/auth/PasswordStrengthIndicator';
 import { passwordRequirementError } from '../../lib/passwordValidation';
 import { useSEO } from '../../hooks/useSEO';
 import { useI18n } from '../../lib/i18n';

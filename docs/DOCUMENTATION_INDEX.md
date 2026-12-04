@@ -15,7 +15,7 @@
 
 | Document                                                       | Purpose                             |
 | -------------------------------------------------------------- | ----------------------------------- |
-| **[ARCHITECTURE.md](../ARCHITECTURE.md)**                      | Design decisions and architecture   |
+| **[ARCHITECTURE.md](./ARCHITECTURE.md)**                      | Design decisions and architecture   |
 | **[SETUP.md](./SETUP.md)**                                     | Local environment and Supabase      |
 | **[ENVIRONMENT_VARIABLES.md](./ENVIRONMENT_VARIABLES.md)**     | Full environment variable reference |
 | **[SUPABASE_SETUP.md](./SUPABASE_SETUP.md)**                   | Database schema and migrations      |
@@ -23,7 +23,7 @@
 | **[IMAGE_SETUP_GUIDE.md](./IMAGE_SETUP_GUIDE.md)**             | Product image pipeline              |
 | **[EMAIL_AUTOMATION_README.md](./EMAIL_AUTOMATION_README.md)** | Email automation overview           |
 | **[EMAIL_AUTOMATION_SETUP.md](./EMAIL_AUTOMATION_SETUP.md)**   | Email configuration                 |
-| **[ADMIN_DASHBOARD.md](./ADMIN_DASHBOARD.md)**                 | Admin dashboard guide               |
+| **[ADMIN_DASHBOARD.md](./ADMIN_DASHBOARD.md)**                 | Admin control center: roles, pages, metric definitions |
 | **[BrandBook.md](./BrandBook.md)**                             | Brand voice and visual identity     |
 | **[SECURITY_IMPLEMENTATION.md](./SECURITY_IMPLEMENTATION.md)** | Security controls in detail         |
 | **[TESTING.md](./TESTING.md)**                                 | Manual pre-launch testing checklist |
@@ -37,8 +37,8 @@
 
 ## Older reports
 
-`REPORT.md`, `COMPLETION_REPORT.md` and `GO_LIVE_CHECKLIST.md` at the repository root, and `PRODUCTION_READINESS.md`, `GO_LIVE_CHECKLIST.md` and `AUDIT_REPORT.md` in this folder, predate the 2026-12-03 audit. Where they disagree with the documents under **Start here**, those win.
+Earlier one-off reports were removed in the December 2026 clean-up; they remain in git history. Where any older note disagrees with the documents under **Start here**, those win.
 
 ## Conventions
 
-- The admin UI (`src/pages/Admin/*`) is English-only (operator console). The storefront goes through `src/lib/i18n.tsx`, which currently serves English only.
+- The admin UI (`src/admin/`) is English-only (operator console). The storefront goes through `src/lib/i18n.tsx`, which currently serves English only.

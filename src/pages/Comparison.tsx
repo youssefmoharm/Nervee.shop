@@ -1,6 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useComparison } from '../hooks/useComparison';
-import { ComparisonTable } from '../components/ComparisonModal';
+import { ComparisonTable } from '../components/product/ComparisonModal';
 import { ChevronRight } from 'lucide-react';
 import { useSEO } from '../hooks/useSEO';
 import { useI18n } from '../lib/i18n';
