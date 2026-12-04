@@ -2,7 +2,7 @@
 const SUPABASE_URL = 'https://gfmxvvjqlhrnmidutjwx.supabase.co';
 const STORAGE_BUCKET = 'product-images';
 
-const sliderImg = (filename) => {
+const sliderImg = filename => {
   return `${SUPABASE_URL}/storage/v1/object/public/${STORAGE_BUCKET}/slider/${filename}`;
 };
 
@@ -23,9 +23,9 @@ console.log('\n');
 // Also test if we can construct the URL directly
 const testFilenames = [
   'DSC09996.jpg.jpeg',
-  'IMG_6450.jpg.jpeg', 
+  'IMG_6450.jpg.jpeg',
   'IMG_6508.jpg.jpeg',
-  'IMG_6509.jpg.jpeg'
+  'IMG_6509.jpg.jpeg',
 ];
 
 console.log('Direct URL construction test:');

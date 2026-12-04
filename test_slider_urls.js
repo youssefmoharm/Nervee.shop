@@ -4,9 +4,9 @@ const BUCKET = 'product-images';
 
 const sliderImages = [
   'DSC09996.jpg.jpeg',
-  'IMG_6450.jpg.jpeg', 
+  'IMG_6450.jpg.jpeg',
   'IMG_6508.jpg.jpeg',
-  'IMG_6509.jpg.jpeg'
+  'IMG_6509.jpg.jpeg',
 ];
 
 console.log('Testing slider image URLs...\n');

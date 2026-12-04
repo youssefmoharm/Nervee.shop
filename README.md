@@ -111,24 +111,24 @@ A dedicated administration interface designed to manage the entire e-commerce op
 
 NERVE is built using modern technologies selected for maintainability, performance, and scalability.
 
-| Category | Technologies |
-|---|---|
-| Frontend | React 18, TypeScript |
-| Build Tool | Vite 8 |
-| Styling | Tailwind CSS 3 |
-| Routing | React Router 7 |
-| Backend | Supabase |
-| Database | PostgreSQL |
-| Authentication | Supabase Auth |
-| Storage | Supabase Storage |
+| Category             | Technologies                   |
+| -------------------- | ------------------------------ |
+| Frontend             | React 18, TypeScript           |
+| Build Tool           | Vite 8                         |
+| Styling              | Tailwind CSS 3                 |
+| Routing              | React Router 7                 |
+| Backend              | Supabase                       |
+| Database             | PostgreSQL                     |
+| Authentication       | Supabase Auth                  |
+| Storage              | Supabase Storage               |
 | Serverless Functions | Supabase Edge Functions (Deno) |
-| Email | Resend |
-| Charts & Analytics | Chart.js, Recharts |
-| Error Monitoring | Sentry |
-| Testing | Vitest, Playwright |
-| Mocking | MSW |
-| Deployment | Vercel |
-| Version Control | Git & GitHub |
+| Email                | Resend                         |
+| Charts & Analytics   | Chart.js, Recharts             |
+| Error Monitoring     | Sentry                         |
+| Testing              | Vitest, Playwright             |
+| Mocking              | MSW                            |
+| Deployment           | Vercel                         |
+| Version Control      | Git & GitHub                   |
 
 ---
 
@@ -249,23 +249,23 @@ http://localhost:5173
 
 ## Available Scripts
 
-| Command | Description |
-|---|---|
-| `npm run dev` | Start development server |
-| `npm run build` | Generate production build |
-| `npm run preview` | Preview production build |
-| `npm run typecheck` | Run TypeScript checks |
-| `npm run lint` | Run ESLint |
-| `npm run test -- --run` | Execute unit tests |
-| `npm run test:watch` | Run tests in watch mode |
-| `npm run test:coverage` | Generate test coverage |
-| `npm run test:e2e` | Execute Playwright tests |
-| `npm run test:deno` | Execute Edge Function tests |
-| `npm run test:sql` | Run SQL tests |
-| `npm run format` | Format project files |
-| `npm run format:check` | Verify formatting |
-| `npm run verify:seo` | Verify SEO configuration |
-| `npm run ci` | Run the main CI validation pipeline |
+| Command                 | Description                         |
+| ----------------------- | ----------------------------------- |
+| `npm run dev`           | Start development server            |
+| `npm run build`         | Generate production build           |
+| `npm run preview`       | Preview production build            |
+| `npm run typecheck`     | Run TypeScript checks               |
+| `npm run lint`          | Run ESLint                          |
+| `npm run test -- --run` | Execute unit tests                  |
+| `npm run test:watch`    | Run tests in watch mode             |
+| `npm run test:coverage` | Generate test coverage              |
+| `npm run test:e2e`      | Execute Playwright tests            |
+| `npm run test:deno`     | Execute Edge Function tests         |
+| `npm run test:sql`      | Run SQL tests                       |
+| `npm run format`        | Format project files                |
+| `npm run format:check`  | Verify formatting                   |
+| `npm run verify:seo`    | Verify SEO configuration            |
+| `npm run ci`            | Run the main CI validation pipeline |
 
 ---
 
@@ -293,12 +293,12 @@ The platform currently supports **Cash on Delivery**. It does not collect or sto
 
 The production architecture uses:
 
-| Service | Responsibility |
-|---|---|
-| Vercel | Frontend hosting and deployment |
+| Service  | Responsibility                                           |
+| -------- | -------------------------------------------------------- |
+| Vercel   | Frontend hosting and deployment                          |
 | Supabase | Database, authentication, storage, and backend functions |
-| Resend | Transactional email delivery |
-| Sentry | Error monitoring |
+| Resend   | Transactional email delivery                             |
+| Sentry   | Error monitoring                                         |
 
 Production deployments are integrated with GitHub.
 
@@ -334,29 +334,29 @@ The objective is to maintain reliable functionality across the customer storefro
 
 Additional technical documentation is available in the `docs/` directory.
 
-| Document | Description |
-|---|---|
+| Document                         | Description                     |
+| -------------------------------- | ------------------------------- |
 | `PRODUCTION_READINESS_REPORT.md` | Production readiness assessment |
-| `DEPLOYMENT_GUIDE.md` | Deployment and infrastructure |
-| `SECURITY_AUDIT.md` | Security review and findings |
-| `TESTING_REPORT.md` | Testing coverage and results |
-| `FEATURE_AUDIT.md` | Feature assessment |
-| `DOCUMENTATION_INDEX.md` | Documentation index |
+| `DEPLOYMENT_GUIDE.md`            | Deployment and infrastructure   |
+| `SECURITY_AUDIT.md`              | Security review and findings    |
+| `TESTING_REPORT.md`              | Testing coverage and results    |
+| `FEATURE_AUDIT.md`               | Feature assessment              |
+| `DOCUMENTATION_INDEX.md`         | Documentation index             |
 
 ---
 
 ## Project Information
 
-| Attribute | Details |
-|---|---|
-| Project | NERVE Concept Store |
-| Industry | E-commerce / Fashion / Streetwear |
-| Origin | Alexandria, Egypt |
-| Founded | 2026 |
-| Website | https://www.nerveey.shop/ |
-| Repository | youssefmoharm/Nervee.shop |
-| Business Model | Online Retail |
-| Payment Method | Cash on Delivery |
+| Attribute      | Details                           |
+| -------------- | --------------------------------- |
+| Project        | NERVE Concept Store               |
+| Industry       | E-commerce / Fashion / Streetwear |
+| Origin         | Alexandria, Egypt                 |
+| Founded        | 2026                              |
+| Website        | https://www.nerveey.shop/         |
+| Repository     | youssefmoharm/Nervee.shop         |
+| Business Model | Online Retail                     |
+| Payment Method | Cash on Delivery                  |
 
 ---
 
