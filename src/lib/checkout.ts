@@ -8,8 +8,6 @@ import { formatEGP } from './format';
 
 export type DeliveryMethod = 'standard' | 'express';
 
-export const EGYPT_VAT_RATE = 0.14; // 14% VAT
-
 export function estimateShippingCost(subtotal: number, deliveryMethod: DeliveryMethod) {
   if (deliveryMethod === 'express') return EXPRESS_SHIPPING_COST;
   if (subtotal === 0 || subtotal >= FREE_SHIPPING_THRESHOLD) return 0;
@@ -31,7 +29,6 @@ export function getCheckoutSummary(
 ) {
   const shipping = estimateShippingCost(subtotal, deliveryMethod);
   const total = Math.max(0, subtotal + shipping - discountAmount);
-  const vatAmount = Math.round((subtotal * EGYPT_VAT_RATE) / (1 + EGYPT_VAT_RATE));
 
-  return { shipping, total, vatAmount };
+  return { shipping, total };
 }

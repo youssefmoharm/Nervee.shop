@@ -171,7 +171,7 @@ export default function Checkout() {
   const set = (key: keyof FormState, value: string) => setForm(f => ({ ...f, [key]: value }));
 
   const shippingCost = estimateShippingCost(subtotal, form.delivery);
-  const { total, vatAmount } = getCheckoutSummary(subtotal, form.delivery);
+  const { total } = getCheckoutSummary(subtotal, form.delivery);
 
   // Calculate final amount with discount
   const discountAmount = appliedDiscount
@@ -716,9 +716,7 @@ export default function Checkout() {
                     <div className="space-y-2 text-sm">
                       <div className="flex items-center gap-2">
                         <Package size={16} className="text-navy" />
-                        <span className="text-navy">
-                          {t('Standard Delivery')}
-                        </span>
+                        <span className="text-navy">{t('Standard Delivery')}</span>
                         <span className="ms-auto text-navy/60">
                           {formatEGP(estimateShippingCost(subtotal, form.delivery))}
                         </span>
@@ -905,11 +903,6 @@ export default function Checkout() {
                   </span>
                 </div>
 
-                <div className="flex justify-between items-center text-navy/60 text-[11px]">
-                  <span>{t('VAT (14% incl.)')}</span>
-                  <span>{formatEGP(vatAmount)}</span>
-                </div>
-
                 {/* Total */}
                 <div className="pt-2 md:pt-3 border-t border-navy/10 flex justify-between items-center">
                   <span className="font-semibold text-navy">{t('Total')}</span>
@@ -929,7 +922,7 @@ export default function Checkout() {
                   </p>
                   {appliedDiscount ? (
                     <div className="flex items-center gap-2">
-                      <span className="flex-1 text-xs md:text-sm font-medium bg-green-50 text-green-700 px-3 py-2 rounded border border-green-200">
+                      <span className="flex-1 min-w-0 truncate text-xs md:text-sm font-medium bg-green-50 text-green-700 px-3 py-2 rounded border border-green-200">
                         {appliedDiscount.code}
                       </span>
                       <button
@@ -940,19 +933,19 @@ export default function Checkout() {
                       </button>
                     </div>
                   ) : (
-                    <form onSubmit={handleApplyDiscount} className="flex gap-2">
+                    <form onSubmit={handleApplyDiscount} className="flex gap-2 min-w-0">
                       <input
                         type="text"
                         value={form.discountCode}
                         onChange={e => setForm(f => ({ ...f, discountCode: e.target.value }))}
                         placeholder={t('Enter code')}
-                        className="flex-1 border border-navy/20 px-3 py-2 text-xs rounded focus:outline-none focus:border-navy focus:ring-1 focus:ring-navy/20 transition-colors"
+                        className="flex-1 min-w-0 w-full border border-navy/20 px-3 py-2 text-xs rounded focus:outline-none focus:border-navy focus:ring-1 focus:ring-navy/20 transition-colors"
                         disabled={applyingDiscount}
                       />
                       <button
                         type="submit"
                         disabled={applyingDiscount}
-                        className="bg-navy text-white px-3 md:px-4 py-2 text-xs font-medium rounded hover:bg-navy-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 whitespace-nowrap"
+                        className="bg-navy text-white px-3 md:px-4 py-2 text-xs font-medium rounded hover:bg-navy-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex flex-shrink-0 items-center gap-2 whitespace-nowrap"
                       >
                         {applyingDiscount ? (
                           <>

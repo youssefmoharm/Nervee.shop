@@ -6,7 +6,7 @@ import {
   validateCity,
   validateAddress,
 } from '../../lib/egyptianValidation';
-import { estimateShippingCost, getCheckoutSummary, EGYPT_VAT_RATE } from '../../lib/checkout';
+import { estimateShippingCost, getCheckoutSummary } from '../../lib/checkout';
 import { discountService } from '../../services/discountService';
 import {
   FREE_SHIPPING_THRESHOLD,
@@ -60,12 +60,6 @@ describe('Checkout summary (single source: lib/checkout)', () => {
   it('never goes below zero', () => {
     const s = getCheckoutSummary(100, 'standard', 5000);
     expect(s.total).toBe(0);
-  });
-
-  it('VAT is inclusive of the 14% rate', () => {
-    const s = getCheckoutSummary(1140, 'standard');
-    expect(s.vatAmount).toBe(Math.round((1140 * EGYPT_VAT_RATE) / (1 + EGYPT_VAT_RATE)));
-    expect(EGYPT_VAT_RATE).toBe(0.14);
   });
 });
 

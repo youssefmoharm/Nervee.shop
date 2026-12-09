@@ -6,10 +6,7 @@ import { contactService } from '../services/contactService';
 import { useSEO, getFAQSchema } from '../lib/seo';
 import { useStructuredData } from '../hooks/useStructuredData';
 import { faqItems } from '../data/sizingData';
-import {
-  FREE_SHIPPING_THRESHOLD,
-  STANDARD_SHIPPING_COST,
-} from '../lib/storeConfig';
+import { FREE_SHIPPING_THRESHOLD, STANDARD_SHIPPING_COST } from '../lib/storeConfig';
 import { formatEGP } from '../lib/format';
 import { trackContact } from '../lib/analytics';
 import { useI18n } from '../lib/i18n';

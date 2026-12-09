@@ -177,8 +177,7 @@ export const faqItems = [
   },
   {
     question: 'How long does it take to deliver?',
-    answer:
-      'Standard delivery takes 4–7 days. See our Shipping page for details.',
+    answer: 'Standard delivery takes 4–7 days. See our Shipping page for details.',
   },
 ];
 

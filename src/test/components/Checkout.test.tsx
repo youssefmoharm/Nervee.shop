@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import Checkout from '../../pages/Checkout';
-import { getCheckoutSummary, estimateShippingCost, EGYPT_VAT_RATE } from '../../lib/checkout';
+import { getCheckoutSummary, estimateShippingCost } from '../../lib/checkout';
 import {
   saveCheckoutSession,
   loadCheckoutSession,
@@ -113,14 +113,6 @@ describe('getCheckoutSummary totals', () => {
   it('never lets a larger discount drive the total negative', () => {
     const summary = getCheckoutSummary(500, 'standard', 10_000);
     expect(summary.total).toBe(0);
-  });
-
-  it('reports VAT as the tax portion of a VAT-inclusive subtotal', () => {
-    // 1140 EGP incl. 14% VAT → exactly 140 EGP of tax
-    expect(getCheckoutSummary(1140, 'standard').vatAmount).toBe(140);
-    expect(getCheckoutSummary(1140, 'standard').vatAmount).toBe(
-      Math.round((1140 * EGYPT_VAT_RATE) / (1 + EGYPT_VAT_RATE)),
-    );
   });
 });
 
