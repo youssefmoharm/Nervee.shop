@@ -7,7 +7,6 @@ import { useSEO, getFAQSchema } from '../lib/seo';
 import { useStructuredData } from '../hooks/useStructuredData';
 import { faqItems } from '../data/sizingData';
 import {
-  EXPRESS_SHIPPING_COST,
   FREE_SHIPPING_THRESHOLD,
   STANDARD_SHIPPING_COST,
 } from '../lib/storeConfig';
@@ -291,16 +290,14 @@ export function Shipping() {
     title: 'Shipping & Delivery | NERVE',
     description: `Standard delivery ${formatEGP(STANDARD_SHIPPING_COST)} (free over ${formatEGP(
       FREE_SHIPPING_THRESHOLD,
-    )}) in 4–7 days across Egypt. Express ${formatEGP(
-      EXPRESS_SHIPPING_COST,
-    )} in 1–2 business days. Cash on delivery available.`,
+    )}) in 4–7 days across Egypt. Cash on delivery available.`,
   });
   return (
     <Shell title="Shipping" wide>
       <PolicyNav current="shipping" />
       <p>
         We deliver across Egypt with cash on delivery. Shipping is calculated at checkout from your
-        order subtotal and the delivery speed you choose.
+        order subtotal.
       </p>
 
       <h2 className="text-navy font-semibold text-lg pt-4">{t('Delivery options')}</h2>
@@ -328,11 +325,6 @@ export function Shipping() {
                 {' — '}
                 {t('free over')} {formatEGP(FREE_SHIPPING_THRESHOLD)}
               </td>
-            </tr>
-            <tr>
-              <td className="px-3 py-2.5 font-medium text-navy">{t('Express')}</td>
-              <td className="px-3 py-2.5">{t('1–2 business days')}</td>
-              <td className="px-3 py-2.5">{formatEGP(EXPRESS_SHIPPING_COST)}</td>
             </tr>
           </tbody>
         </table>
@@ -472,9 +464,7 @@ const shopFaqs = [
       FREE_SHIPPING_THRESHOLD,
     )}, otherwise ${formatEGP(
       STANDARD_SHIPPING_COST,
-    )}). Express delivery is 1–2 business days for ${formatEGP(
-      EXPRESS_SHIPPING_COST,
-    )}. Orders process within 24 hours on business days.`,
+    )}). Orders process within 24 hours on business days.`,
   },
   {
     question: 'How much does shipping cost?',
@@ -482,14 +472,12 @@ const shopFaqs = [
       STANDARD_SHIPPING_COST,
     )} and free when your order subtotal is ${formatEGP(
       FREE_SHIPPING_THRESHOLD,
-    )} or more. Express shipping is always ${formatEGP(
-      EXPRESS_SHIPPING_COST,
-    )}. Final shipping is shown at checkout.`,
+    )} or more. Final shipping is shown at checkout.`,
   },
   {
     question: 'Where do you deliver?',
     answer:
-      'We deliver nationwide across Egypt. Delivery speed depends on the option you choose at checkout and courier coverage for your area.',
+      'We deliver nationwide across Egypt. Delivery times depend on courier coverage for your area.',
   },
   {
     question: 'Do you offer cash on delivery?',
