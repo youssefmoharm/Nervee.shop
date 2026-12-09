@@ -167,9 +167,6 @@ export function TrackOrder() {
               <p>
                 • {t('Delivery time')}: {t(DELIVERY_WINDOW)}
               </p>
-              <p>
-                • {t('Express delivery available')}: {t('1-2 business days')}
-              </p>
             </div>
           </div>
 

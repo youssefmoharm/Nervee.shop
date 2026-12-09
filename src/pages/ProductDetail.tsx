@@ -51,7 +51,7 @@ import {
   type ProductImageIndex,
   type ResolvedGallery,
 } from '../services/variantImageService';
-import { FREE_SHIPPING_THRESHOLD, EXPRESS_SHIPPING_COST } from '../lib/storeConfig';
+import { FREE_SHIPPING_THRESHOLD } from '../lib/storeConfig';
 import { formatEGP } from '../lib/format';
 import { useI18n } from '../lib/i18n';
 
@@ -1316,10 +1316,6 @@ export default function ProductDetail() {
                             <Truck size={16} className="mt-0.5 flex-shrink-0" />
                             <div>
                               <p>{t(DELIVERY_TEXT)}</p>
-                              <p>
-                                {t('Express delivery:')} {t('1-2 business days')},{' '}
-                                {formatEGP(EXPRESS_SHIPPING_COST)}.
-                              </p>
                               <p>
                                 {t('Free standard shipping on orders over')}{' '}
                                 {formatEGP(FREE_SHIPPING_THRESHOLD)}.

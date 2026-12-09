@@ -31,9 +31,9 @@ test.describe('Trust & policy routes', () => {
   test('shipping page shows verified rates and timelines', async ({ page }) => {
     await page.goto('/shipping', { waitUntil: 'load' });
     await expect(page.getByRole('heading', { name: /delivery options/i })).toBeVisible();
-    // storeConfig: standard 100, free over 2000, express 200 — rendered as EGP
-    await expect(page.getByText(/2–5 business days|2-5 business days/).first()).toBeVisible();
-    await expect(page.getByText(/1–2 business days|1-2 business days/).first()).toBeVisible();
+    // storeConfig: standard 100, free over 2000 — rendered as EGP. Express is no longer offered.
+    await expect(page.getByText(/4–7 days|4-7 days/).first()).toBeVisible();
+    await expect(page.getByRole('cell', { name: /^express$/i })).toHaveCount(0);
     await expect(page.getByRole('link', { name: /returns/i }).first()).toBeVisible();
   });
 

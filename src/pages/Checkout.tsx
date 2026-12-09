@@ -95,6 +95,8 @@ export default function Checkout() {
   const [form, setForm] = useState<FormState>(() => ({
     ...initialForm,
     ...(session?.formState || {}),
+    // Express delivery is no longer offered; older saved sessions may still hold it.
+    delivery: 'standard',
   }));
   const [errors, setErrors] = useState<Partial<Record<keyof FormState, string>>>({});
   const [placing, setPlacing] = useState(false);
@@ -602,7 +604,7 @@ export default function Checkout() {
                 <h2 className="nv-heading text-3xl mb-4">{t('Delivery & Payment')}</h2>
                 <div className="rounded-2xl border border-navy/10 bg-mist/20 p-4 text-sm text-navy/70">
                   {t(
-                    'Choose your delivery speed and preferred payment method. We deliver across Egypt with the fastest available option for your governorate.',
+                    'Review your delivery and payment method. We deliver across Egypt with standard delivery.',
                   )}
                 </div>
 
@@ -624,23 +626,6 @@ export default function Checkout() {
                       </div>
                       <span className="text-sm font-semibold text-navy">
                         {formatEGP(estimateShippingCost(subtotal, 'standard'))}
-                      </span>
-                    </label>
-                    <label className="flex items-center gap-3 p-4 border border-navy/20 rounded-lg hover:border-navy/50 cursor-pointer transition-colors">
-                      <input
-                        type="radio"
-                        name="delivery"
-                        value="express"
-                        checked={form.delivery === 'express'}
-                        onChange={e => set('delivery', e.target.value as 'standard' | 'express')}
-                        className="w-4 h-4 text-navy"
-                      />
-                      <div className="flex-1">
-                        <p className="font-medium text-navy">{t('Express Delivery')}</p>
-                        <p className="text-xs text-navy/60">{t('1-2 business days')}</p>
-                      </div>
-                      <span className="text-sm font-semibold text-navy">
-                        {formatEGP(estimateShippingCost(subtotal, 'express'))}
                       </span>
                     </label>
                   </div>
@@ -732,9 +717,7 @@ export default function Checkout() {
                       <div className="flex items-center gap-2">
                         <Package size={16} className="text-navy" />
                         <span className="text-navy">
-                          {t(
-                            form.delivery === 'standard' ? 'Standard Delivery' : 'Express Delivery',
-                          )}
+                          {t('Standard Delivery')}
                         </span>
                         <span className="ms-auto text-navy/60">
                           {formatEGP(estimateShippingCost(subtotal, form.delivery))}
@@ -990,7 +973,7 @@ export default function Checkout() {
                 <Truck size={14} className="flex-shrink-0 mt-0.5 text-navy/60" />
                 <span>
                   <span className="font-semibold text-navy/80">
-                    {t('Standard 4–7 days · Express 1–2 business days')}
+                    {t('Standard delivery 4–7 days')}
                   </span>{' '}
                   {t('· cash on delivery across Egypt.')}{' '}
                   <Link to="/shipping" className="underline hover:text-navy">
