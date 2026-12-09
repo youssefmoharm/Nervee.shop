@@ -103,7 +103,8 @@ export async function callGemini(options: GeminiOptions): Promise<GeminiReply | 
         role: m.role === 'assistant' ? 'model' : 'user',
         parts: [{ text: m.content }],
       })),
-    generationConfig: { temperature: 0.7, maxOutputTokens: 500 },
+    // Support answers should be factual: low temperature, room for a short list.
+    generationConfig: { temperature: 0.4, maxOutputTokens: 800 },
   });
 
   const failed: string[] = [];

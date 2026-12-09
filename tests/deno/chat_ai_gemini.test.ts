@@ -173,7 +173,7 @@ Deno.test('the main model answers when it is up, and only it is asked', async ()
     ['user', 'model', 'user'],
     'conversation roles',
   );
-  assertEquals(body.generationConfig, { temperature: 0.7, maxOutputTokens: 500 }, 'settings');
+  assertEquals(body.generationConfig, { temperature: 0.4, maxOutputTokens: 800 }, 'settings');
 });
 
 Deno.test('the 2026-12-03 outage: Google refuses the main model, a fallback answers', async () => {
