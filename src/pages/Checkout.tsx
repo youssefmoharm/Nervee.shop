@@ -716,9 +716,7 @@ export default function Checkout() {
                     <div className="space-y-2 text-sm">
                       <div className="flex items-center gap-2">
                         <Package size={16} className="text-navy" />
-                        <span className="text-navy">
-                          {t('Standard Delivery')}
-                        </span>
+                        <span className="text-navy">{t('Standard Delivery')}</span>
                         <span className="ms-auto text-navy/60">
                           {formatEGP(estimateShippingCost(subtotal, form.delivery))}
                         </span>

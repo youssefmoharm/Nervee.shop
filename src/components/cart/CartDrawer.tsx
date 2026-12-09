@@ -191,9 +191,7 @@ export default function CartDrawer() {
                     {formatEGP(subtotal)}
                   </span>
                 </div>
-                <p className="text-xs text-navy/60">
-                  {t('Shipping calculated at checkout.')}
-                </p>
+                <p className="text-xs text-navy/60">{t('Shipping calculated at checkout.')}</p>
                 <PolicyNotes />
                 <button
                   type="button"
