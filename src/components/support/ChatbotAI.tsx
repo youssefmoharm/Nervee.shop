@@ -1,5 +1,6 @@
-import { useState, useEffect, useRef } from 'react';
-import { MessageCircle, X, Send, User, Bot, AlertCircle } from 'lucide-react';
+import { useState, useEffect, useRef, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
+import { MessageCircle, X, Send, User, Bot, AlertCircle, RotateCcw } from 'lucide-react';
 import FocusTrap from 'focus-trap-react';
 import { useAuth } from '../../context/AuthContext';
 import { logError } from '../../lib/sentry';
@@ -37,6 +38,111 @@ function chatTranscript(messages: Message[]): string {
     : `…${text.slice(-(MAX_TICKET_DESCRIPTION - 1))}`;
 }
 
+/** chat-ai refuses longer messages. */
+const MAX_MESSAGE_LENGTH = 2000;
+/** The conversation survives a page reload for the rest of the browser session. */
+const STORAGE_KEY = 'nerve-support-chat-v1';
+const STORED_MESSAGES = 60;
+
+const GREETING =
+  "Hi! I'm NERVE's assistant. Ask me about orders, shipping, returns, sizing or our pieces. أهلاً! تقدر تكلمني بالعربي كمان.";
+
+const QUICK_REPLIES = [
+  'Where is my order?',
+  'How much is shipping?',
+  'How do returns work?',
+  'Help me find my size',
+];
+
+interface StoredChat {
+  owner: string | null;
+  conversationId: string | null;
+  guestEmail: string | null;
+  messages: Array<Omit<Message, 'timestamp'> & { timestamp: string }>;
+}
+
+function readStoredChat(): StoredChat | null {
+  try {
+    const raw = sessionStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as StoredChat;
+    return Array.isArray(parsed.messages) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeStoredChat(chat: StoredChat | null) {
+  try {
+    if (chat) sessionStorage.setItem(STORAGE_KEY, JSON.stringify(chat));
+    else sessionStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // Storage full or blocked (private mode): the chat still works, unsaved.
+  }
+}
+
+/** A reply the shopper can act on, for each way the chat can fail. */
+function chatErrorText(status: number | null): string {
+  if (status === 429) {
+    return "You're sending messages quickly. Please wait a minute, then try again.";
+  }
+  if (status === 503) {
+    return `Our assistant is busy right now. Please try again in a moment, or email us at ${SUPPORT_EMAIL}.`;
+  }
+  return `I couldn't answer just now. Please try again, or email us at ${SUPPORT_EMAIL}.`;
+}
+
+const SITE_PATHS =
+  'shop|product\\/[a-z0-9-]+|collections(?:\\/[a-z0-9-]+)?|size-guide|shipping|returns|faq|track-order|contact|account\\/orders|account|cart';
+const LINK_PATTERN = new RegExp(
+  `(https?:\\/\\/[^\\s<>()]+|(?<![\\w/])\\/(?:${SITE_PATHS})(?![\\w-])|[\\w.+-]+@[\\w-]+(?:\\.[\\w-]+)+)`,
+  'gi',
+);
+const SITE_ORIGIN = /^https?:\/\/(www\.)?nerveey\.shop(?=\/|$)/i;
+
+/** Store pages, web links and email addresses in a reply, as links. */
+function linkify(text: string, onInternalLink: () => void): ReactNode[] {
+  const nodes: ReactNode[] = [];
+  let last = 0;
+  for (const match of text.matchAll(LINK_PATTERN)) {
+    let token = match[0];
+    const trailing = /[.,!?:;]+$/.exec(token)?.[0] ?? '';
+    token = token.slice(0, token.length - trailing.length);
+    const start = match.index ?? 0;
+    if (start > last) nodes.push(text.slice(last, start));
+    const key = `${start}-${token}`;
+    const internal = token.startsWith('/')
+      ? token
+      : SITE_ORIGIN.test(token)
+      ? token.replace(SITE_ORIGIN, '') || '/'
+      : null;
+    const className = 'underline underline-offset-2 break-all';
+    if (internal) {
+      nodes.push(
+        <Link key={key} to={internal} onClick={onInternalLink} className={className}>
+          {token}
+        </Link>,
+      );
+    } else if (token.includes('@') && !token.startsWith('http')) {
+      nodes.push(
+        <a key={key} href={`mailto:${token}`} className={className}>
+          {token}
+        </a>,
+      );
+    } else {
+      nodes.push(
+        <a key={key} href={token} target="_blank" rel="noopener noreferrer" className={className}>
+          {token}
+        </a>,
+      );
+    }
+    if (trailing) nodes.push(trailing);
+    last = start + match[0].length;
+  }
+  if (last < text.length) nodes.push(text.slice(last));
+  return nodes;
+}
+
 function randomId(): string {
   return typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
     ? crypto.randomUUID()
@@ -44,7 +150,7 @@ function randomId(): string {
 }
 
 export default function ChatbotAI({ isOpen, onClose }: ChatbotProps) {
-  const { user, session } = useAuth();
+  const { user, session, loading: authLoading } = useAuth();
   const { showToast } = useToast();
   const { t } = useI18n();
   const [messages, setMessages] = useState<Message[]>([]);
@@ -75,26 +181,72 @@ export default function ChatbotAI({ isOpen, onClose }: ChatbotProps) {
   });
 
   // Signing in or out changes who the conversation belongs to, so the next
-  // message starts a new one instead of being refused.
+  // message starts a new one instead of being refused. Once the session is
+  // known, the conversation saved for the same shopper is brought back.
   const identity = user?.id ?? null;
+  const restoredRef = useRef(false);
+  const ownerRef = useRef<string | null>(null);
   useEffect(() => {
-    setConversationId(null);
-    setShowEscalation(false);
-  }, [identity]);
+    if (authLoading) return;
+    if (!restoredRef.current) {
+      restoredRef.current = true;
+      ownerRef.current = identity;
+      const stored = readStoredChat();
+      if (stored && stored.owner === identity && stored.messages.length > 0) {
+        setMessages(stored.messages.map(m => ({ ...m, timestamp: new Date(m.timestamp) })));
+        setConversationId(stored.conversationId);
+        guestEmailRef.current = stored.guestEmail;
+      }
+      return;
+    }
+    if (ownerRef.current !== identity) {
+      ownerRef.current = identity;
+      setConversationId(null);
+      setShowEscalation(false);
+    }
+  }, [authLoading, identity]);
+
+  useEffect(() => {
+    if (!restoredRef.current || messages.length === 0) return;
+    writeStoredChat({
+      owner: ownerRef.current,
+      conversationId,
+      guestEmail: guestEmailRef.current,
+      messages: messages
+        .slice(-STORED_MESSAGES)
+        .map(m => ({ ...m, timestamp: m.timestamp.toISOString() })),
+    });
+  }, [messages, conversationId]);
 
   // Initialize chat with greeting
   useEffect(() => {
     if (isOpen && messages.length === 0) {
-      setMessages([
-        {
-          id: '1',
-          text: "Hi! I'm NERVE's AI assistant. I can help you with orders, shipping, returns, products, and more. What can I help you with today?",
-          sender: 'bot',
-          timestamp: new Date(),
-        },
-      ]);
+      // A conversation restored in the same render wins over the greeting.
+      setMessages(prev =>
+        prev.length > 0
+          ? prev
+          : [{ id: '1', text: GREETING, sender: 'bot', timestamp: new Date() }],
+      );
     }
   }, [isOpen, messages.length]);
+
+  const startNewChat = () => {
+    if (isLoading) return;
+    writeStoredChat(null);
+    guestEmailRef.current = null;
+    setConversationId(null);
+    setShowEscalation(false);
+    setTicketSubject('');
+    setInputText('');
+    setMessages([{ id: randomId(), text: GREETING, sender: 'bot', timestamp: new Date() }]);
+  };
+
+  // On a phone the panel covers the page, so following a store link closes it.
+  const handleInternalLink = () => {
+    if (typeof window !== 'undefined' && window.matchMedia?.('(max-width: 640px)').matches) {
+      onClose();
+    }
+  };
 
   // Auto-scroll to bottom
   useEffect(() => {
@@ -102,14 +254,14 @@ export default function ChatbotAI({ isOpen, onClose }: ChatbotProps) {
   }, [messages]);
 
   const sendMessage = async (messageText?: string) => {
-    const text = messageText || inputText.trim();
+    const text = (messageText || inputText).trim().slice(0, MAX_MESSAGE_LENGTH);
     if (!text || isLoading) return;
 
     const userEmail = chatEmail();
     const customerName = user?.user_metadata?.first_name || 'Customer';
 
     const userMessage: Message = {
-      id: Date.now().toString(),
+      id: randomId(),
       text,
       sender: 'user',
       timestamp: new Date(),
@@ -118,6 +270,7 @@ export default function ChatbotAI({ isOpen, onClose }: ChatbotProps) {
     setMessages(prev => [...prev, userMessage]);
     setInputText('');
     setIsLoading(true);
+    let status: number | null = null;
 
     try {
       const endpoint = getEndpoint('CHAT_AI');
@@ -134,14 +287,15 @@ export default function ChatbotAI({ isOpen, onClose }: ChatbotProps) {
         }),
       });
 
-      const data = await response.json();
+      status = response.status;
+      const data = await response.json().catch(() => ({}));
 
-      if (!response.ok) {
+      if (!response.ok || typeof data.response !== 'string') {
         throw new Error(data.error || `HTTP ${response.status}: Failed to get response`);
       }
 
       // Set conversation ID from first response
-      if (!conversationId) {
+      if (!conversationId && data.conversationId) {
         setConversationId(data.conversationId);
       }
 
@@ -151,7 +305,7 @@ export default function ChatbotAI({ isOpen, onClose }: ChatbotProps) {
       }
 
       const botMessage: Message = {
-        id: (Date.now() + 1).toString(),
+        id: randomId(),
         text: data.response,
         sender: 'bot',
         timestamp: new Date(),
@@ -162,7 +316,7 @@ export default function ChatbotAI({ isOpen, onClose }: ChatbotProps) {
       // If escalation needed, show suggestion
       if (data.requiresEscalation) {
         const escalationMsg: Message = {
-          id: (Date.now() + 2).toString(),
+          id: randomId(),
           text: 'It looks like this issue might benefit from personalized support. Would you like me to create a support ticket?',
           sender: 'bot',
           timestamp: new Date(),
@@ -170,13 +324,15 @@ export default function ChatbotAI({ isOpen, onClose }: ChatbotProps) {
         setMessages(prev => [...prev, escalationMsg]);
       }
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
       logError('Chat error:', error);
-      showToast(`${t('Failed to send message')}: ${errorMessage}`, 'error');
+      // A conversation the server no longer accepts starts over on the next try.
+      if (status === 403 || status === 404) setConversationId(null);
+      // Give the message back so the shopper can send it again in one tap.
+      setInputText(current => current || text);
 
       const errorMsg: Message = {
-        id: (Date.now() + 1).toString(),
-        text: `I'm having trouble responding right now. Please try again or contact us directly at ${SUPPORT_EMAIL}`,
+        id: randomId(),
+        text: chatErrorText(status),
         sender: 'bot',
         timestamp: new Date(),
       };
@@ -229,7 +385,7 @@ export default function ChatbotAI({ isOpen, onClose }: ChatbotProps) {
       setTicketSubject('');
 
       const ticketMsg: Message = {
-        id: (Date.now() + 1).toString(),
+        id: randomId(),
         text: `Thank you! Support ticket #${data.ticketNumber} has been created. Our team will review your issue and reply by email.`,
         sender: 'bot',
         timestamp: new Date(),
@@ -275,20 +431,33 @@ export default function ChatbotAI({ isOpen, onClose }: ChatbotProps) {
             </div>
             <div>
               <h3 className="font-medium text-sm">NERVE AI Support</h3>
-              <p className="text-xs text-white/80">Powered by Google Gemini</p>
+              <p className="text-xs text-white/80">{t('Replies in English or Arabic')}</p>
             </div>
           </div>
-          <button
-            onClick={onClose}
-            aria-label={t('Close chat')}
-            className="p-1 hover:bg-white/20 rounded transition-colors"
-          >
-            <X size={16} />
-          </button>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={startNewChat}
+              disabled={isLoading || messages.length <= 1}
+              aria-label={t('Start a new chat')}
+              title={t('Start a new chat')}
+              className="p-1 hover:bg-white/20 rounded transition-colors disabled:opacity-40"
+            >
+              <RotateCcw size={16} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={t('Close chat')}
+              className="p-1 hover:bg-white/20 rounded transition-colors"
+            >
+              <X size={16} aria-hidden="true" />
+            </button>
+          </div>
         </div>
 
         {/* Messages */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-4">
+        <div className="flex-1 overflow-y-auto p-4 space-y-4" aria-live="polite">
           {messages.map(message => (
             <div
               key={message.id}
@@ -306,7 +475,11 @@ export default function ChatbotAI({ isOpen, onClose }: ChatbotProps) {
                   message.sender === 'user' ? 'bg-navy text-white' : 'bg-gray-100 text-black'
                 }`}
               >
-                <p className="whitespace-pre-wrap">{message.text}</p>
+                <p dir="auto" className="whitespace-pre-wrap break-words">
+                  {message.sender === 'bot'
+                    ? linkify(message.text, handleInternalLink)
+                    : message.text}
+                </p>
                 <p className="text-xs mt-1 opacity-60">
                   {message.timestamp.toLocaleTimeString([], {
                     hour: '2-digit',
@@ -344,6 +517,22 @@ export default function ChatbotAI({ isOpen, onClose }: ChatbotProps) {
                   />
                 </div>
               </div>
+            </div>
+          )}
+
+          {/* Suggested first questions */}
+          {!isLoading && messages.length === 1 && messages[0].sender === 'bot' && (
+            <div className="flex flex-wrap gap-2 ps-8">
+              {QUICK_REPLIES.map(reply => (
+                <button
+                  key={reply}
+                  type="button"
+                  onClick={() => sendMessage(t(reply))}
+                  className="text-xs border border-navy/20 text-navy rounded-full px-3 py-1.5 hover:bg-navy hover:text-white transition-colors"
+                >
+                  {t(reply)}
+                </button>
+              ))}
             </div>
           )}
 
@@ -402,8 +591,10 @@ export default function ChatbotAI({ isOpen, onClose }: ChatbotProps) {
               type="text"
               value={inputText}
               onChange={e => setInputText(e.target.value)}
-              placeholder="Ask me anything..."
+              placeholder={t('Ask about orders, sizes, shipping…')}
               aria-label={t('Chat message')}
+              maxLength={MAX_MESSAGE_LENGTH}
+              dir="auto"
               className="flex-1 border border-navy/20 rounded-lg px-3 py-2 text-sm text-black focus:outline-none focus:border-navy"
               disabled={isLoading}
             />

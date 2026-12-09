@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, cleanup } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { ReactNode } from 'react';
-import ChatbotAI from '../../components/support/ChatbotAI';
+import type { ReactNode, ReactElement } from 'react';
+import { MemoryRouter } from 'react-router-dom';
+import ChatbotAIWidget from '../../components/support/ChatbotAI';
 
 /**
  * The widget gave a guest a new address on every message (guest-<now>@...),
@@ -42,8 +43,16 @@ function json(body: unknown, status = 200) {
   });
 }
 
+function renderChat(ui: ReactElement) {
+  return render(<MemoryRouter>{ui}</MemoryRouter>);
+}
+
+let chatStatus = 200;
+
 beforeEach(() => {
   calls.length = 0;
+  chatStatus = 200;
+  sessionStorage.clear();
   authState.user = null;
   authState.session = null;
   chatReply = { conversationId: 'conv-1', response: 'Happy to help.' };
@@ -57,7 +66,7 @@ beforeEach(() => {
     });
     return url.endsWith('CREATE_SUPPORT_TICKET')
       ? json({ success: true, ticketId: 't-1', ticketNumber: 'TK-004211' })
-      : json(chatReply);
+      : json(chatReply, chatStatus);
   });
 });
 
@@ -74,7 +83,7 @@ async function send(user: ReturnType<typeof userEvent.setup>, text: string) {
 describe('Support chat widget', () => {
   it("keeps a guest's address for the whole conversation", async () => {
     const user = userEvent.setup();
-    render(<ChatbotAI isOpen onClose={() => {}} />);
+    renderChat(<ChatbotAIWidget isOpen onClose={() => {}} />);
 
     await send(user, 'Do you ship to Alexandria?');
     await screen.findByText('Happy to help.');
@@ -96,7 +105,7 @@ describe('Support chat widget', () => {
     };
     authState.session = { access_token: 'shopper-jwt' };
     const user = userEvent.setup();
-    render(<ChatbotAI isOpen onClose={() => {}} />);
+    renderChat(<ChatbotAIWidget isOpen onClose={() => {}} />);
 
     await send(user, 'Where is my order?');
 
@@ -109,7 +118,7 @@ describe('Support chat widget', () => {
   it('asks a guest for an email before opening a ticket and sends it', async () => {
     chatReply = { ...chatReply, requiresEscalation: true };
     const user = userEvent.setup();
-    render(<ChatbotAI isOpen onClose={() => {}} />);
+    renderChat(<ChatbotAIWidget isOpen onClose={() => {}} />);
 
     await send(user, 'My parcel arrived damaged');
     await user.type(await screen.findByLabelText('Ticket subject'), 'Damaged parcel');
@@ -145,7 +154,7 @@ describe('Support chat widget', () => {
     authState.session = { access_token: 'shopper-jwt' };
     chatReply = { ...chatReply, requiresEscalation: true };
     const user = userEvent.setup();
-    render(<ChatbotAI isOpen onClose={() => {}} />);
+    renderChat(<ChatbotAIWidget isOpen onClose={() => {}} />);
 
     await send(user, 'I was charged twice');
     await user.type(await screen.findByLabelText('Ticket subject'), 'Double charge');
@@ -157,5 +166,79 @@ describe('Support chat widget', () => {
     expect(ticket.headers.Authorization).toBe('Bearer shopper-jwt');
     expect(ticket.body.email).toBe('nour@example.test');
     expect(ticket.body).not.toHaveProperty('contactEmail');
+  });
+
+  it('shows suggested questions first and sends the one tapped', async () => {
+    const user = userEvent.setup();
+    renderChat(<ChatbotAIWidget isOpen onClose={() => {}} />);
+
+    await user.click(await screen.findByRole('button', { name: 'How much is shipping?' }));
+    await screen.findByText('Happy to help.');
+    expect(calls[0].body.message).toBe('How much is shipping?');
+    expect(screen.queryByRole('button', { name: 'How do returns work?' })).not.toBeInTheDocument();
+  });
+
+  it('turns store pages and email addresses in a reply into links', async () => {
+    chatReply = {
+      ...chatReply,
+      response:
+        'Check /track-order or the cardigan at /product/heavy-ribbed-cardigan. Email nerveey.shop58@gmail.com.',
+    };
+    const user = userEvent.setup();
+    renderChat(<ChatbotAIWidget isOpen onClose={() => {}} />);
+
+    await send(user, 'Where is my order?');
+    expect(await screen.findByRole('link', { name: '/track-order' })).toHaveAttribute(
+      'href',
+      '/track-order',
+    );
+    expect(screen.getByRole('link', { name: '/product/heavy-ribbed-cardigan' })).toHaveAttribute(
+      'href',
+      '/product/heavy-ribbed-cardigan',
+    );
+    expect(screen.getByRole('link', { name: 'nerveey.shop58@gmail.com' })).toHaveAttribute(
+      'href',
+      'mailto:nerveey.shop58@gmail.com',
+    );
+  });
+
+  it('explains a rate limit and gives the message back to resend', async () => {
+    chatStatus = 429;
+    chatReply = { error: 'Too many messages. Please wait a minute.' };
+    const user = userEvent.setup();
+    renderChat(<ChatbotAIWidget isOpen onClose={() => {}} />);
+
+    await send(user, 'Hello?');
+    expect(await screen.findByText(/sending messages quickly/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Chat message')).toHaveValue('Hello?');
+  });
+
+  it('keeps the conversation after a page reload', async () => {
+    const user = userEvent.setup();
+    const first = renderChat(<ChatbotAIWidget isOpen onClose={() => {}} />);
+    await send(user, 'Do you ship to Aswan?');
+    await screen.findByText('Happy to help.');
+    first.unmount();
+
+    renderChat(<ChatbotAIWidget isOpen onClose={() => {}} />);
+    expect(await screen.findByText('Do you ship to Aswan?')).toBeInTheDocument();
+    await send(user, 'How long?');
+    const chat = calls.filter(c => c.url.endsWith('CHAT_AI'));
+    expect(chat[1].body.conversationId).toBe('conv-1');
+    expect(chat[1].body.email).toBe(chat[0].body.email);
+  });
+
+  it('starts a new conversation from the header button', async () => {
+    const user = userEvent.setup();
+    renderChat(<ChatbotAIWidget isOpen onClose={() => {}} />);
+    await send(user, 'Hi');
+    await screen.findByText('Happy to help.');
+
+    await user.click(screen.getByRole('button', { name: 'Start a new chat' }));
+    expect(screen.queryByText('Happy to help.')).not.toBeInTheDocument();
+    await send(user, 'Hello again');
+    const chat = calls.filter(c => c.url.endsWith('CHAT_AI'));
+    expect(chat[1].body.conversationId).toBeNull();
+    expect(chat[1].body.email).not.toBe(chat[0].body.email);
   });
 });
