@@ -192,7 +192,7 @@ export default function CartDrawer() {
                   </span>
                 </div>
                 <p className="text-xs text-navy/60">
-                  {t('Shipping and taxes calculated at checkout.')}
+                  {t('Shipping calculated at checkout.')}
                 </p>
                 <PolicyNotes />
                 <button

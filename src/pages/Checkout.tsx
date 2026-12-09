@@ -171,7 +171,7 @@ export default function Checkout() {
   const set = (key: keyof FormState, value: string) => setForm(f => ({ ...f, [key]: value }));
 
   const shippingCost = estimateShippingCost(subtotal, form.delivery);
-  const { total, vatAmount } = getCheckoutSummary(subtotal, form.delivery);
+  const { total } = getCheckoutSummary(subtotal, form.delivery);
 
   // Calculate final amount with discount
   const discountAmount = appliedDiscount
@@ -903,11 +903,6 @@ export default function Checkout() {
                       formatEGP(shippingCost)
                     )}
                   </span>
-                </div>
-
-                <div className="flex justify-between items-center text-navy/60 text-[11px]">
-                  <span>{t('VAT (14% incl.)')}</span>
-                  <span>{formatEGP(vatAmount)}</span>
                 </div>
 
                 {/* Total */}
