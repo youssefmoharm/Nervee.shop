@@ -33,9 +33,20 @@ import EmptyState from '../components/ui/EmptyState';
 import PolicyNotes from '../components/product/PolicyNotes';
 import { DELIVERY_WINDOW } from '../lib/storePolicies';
 
-type Step = 1 | 2 | 3 | 4 | 5;
+/** 1 = the single-page checkout form, 5 = order confirmation. */
+type Step = 1 | 5;
 
-const steps = ['Information', 'Shipping', 'Delivery & Payment', 'Review', 'Confirmation'] as const;
+/** Field order on the page, used to focus the first invalid field on submit. */
+const FIELD_ORDER = [
+  'email',
+  'firstName',
+  'lastName',
+  'phone',
+  'address',
+  'city',
+  'governorate',
+  'postal',
+] as const;
 
 /** Cart lines → GA4 `items[]`, carrying category and variant for every event. */
 function toEcommerceItems(lines: readonly CartLine[]): EcommerceItem[] {
@@ -91,7 +102,9 @@ export default function Checkout() {
 
   // Restore checkout session if available
   const session = loadCheckoutSession();
-  const [step, setStep] = useState<Step>(() => (session?.checkoutStep as Step) || 1);
+  // Checkout is a single page now; sessions saved by the old multi-step flow
+  // (steps 2–4) simply reopen the one form with their saved values.
+  const [step, setStep] = useState<Step>(1);
   const [form, setForm] = useState<FormState>(() => ({
     ...initialForm,
     ...(session?.formState || {}),
@@ -179,7 +192,7 @@ export default function Checkout() {
     : 0;
   const finalTotal = total - discountAmount;
 
-  const validateStep1 = () => {
+  const validateForm = () => {
     const e: typeof errors = {};
     const emailResult = validateEmail(form.email ?? '');
     if (!emailResult.valid) e.email = emailResult.error || 'Enter a valid email.';
@@ -189,8 +202,25 @@ export default function Checkout() {
     const phoneResult = validateEgyptianPhone(form.phone);
     if (!phoneResult.valid) e.phone = phoneResult.error || 'Enter a valid phone number.';
 
+    const addressResult = validateAddress(form.address);
+    if (!addressResult.valid) e.address = addressResult.error || 'Required.';
+    const cityResult = validateCity(form.city);
+    if (!cityResult.valid) e.city = cityResult.error || 'Required.';
+    const govResult = validateGovernorate(form.governorate);
+    if (!govResult.valid) e.governorate = govResult.error || 'Required.';
+    if (form.postal) {
+      const postalResult = validateEgyptianPostalCode(form.postal);
+      if (!postalResult.valid) e.postal = postalResult.error!;
+    }
+
     setErrors(e);
-    return Object.keys(e).length === 0;
+    const firstInvalid = FIELD_ORDER.find(key => e[key]);
+    if (firstInvalid) {
+      const el = document.getElementById(firstInvalid);
+      el?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+      el?.focus({ preventScroll: true });
+    }
+    return !firstInvalid;
   };
 
   const handleApplyDiscount = async (e: FormEvent) => {
@@ -263,22 +293,6 @@ export default function Checkout() {
     showToast(t('Order total has been updated'), 'success', 3000);
   };
 
-  const validateStep2 = () => {
-    const e: typeof errors = {};
-    const addressResult = validateAddress(form.address);
-    if (!addressResult.valid) e.address = addressResult.error || 'Required.';
-    const cityResult = validateCity(form.city);
-    if (!cityResult.valid) e.city = cityResult.error || 'Required.';
-    const govResult = validateGovernorate(form.governorate);
-    if (!govResult.valid) e.governorate = govResult.error || 'Required.';
-    if (form.postal) {
-      const postalResult = validateEgyptianPostalCode(form.postal);
-      if (!postalResult.valid) e.postal = postalResult.error!;
-    }
-    setErrors(e);
-    return Object.keys(e).length === 0;
-  };
-
   const placeOrder = async () => {
     if (placing) return;
     setPlaceError(null);
@@ -347,40 +361,25 @@ export default function Checkout() {
     clear();
   };
 
-  const next = (e: FormEvent) => {
+  const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (step === 1 && !validateStep1()) return;
-    if (step === 2 && !validateStep2()) return;
-    if (step === 2) {
-      // Shipping address submitted. The delivery *tier* is only chosen on the
-      // next step, so it is intentionally omitted here.
-      ecommerce.addShippingInfo(finalTotal, toEcommerceItems(lines));
-      setErrors({});
-      setStep(3);
-      return;
-    }
-    if (step === 3) {
-      ecommerce.addPaymentInfo(
-        finalTotal,
-        toEcommerceItems(lines),
-        form.delivery,
-        form.paymentMethod,
-        appliedDiscount?.code,
-      );
-      setErrors({});
-      setStep(4);
-      return;
-    }
-    if (step === 4) {
-      if (placing) return;
-      void placeOrder();
-      return;
-    }
+    if (placing) return;
+    if (!validateForm()) return;
     setErrors({});
-    setStep(s => (s + 1) as Step);
+    // One page now holds address, delivery and payment, so the GA4 funnel
+    // stages that used to fire step by step are reported together on submit,
+    // in their original order, right before the order is placed.
+    const items = toEcommerceItems(lines);
+    ecommerce.addShippingInfo(finalTotal, items);
+    ecommerce.addPaymentInfo(
+      finalTotal,
+      items,
+      form.delivery,
+      form.paymentMethod,
+      appliedDiscount?.code,
+    );
+    void placeOrder();
   };
-
-  const back = () => setStep(s => Math.max(1, s - 1) as Step);
 
   if (lines.length === 0 && step !== 5) {
     return (
@@ -406,9 +405,7 @@ export default function Checkout() {
           const hasFormProgress = Object.values(session?.formState ?? {}).some(
             v => v !== '' && v !== undefined && v !== 'standard' && v !== 'cod',
           );
-          return session &&
-            step < 5 &&
-            (session.checkoutStep > 1 || hasFormProgress || savedLines > 0) ? (
+          return session && step < 5 && (hasFormProgress || savedLines > 0) ? (
             <div className="mb-6 p-4 bg-blue-50 border border-blue-200 rounded-lg text-sm text-blue-800 flex items-start gap-3">
               <span className="text-lg">ℹ️</span>
               <div>
@@ -416,15 +413,14 @@ export default function Checkout() {
                 <p className="text-xs text-blue-700 mt-1">
                   {savedLines > 0
                     ? `${t('We recovered your cart and form data.')} `
-                    : `${t('We saved your form and order details.')} `}
-                  {t("You're on step")} {step} {t('of 4.')}
+                    : t('We saved your form and order details.')}
                 </p>
               </div>
             </div>
           ) : null;
         })()}
 
-        {step !== 4 && (
+        {step !== 5 && (
           <>
             <Link
               to="/cart"
@@ -432,302 +428,222 @@ export default function Checkout() {
             >
               <ChevronLeft size={16} /> {t('Back to bag')}
             </Link>
-            <div className="flex items-center gap-2 mb-10 overflow-x-auto">
-              {steps.slice(0, 4).map((label, i) => (
-                <div key={label} className="flex items-center gap-2 flex-shrink-0">
-                  <div
-                    className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold ${
-                      step > i + 1
-                        ? 'bg-navy text-white'
-                        : step === i + 1
-                        ? 'border-2 border-navy'
-                        : 'border border-navy/20 text-navy/60'
-                    }`}
-                  >
-                    {step > i + 1 ? <Check size={13} /> : i + 1}
-                  </div>
-                  <span
-                    className={`text-xs nv-eyebrow ${
-                      step === i + 1 ? 'text-navy' : 'text-navy/60'
-                    }`}
-                    aria-current={step === i + 1 ? 'step' : undefined}
-                  >
-                    {t(label)}
-                  </span>
-                  {i < 3 && <div className="w-6 md:w-10 h-px bg-navy/15" />}
-                </div>
-              ))}
-            </div>
+            <h1 className="nv-heading text-4xl mb-8">{t('Checkout')}</h1>
           </>
         )}
 
         <div className="grid md:grid-cols-3 gap-12">
-          <form onSubmit={next} className="md:col-span-2" data-testid="checkout-form">
+          <form onSubmit={submit} noValidate className="md:col-span-2" data-testid="checkout-form">
             {step === 1 && (
-              <div className="space-y-5">
-                <h2 className="nv-heading text-3xl mb-4">{t('Customer Information')}</h2>
-                <div className="rounded-2xl border border-navy/10 bg-mist/20 p-4 text-sm text-navy/70">
-                  {t(
-                    'We keep your information secure and only use it to fulfill your order and send delivery updates.',
-                  )}
-                </div>
-                <Field label="Email" error={errors.email} errorId="email-error">
-                  <input
-                    id="email"
-                    autoComplete="email"
-                    type="email"
-                    value={form.email ?? ''}
-                    onChange={e => set('email', e.target.value)}
-                    disabled={isEmailDisabled}
-                    className={inputCls(!!errors.email) + (isEmailDisabled ? ' opacity-60' : '')}
-                    placeholder="you@email.com"
-                    data-testid="email-input"
-                    aria-required="true"
-                    aria-describedby={errors.email ? 'email-error' : undefined}
-                  />
-                </Field>
-                <div className="grid md:grid-cols-2 gap-3 md:gap-4">
-                  <Field label="First Name" error={errors.firstName} errorId="firstName-error">
-                    <input
-                      id="firstName"
-                      autoComplete="given-name"
-                      value={form.firstName}
-                      onChange={e => set('firstName', e.target.value)}
-                      className={inputCls(!!errors.firstName)}
-                      data-testid="firstName-input"
-                      aria-required="true"
-                      aria-describedby={errors.firstName ? 'firstName-error' : undefined}
-                    />
-                  </Field>
-                  <Field label="Last Name" error={errors.lastName} errorId="lastName-error">
-                    <input
-                      id="lastName"
-                      autoComplete="family-name"
-                      value={form.lastName}
-                      onChange={e => set('lastName', e.target.value)}
-                      className={inputCls(!!errors.lastName)}
-                      data-testid="lastName-input"
-                      aria-required="true"
-                      aria-describedby={errors.lastName ? 'lastName-error' : undefined}
-                    />
-                  </Field>
-                </div>
-                <Field label="Phone" error={errors.phone} errorId="phone-error">
-                  <input
-                    id="phone"
-                    autoComplete="tel"
-                    value={form.phone}
-                    onChange={e => set('phone', e.target.value)}
-                    className={inputCls(!!errors.phone)}
-                    placeholder="+20 1xx xxx xxxx"
-                    data-testid="phone-input"
-                    aria-required="true"
-                    aria-describedby={errors.phone ? 'phone-error' : undefined}
-                  />
-                </Field>
-              </div>
-            )}
-
-            {step === 2 && (
-              <div className="space-y-5">
-                <h2 className="nv-heading text-3xl mb-4">{t('Shipping Address')}</h2>
-                <div className="rounded-2xl border border-navy/10 bg-mist/20 p-4 text-sm text-navy/70">
-                  {t(
-                    'We currently deliver across Egypt with the fastest available option for your governorate.',
-                  )}
-                </div>
-                <Field label="Address" error={errors.address} errorId="address-error">
-                  <input
-                    id="address"
-                    autoComplete="street-address"
-                    value={form.address}
-                    onChange={e => set('address', e.target.value)}
-                    className={inputCls(!!errors.address)}
-                    placeholder={t('Street, building, apartment')}
-                    data-testid="address-input"
-                    aria-required="true"
-                    aria-describedby={errors.address ? 'address-error' : undefined}
-                  />
-                </Field>
-                <div className="grid md:grid-cols-2 gap-3 md:gap-4">
-                  <Field label="City" error={errors.city} errorId="city-error">
-                    <input
-                      id="city"
-                      autoComplete="address-level2"
-                      value={form.city}
-                      onChange={e => set('city', e.target.value)}
-                      className={inputCls(!!errors.city)}
-                      data-testid="city-input"
-                      aria-required="true"
-                      aria-describedby={errors.city ? 'city-error' : undefined}
-                    />
-                  </Field>
-                  <Field label="Governorate" error={errors.governorate} errorId="governorate-error">
-                    <select
-                      id="governorate"
-                      data-testid="governorate-select"
-                      value={form.governorate}
-                      onChange={e => set('governorate', e.target.value)}
-                      className={inputCls(!!errors.governorate)}
-                      aria-required="true"
-                      aria-describedby={errors.governorate ? 'governorate-error' : undefined}
-                    >
-                      <option value="">{t('Select governorate')}</option>
-                      {EGYPT_GOVERNORATES.map(g => (
-                        <option key={g} value={g}>
-                          {g}
-                        </option>
-                      ))}
-                    </select>
-                  </Field>
-                </div>
-                <Field label="Postal Code (optional)">
-                  <input
-                    id="postal"
-                    autoComplete="postal-code"
-                    value={form.postal}
-                    onChange={e => set('postal', e.target.value)}
-                    className={inputCls(!!errors.postal)}
-                    data-testid="postal-input"
-                  />
-                  {errors.postal && (
-                    <p className="mt-1 text-xs text-red-600" role="alert">
-                      {errors.postal}
-                    </p>
-                  )}
-                </Field>
-              </div>
-            )}
-
-            {step === 3 && (
-              <div className="space-y-5">
-                <h2 className="nv-heading text-3xl mb-4">{t('Delivery & Payment')}</h2>
-                <div className="rounded-2xl border border-navy/10 bg-mist/20 p-4 text-sm text-navy/70">
-                  {t(
-                    'Review your delivery and payment method. We deliver across Egypt with standard delivery.',
-                  )}
-                </div>
-
-                <div>
-                  <h3 className="text-sm font-medium text-navy mb-3">{t('Delivery Method')}</h3>
-                  <div className="space-y-2">
-                    <label className="flex items-center gap-3 p-4 border border-navy/20 rounded-lg hover:border-navy/50 cursor-pointer transition-colors">
-                      <input
-                        type="radio"
-                        name="delivery"
-                        value="standard"
-                        checked={form.delivery === 'standard'}
-                        onChange={e => set('delivery', e.target.value as 'standard' | 'express')}
-                        className="w-4 h-4 text-navy"
-                      />
-                      <div className="flex-1">
-                        <p className="font-medium text-navy">{t('Standard Delivery')}</p>
-                        <p className="text-xs text-navy/60">{t(DELIVERY_WINDOW)}</p>
-                      </div>
-                      <span className="text-sm font-semibold text-navy">
-                        {formatEGP(estimateShippingCost(subtotal, 'standard'))}
-                      </span>
-                    </label>
-                  </div>
-                </div>
-
-                <div>
-                  <h3 className="text-sm font-medium text-navy mb-3">{t('Payment Method')}</h3>
-                  <div className="space-y-2">
-                    <label className="flex items-center gap-3 p-4 border-2 border-navy rounded-lg bg-mist/30 cursor-pointer">
-                      <input
-                        type="radio"
-                        name="paymentMethod"
-                        value="cod"
-                        checked
-                        readOnly
-                        className="w-4 h-4 text-navy"
-                      />
-                      <div className="flex-1 flex items-start gap-3">
-                        <DollarSign size={18} className="text-navy mt-0.5 flex-shrink-0" />
-                        <div>
-                          <p className="font-medium text-navy">{t('Cash on Delivery')}</p>
-                          <p className="text-xs text-navy/60">
-                            {t('Pay to the courier when your order arrives')}
-                          </p>
-                        </div>
-                      </div>
-                    </label>
-                  </div>
-                  <p className="text-xs text-navy/60 mt-2">
-                    {t('Online card payment is not available — every order is cash on delivery.')}
-                  </p>
-                </div>
-
-                <div className="mt-6 p-4 bg-green-50 border border-green-200 rounded-lg">
-                  <p className="text-sm text-green-800">
-                    <span className="font-semibold">{t('✓ Order Protected')}</span> —{' '}
+              <div className="space-y-12">
+                <section className="space-y-5" aria-labelledby="checkout-contact">
+                  <h2 id="checkout-contact" className="nv-heading text-2xl mb-4">
+                    {t('Customer Information')}
+                  </h2>
+                  <div className="rounded-2xl border border-navy/10 bg-mist/20 p-4 text-sm text-navy/70">
                     {t(
-                      'Cash on delivery only — you pay the courier when your order arrives. Unworn tagged items can be returned free within 7 days of delivery.',
-                    )}{' '}
-                    <Link to="/returns" className="underline hover:text-green-900">
-                      {t('Returns policy')}
-                    </Link>
-                  </p>
-                </div>
-              </div>
-            )}
-
-            {step === 4 && (
-              <div className="space-y-5">
-                <h2 className="nv-heading text-3xl mb-4">{t('Review Your Order')}</h2>
-                <div className="rounded-2xl border border-navy/10 bg-mist/20 p-4 text-sm text-navy/70">
-                  {t(
-                    'Please review all details before placing your order. You can go back to make any changes.',
-                  )}
-                </div>
-
-                <div className="space-y-4">
-                  <div className="p-4 border border-navy/10 rounded-lg">
-                    <h3 className="text-sm font-medium text-navy/60 mb-2">
-                      {t('Contact Information')}
-                    </h3>
-                    <p className="text-sm text-navy">
-                      {form.firstName} {form.lastName}
-                    </p>
-                    <p className="text-sm text-navy/60">{form.email}</p>
-                    <p className="text-sm text-navy/60">{form.phone}</p>
-                  </div>
-
-                  <div className="p-4 border border-navy/10 rounded-lg">
-                    <h3 className="text-sm font-medium text-navy/60 mb-2">
-                      {t('Shipping Address')}
-                    </h3>
-                    <p className="text-sm text-navy">{form.address}</p>
-                    <p className="text-sm text-navy/60">
-                      {form.city}, {form.governorate}
-                    </p>
-                    {form.postal && (
-                      <p className="text-sm text-navy/60">
-                        {t('Postal Code')}: {form.postal}
-                      </p>
+                      'We keep your information secure and only use it to fulfill your order and send delivery updates.',
                     )}
                   </div>
+                  <Field label="Email" error={errors.email} errorId="email-error">
+                    <input
+                      id="email"
+                      autoComplete="email"
+                      type="email"
+                      value={form.email ?? ''}
+                      onChange={e => set('email', e.target.value)}
+                      disabled={isEmailDisabled}
+                      className={inputCls(!!errors.email) + (isEmailDisabled ? ' opacity-60' : '')}
+                      placeholder="you@email.com"
+                      data-testid="email-input"
+                      aria-required="true"
+                      aria-describedby={errors.email ? 'email-error' : undefined}
+                    />
+                  </Field>
+                  <div className="grid md:grid-cols-2 gap-3 md:gap-4">
+                    <Field label="First Name" error={errors.firstName} errorId="firstName-error">
+                      <input
+                        id="firstName"
+                        autoComplete="given-name"
+                        value={form.firstName}
+                        onChange={e => set('firstName', e.target.value)}
+                        className={inputCls(!!errors.firstName)}
+                        data-testid="firstName-input"
+                        aria-required="true"
+                        aria-describedby={errors.firstName ? 'firstName-error' : undefined}
+                      />
+                    </Field>
+                    <Field label="Last Name" error={errors.lastName} errorId="lastName-error">
+                      <input
+                        id="lastName"
+                        autoComplete="family-name"
+                        value={form.lastName}
+                        onChange={e => set('lastName', e.target.value)}
+                        className={inputCls(!!errors.lastName)}
+                        data-testid="lastName-input"
+                        aria-required="true"
+                        aria-describedby={errors.lastName ? 'lastName-error' : undefined}
+                      />
+                    </Field>
+                  </div>
+                  <Field label="Phone" error={errors.phone} errorId="phone-error">
+                    <input
+                      id="phone"
+                      autoComplete="tel"
+                      value={form.phone}
+                      onChange={e => set('phone', e.target.value)}
+                      className={inputCls(!!errors.phone)}
+                      placeholder="+20 1xx xxx xxxx"
+                      data-testid="phone-input"
+                      aria-required="true"
+                      aria-describedby={errors.phone ? 'phone-error' : undefined}
+                    />
+                  </Field>
+                </section>
 
-                  <div className="p-4 border border-navy/10 rounded-lg">
-                    <h3 className="text-sm font-medium text-navy/60 mb-3">
-                      {t('Delivery & Payment')}
-                    </h3>
-                    <div className="space-y-2 text-sm">
-                      <div className="flex items-center gap-2">
-                        <Package size={16} className="text-navy" />
-                        <span className="text-navy">{t('Standard Delivery')}</span>
-                        <span className="ms-auto text-navy/60">
-                          {formatEGP(estimateShippingCost(subtotal, form.delivery))}
+                <section className="space-y-5" aria-labelledby="checkout-shipping">
+                  <h2 id="checkout-shipping" className="nv-heading text-2xl mb-4">
+                    {t('Shipping Address')}
+                  </h2>
+                  <div className="rounded-2xl border border-navy/10 bg-mist/20 p-4 text-sm text-navy/70">
+                    {t(
+                      'We currently deliver across Egypt with the fastest available option for your governorate.',
+                    )}
+                  </div>
+                  <Field label="Address" error={errors.address} errorId="address-error">
+                    <input
+                      id="address"
+                      autoComplete="street-address"
+                      value={form.address}
+                      onChange={e => set('address', e.target.value)}
+                      className={inputCls(!!errors.address)}
+                      placeholder={t('Street, building, apartment')}
+                      data-testid="address-input"
+                      aria-required="true"
+                      aria-describedby={errors.address ? 'address-error' : undefined}
+                    />
+                  </Field>
+                  <div className="grid md:grid-cols-2 gap-3 md:gap-4">
+                    <Field label="City" error={errors.city} errorId="city-error">
+                      <input
+                        id="city"
+                        autoComplete="address-level2"
+                        value={form.city}
+                        onChange={e => set('city', e.target.value)}
+                        className={inputCls(!!errors.city)}
+                        data-testid="city-input"
+                        aria-required="true"
+                        aria-describedby={errors.city ? 'city-error' : undefined}
+                      />
+                    </Field>
+                    <Field
+                      label="Governorate"
+                      error={errors.governorate}
+                      errorId="governorate-error"
+                    >
+                      <select
+                        id="governorate"
+                        data-testid="governorate-select"
+                        value={form.governorate}
+                        onChange={e => set('governorate', e.target.value)}
+                        className={inputCls(!!errors.governorate)}
+                        aria-required="true"
+                        aria-describedby={errors.governorate ? 'governorate-error' : undefined}
+                      >
+                        <option value="">{t('Select governorate')}</option>
+                        {EGYPT_GOVERNORATES.map(g => (
+                          <option key={g} value={g}>
+                            {g}
+                          </option>
+                        ))}
+                      </select>
+                    </Field>
+                  </div>
+                  <Field label="Postal Code (optional)">
+                    <input
+                      id="postal"
+                      autoComplete="postal-code"
+                      value={form.postal}
+                      onChange={e => set('postal', e.target.value)}
+                      className={inputCls(!!errors.postal)}
+                      data-testid="postal-input"
+                    />
+                    {errors.postal && (
+                      <p className="mt-1 text-xs text-red-600" role="alert">
+                        {errors.postal}
+                      </p>
+                    )}
+                  </Field>
+                </section>
+
+                <section className="space-y-5" aria-labelledby="checkout-delivery">
+                  <h2 id="checkout-delivery" className="nv-heading text-2xl mb-4">
+                    {t('Delivery & Payment')}
+                  </h2>
+
+                  <div>
+                    <h3 className="text-sm font-medium text-navy mb-3">{t('Delivery Method')}</h3>
+                    <div className="space-y-2">
+                      <label className="flex items-center gap-3 p-4 border border-navy/20 rounded-lg hover:border-navy/50 cursor-pointer transition-colors">
+                        <input
+                          type="radio"
+                          name="delivery"
+                          value="standard"
+                          checked={form.delivery === 'standard'}
+                          onChange={e => set('delivery', e.target.value as 'standard' | 'express')}
+                          className="w-4 h-4 text-navy"
+                        />
+                        <div className="flex-1">
+                          <p className="font-medium text-navy">{t('Standard Delivery')}</p>
+                          <p className="text-xs text-navy/60">{t(DELIVERY_WINDOW)}</p>
+                        </div>
+                        <span className="text-sm font-semibold text-navy">
+                          {formatEGP(estimateShippingCost(subtotal, 'standard'))}
                         </span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <DollarSign size={16} className="text-navy" />
-                        <span className="text-navy">{t('Cash on Delivery')}</span>
-                      </div>
+                      </label>
                     </div>
                   </div>
-                </div>
+
+                  <div>
+                    <h3 className="text-sm font-medium text-navy mb-3">{t('Payment Method')}</h3>
+                    <div className="space-y-2">
+                      <label className="flex items-center gap-3 p-4 border-2 border-navy rounded-lg bg-mist/30 cursor-pointer">
+                        <input
+                          type="radio"
+                          name="paymentMethod"
+                          value="cod"
+                          checked
+                          readOnly
+                          className="w-4 h-4 text-navy"
+                        />
+                        <div className="flex-1 flex items-start gap-3">
+                          <DollarSign size={18} className="text-navy mt-0.5 flex-shrink-0" />
+                          <div>
+                            <p className="font-medium text-navy">{t('Cash on Delivery')}</p>
+                            <p className="text-xs text-navy/60">
+                              {t('Pay to the courier when your order arrives')}
+                            </p>
+                          </div>
+                        </div>
+                      </label>
+                    </div>
+                    <p className="text-xs text-navy/60 mt-2">
+                      {t('Online card payment is not available — every order is cash on delivery.')}
+                    </p>
+                  </div>
+
+                  <div className="mt-6 p-4 bg-green-50 border border-green-200 rounded-lg">
+                    <p className="text-sm text-green-800">
+                      <span className="font-semibold">{t('✓ Order Protected')}</span> —{' '}
+                      {t(
+                        'Cash on delivery only — you pay the courier when your order arrives. Unworn tagged items can be returned free within 7 days of delivery.',
+                      )}{' '}
+                      <Link to="/returns" className="underline hover:text-green-900">
+                        {t('Returns policy')}
+                      </Link>
+                    </p>
+                  </div>
+                </section>
               </div>
             )}
 
@@ -794,15 +710,6 @@ export default function Checkout() {
                   </div>
                 )}
                 <div className="flex items-center gap-4">
-                  {step > 1 && (
-                    <button
-                      type="button"
-                      onClick={back}
-                      className="text-sm text-navy/60 hover:text-navy"
-                    >
-                      {t('Back')}
-                    </button>
-                  )}
                   <button
                     type="submit"
                     data-testid="place-order-button"
@@ -813,10 +720,10 @@ export default function Checkout() {
                       <>
                         <Loader2 size={16} className="animate-spin" /> {t('Placing order…')}
                       </>
-                    ) : step === 4 ? (
-                      t('Place Order')
                     ) : (
-                      t('Continue to Next Step')
+                      <>
+                        {t('Place Order')} · {formatEGP(finalTotal)}
+                      </>
                     )}
                   </button>
                 </div>

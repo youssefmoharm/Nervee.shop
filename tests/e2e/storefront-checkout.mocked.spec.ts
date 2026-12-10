@@ -263,14 +263,11 @@ async function fillCheckout(page: Page) {
   await page.getByTestId('firstName-input').fill('Sara');
   await page.getByTestId('lastName-input').fill('Nagy');
   await page.getByTestId('phone-input').fill('01012345678');
-  await page.getByTestId('place-order-button').click();
   await page.getByTestId('address-input').fill('15 Road 9, Maadi, Apt 4');
   await page.getByTestId('city-input').fill('Cairo');
   await page.getByTestId('governorate-select').selectOption('Cairo');
-  await page.getByTestId('place-order-button').click();
   await page.locator('input[name="delivery"][value="standard"]').check();
   await expect(page.locator('input[name="paymentMethod"][value="cod"]')).toBeChecked();
-  await page.getByTestId('place-order-button').click();
   await expect(page.getByTestId('place-order-button')).toHaveText(/Place Order/);
 }
 
@@ -394,8 +391,8 @@ test.describe('Bag and COD checkout @mocked', () => {
     await expect(page.getByTestId('cart-page-subtotal')).toHaveText(money(1300));
   });
 
-  test('validates the checkout form before moving on', async ({ page }) => {
-    await mockBackend(page);
+  test('validates the checkout form before placing the order', async ({ page }) => {
+    const backend = await mockBackend(page);
     await addToBag(page, 'honey-wide-leg-denim', '30');
     await page.goto('/checkout');
 
@@ -408,7 +405,8 @@ test.describe('Bag and COD checkout @mocked', () => {
     await page.getByTestId('phone-input').fill('12345');
     await page.getByTestId('place-order-button').click();
     await expect(page.getByText(/valid Egyptian mobile number/i).first()).toBeVisible();
-    await expect(page.getByTestId('address-input')).toHaveCount(0);
+    await expect(page.getByTestId('order-success')).toHaveCount(0);
+    expect(backend.orderRequests).toHaveLength(0);
   });
 
   test('places one COD order with the bag lines and shows the confirmation', async ({ page }) => {

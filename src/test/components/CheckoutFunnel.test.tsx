@@ -157,23 +157,15 @@ describe('Checkout purchase funnel', () => {
     });
 
     await fillStep1(user);
-    await next(user); // 1 → 2
-    expect(eventNames()).toEqual(['begin_checkout']);
-
     await fillStep2(user);
-    await next(user); // 2 → 3
-    expect(eventNames()).toEqual(['begin_checkout', 'add_shipping_info']);
+    await next(user); // one page → place order
+    await screen.findByTestId('order-success');
 
-    await next(user); // 3 → 4
-    expect(eventNames()).toEqual(['begin_checkout', 'add_shipping_info', 'add_payment_info']);
     expect(events('add_payment_info')[0]).toMatchObject({
       currency: 'EGP',
       shipping_tier: 'standard',
       payment_type: 'cod',
     });
-
-    await next(user); // 4 → place order
-    await screen.findByTestId('order-success');
 
     expect(eventNames()).toEqual([
       'begin_checkout',
@@ -205,10 +197,7 @@ describe('Checkout purchase funnel', () => {
     renderCheckout();
 
     await fillStep1(user);
-    await next(user);
     await fillStep2(user);
-    await next(user);
-    await next(user);
     await next(user);
     await screen.findByTestId('order-success');
 
@@ -229,10 +218,7 @@ describe('Checkout purchase funnel', () => {
     renderCheckout();
 
     await fillStep1(user);
-    await next(user);
     await fillStep2(user);
-    await next(user);
-    await next(user);
     await next(user);
     await screen.findByTestId('order-success');
 
@@ -271,13 +257,28 @@ describe('Checkout purchase funnel', () => {
     renderCheckout();
 
     await fillStep1(user);
-    await next(user);
     await fillStep2(user);
-    await next(user);
-    await next(user);
     await next(user);
     await screen.findByTestId('order-success');
 
     expect(gtag).not.toHaveBeenCalled();
+  });
+});
+
+describe('Single-page checkout validation', () => {
+  it('flags missing address fields and does not place the order', async () => {
+    const user = userEvent.setup();
+    renderCheckout();
+
+    await fillStep1(user);
+    await next(user);
+
+    expect(placeOrderMock).not.toHaveBeenCalled();
+    expect(screen.getByTestId('address-input')).toHaveAttribute(
+      'aria-describedby',
+      'address-error',
+    );
+    expect(screen.getByTestId('address-input')).toHaveFocus();
+    expect(eventNames()).toEqual(['begin_checkout']);
   });
 });

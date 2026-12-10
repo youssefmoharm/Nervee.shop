@@ -38,17 +38,10 @@ test.describe('Order confirmation email', () => {
     await page.getByTestId('firstName-input').fill('E2E');
     await page.getByTestId('lastName-input').fill('Tester');
     await page.getByTestId('phone-input').fill('01012345678');
-    await page.getByTestId('place-order-button').click();
-
     await page.getByTestId('address-input').fill('15 Road 9, Maadi, Apt 4');
     await page.getByTestId('city-input').fill('Cairo');
     await page.getByTestId('governorate-select').selectOption('Cairo');
-    await page.getByTestId('place-order-button').click();
-
     await page.locator('input[name="delivery"][value="standard"]').check();
-    await page.getByTestId('place-order-button').click();
-
-    await expect(page.getByText('Review Your Order')).toBeVisible();
     await page.getByTestId('place-order-button').click();
 
     // Check for order confirmation
@@ -125,17 +118,10 @@ test.describe('Order confirmation email', () => {
     await page.getByTestId('firstName-input').fill('E2E');
     await page.getByTestId('lastName-input').fill('Tester');
     await page.getByTestId('phone-input').fill('01012345678');
-    await page.getByTestId('place-order-button').click();
-
     await page.getByTestId('address-input').fill('15 Road 9, Maadi, Apt 4');
     await page.getByTestId('city-input').fill('Cairo');
     await page.getByTestId('governorate-select').selectOption('Cairo');
-    await page.getByTestId('place-order-button').click();
-
     await page.locator('input[name="delivery"][value="standard"]').check();
-    await page.getByTestId('place-order-button').click();
-
-    await expect(page.getByText('Review Your Order')).toBeVisible();
     await page.getByTestId('place-order-button').click();
 
     const success = page.getByTestId('order-success');
@@ -171,17 +157,10 @@ test.describe('Order confirmation email', () => {
     await page.getByTestId('firstName-input').fill('E2E');
     await page.getByTestId('lastName-input').fill('Tester');
     await page.getByTestId('phone-input').fill('01012345678');
-    await page.getByTestId('place-order-button').click();
-
     await page.getByTestId('address-input').fill('15 Road 9, Maadi, Apt 4');
     await page.getByTestId('city-input').fill('Cairo');
     await page.getByTestId('governorate-select').selectOption('Cairo');
-    await page.getByTestId('place-order-button').click();
-
     await page.locator('input[name="delivery"][value="standard"]').check();
-    await page.getByTestId('place-order-button').click();
-
-    await expect(page.getByText('Review Your Order')).toBeVisible();
     await page.getByTestId('place-order-button').click();
 
     const success = page.getByTestId('order-success');
