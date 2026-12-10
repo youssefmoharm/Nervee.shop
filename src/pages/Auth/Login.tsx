@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Loader2 } from 'lucide-react';
+import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useSEO } from '../../hooks/useSEO';
 import { useI18n } from '../../lib/i18n';
@@ -12,6 +12,7 @@ export default function Login() {
   const { t } = useI18n();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -59,14 +60,27 @@ export default function Login() {
           </label>
           <label className="block">
             <span className="text-xs font-medium text-navy/60 mb-1.5 block">{t('Password')}</span>
-            <input
-              type="password"
-              required
-              data-testid="login-password-input"
-              value={password}
-              onChange={e => setPassword(e.target.value)}
-              className="w-full border border-navy/20 px-4 py-3 text-sm focus:outline-none focus:border-navy transition-colors"
-            />
+            <div className="relative">
+              <input
+                type={showPassword ? 'text' : 'password'}
+                required
+                autoComplete="current-password"
+                data-testid="login-password-input"
+                value={password}
+                onChange={e => setPassword(e.target.value)}
+                className="w-full border border-navy/20 px-4 py-3 pe-11 text-sm focus:outline-none focus:border-navy transition-colors"
+              />
+              <button
+                type="button"
+                data-testid="login-password-toggle"
+                onClick={() => setShowPassword(v => !v)}
+                aria-label={showPassword ? t('Hide password') : t('Show password')}
+                aria-pressed={showPassword}
+                className="absolute inset-y-0 end-0 flex items-center px-3 text-navy/50 hover:text-navy transition-colors"
+              >
+                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
+            </div>
           </label>
 
           {error && <p className="text-xs text-red-600">{t(error)}</p>}
