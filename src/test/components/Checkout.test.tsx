@@ -77,7 +77,7 @@ describe('Checkout page (src/pages/Checkout.tsx)', () => {
     expect(screen.queryByTestId('checkout-form')).not.toBeInTheDocument();
   });
 
-  it('renders the step-1 form fields when the cart has items', () => {
+  it('renders every checkout field on one page when the cart has items', () => {
     cartMock.lines = [sampleLine];
     cartMock.subtotal = 650;
 
@@ -87,10 +87,13 @@ describe('Checkout page (src/pages/Checkout.tsx)', () => {
     expect(screen.getByTestId('firstName-input')).toBeInTheDocument();
     expect(screen.getByTestId('lastName-input')).toBeInTheDocument();
     expect(screen.getByTestId('phone-input')).toBeInTheDocument();
-    // Address/city/governorate live on step 2 (Shipping Address)
-    expect(screen.queryByTestId('address-input')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('city-input')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('governorate-select')).not.toBeInTheDocument();
+    // Address, delivery and payment sit on the same page — no steps.
+    expect(screen.getByTestId('address-input')).toBeInTheDocument();
+    expect(screen.getByTestId('city-input')).toBeInTheDocument();
+    expect(screen.getByTestId('governorate-select')).toBeInTheDocument();
+    expect(screen.getByTestId('postal-input')).toBeInTheDocument();
+    expect(screen.getByText('Cash on Delivery')).toBeInTheDocument();
+    expect(screen.getByTestId('place-order-button')).toHaveTextContent('Place Order');
   });
 });
 

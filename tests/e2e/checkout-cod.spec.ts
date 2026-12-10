@@ -71,30 +71,25 @@ async function gotoCart(page: Page) {
 }
 
 async function fillCheckoutInformation(page: Page, email: string) {
-  // Step 1 — Information (valid Egyptian data)
+  // Contact details (valid Egyptian data)
   await page.getByTestId('email-input').fill(email);
   await page.getByTestId('firstName-input').fill('E2E');
   await page.getByTestId('lastName-input').fill('Tester');
   await page.getByTestId('phone-input').fill('01012345678');
-  await page.getByTestId('place-order-button').click();
-  await expect(page.getByText('Shipping Address')).toBeVisible();
 }
 
 async function fillShippingAddress(page: Page) {
-  // Step 2 — Shipping (address >= 10 chars, Cairo)
+  // Shipping address on the same page (address >= 10 chars, Cairo)
   await page.getByTestId('address-input').fill('15 Road 9, Maadi, Apt 4');
   await page.getByTestId('city-input').fill('Cairo');
   await page.getByTestId('governorate-select').selectOption('Cairo');
-  await page.getByTestId('place-order-button').click();
-  await expect(page.getByRole('heading', { name: 'Delivery & Payment' })).toBeVisible();
 }
 
 async function selectDeliveryAndPayment(page: Page) {
-  // Step 3 — Delivery (standard) + COD is preselected
+  // Delivery (standard) + COD is preselected, all on the one checkout page
+  await expect(page.getByRole('heading', { name: 'Delivery & Payment' })).toBeVisible();
   await page.locator('input[name="delivery"][value="standard"]').check();
   await expect(page.locator('input[name="paymentMethod"][value="cod"]')).toBeChecked();
-  await page.getByTestId('place-order-button').click();
-  await expect(page.getByText('Review Your Order')).toBeVisible();
 }
 
 test.describe('E2E Checkout - COD (replaces skipped tests)', () => {
@@ -242,7 +237,7 @@ test.describe('E2E Checkout - COD (replaces skipped tests)', () => {
   });
 
   // TEST-04: Checkout with cash on delivery
-  test('9. customer can place COD order through all steps', async ({ page }) => {
+  test('9. customer can place COD order from the single checkout page', async ({ page }) => {
     await addProductToCart(page);
     await gotoCart(page);
 
@@ -255,7 +250,7 @@ test.describe('E2E Checkout - COD (replaces skipped tests)', () => {
     await fillShippingAddress(page);
     await selectDeliveryAndPayment(page);
 
-    // Step 4 — Place Order
+    // Place Order
     await page.getByTestId('place-order-button').click();
 
     // Wait for outcome
