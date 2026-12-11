@@ -36,7 +36,7 @@ import { ecommerce, trackVariantSelection } from '../lib/analytics';
 import { logError } from '../lib/logger';
 import ProductCard from '../components/product/ProductCard';
 import SizeGuideModal from '../components/product/SizeGuideModal';
-import { getSizeChartForProduct } from '../data/sizingData';
+import { getModelForSize, getSizeChartForProduct } from '../data/sizingData';
 import ReviewPhotoGallery from '../components/product/ReviewPhotoGallery';
 import CompleteTheLook from '../components/product/CompleteTheLook';
 import PersonalizedRecommendations from '../components/home/PersonalizedRecommendations';
@@ -160,6 +160,11 @@ export default function ProductDetail() {
     return base;
   }, [product, color?.image]);
 
+  // The size guide's model photographed in the selected size, if any.
+  const sizeModel = useMemo(
+    () => getModelForSize(getSizeChartForProduct(product), size),
+    [product, size],
+  );
   const sizeLabels = useMemo(() => (product ? product.sizes.map(s => s.size) : []), [product]);
 
   // What the gallery should show for the selected size (pure, from cached data).
@@ -1047,6 +1052,33 @@ export default function ProductDetail() {
               <p className="text-xs text-navy/60 mt-1">
                 {t('True to size — check the size guide for measurements.')}
               </p>
+              {sizeModel?.image && (
+                <button
+                  type="button"
+                  onClick={() => setSizeGuideOpen(true)}
+                  data-testid="size-model-preview"
+                  data-size={sizeModel.wearing}
+                  className="mt-3 w-full flex items-center gap-3 p-2 border border-navy/15 rounded text-start hover:border-navy transition-colors"
+                >
+                  <img
+                    src={sizeModel.image}
+                    alt=""
+                    className="w-24 h-16 object-cover object-left flex-shrink-0"
+                  />
+                  <span className="text-xs text-navy/70">
+                    <span className="block text-navy font-semibold">
+                      {t('Model wearing {size}', { size: sizeModel.wearing })}
+                    </span>
+                    {t('{height} cm, {weight} kg', {
+                      height: sizeModel.heightCm,
+                      weight: sizeModel.weightKg,
+                    })}
+                    <span className="block underline mt-0.5">
+                      {t('See size {size} in the size guide', { size: sizeModel.wearing })}
+                    </span>
+                  </span>
+                </button>
+              )}
 
               {notifySize && (
                 <div className="mt-4 border border-navy/15 p-4">
@@ -1771,6 +1803,7 @@ export default function ProductDetail() {
       {sizeGuideOpen && (
         <SizeGuideModal
           chart={getSizeChartForProduct(product)}
+          selectedSize={size}
           onClose={() => setSizeGuideOpen(false)}
         />
       )}
