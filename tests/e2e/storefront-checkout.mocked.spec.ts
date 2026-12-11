@@ -480,3 +480,59 @@ test.describe('Bag and COD checkout @mocked', () => {
     await expect(page.getByTestId('empty-cart')).toBeVisible();
   });
 });
+
+test.describe('Size guide model per size @mocked', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      try {
+        localStorage.setItem(
+          'nerve.consent',
+          JSON.stringify({ necessary: true, analytics: false, marketing: false, ts: Date.now() }),
+        );
+      } catch {
+        /* ignore */
+      }
+    });
+  });
+
+  const pickSize = (page: Page, size: string) =>
+    page
+      .getByTestId('size-option')
+      .filter({ hasText: new RegExp(`^\\s*${size}\\s*$`) })
+      .first()
+      .click();
+
+  test('the picked size shows its own model, on the page and in the size guide', async ({
+    page,
+  }) => {
+    await mockBackend(page);
+    await page.goto('/product/heavy-ribbed-cardigan');
+    await expect(page.getByTestId('add-to-bag-button')).toBeVisible();
+    await expect(page.getByTestId('size-model-preview')).toHaveCount(0);
+
+    await pickSize(page, 'L');
+    await expect(page.getByTestId('size-model-preview')).toHaveAttribute('data-size', 'L');
+    await pickSize(page, 'M');
+    await expect(page.getByTestId('size-model-preview')).toHaveAttribute('data-size', 'M');
+
+    await page.getByTestId('size-guide-button').click();
+    const image = page.getByTestId('size-guide-model-image');
+    await expect(image).toHaveAttribute('data-size', 'M');
+    await expect(image).toHaveAttribute('src', /cardigan-m\.webp$/);
+    // The other models stay one tap away.
+    await page.locator('[data-testid="size-guide-model-size"][data-size="L"]').click();
+    await expect(image).toHaveAttribute('src', /cardigan-l\.webp$/);
+  });
+
+  test('pants sizes map to their own model', async ({ page }) => {
+    await mockBackend(page);
+    await page.goto('/product/honey-wide-leg-denim');
+    await expect(page.getByTestId('add-to-bag-button')).toBeVisible();
+    await pickSize(page, '32');
+    await page.getByTestId('size-guide-button').click();
+    await expect(page.getByTestId('size-guide-model-image')).toHaveAttribute(
+      'src',
+      /pants-32\.webp$/,
+    );
+  });
+});

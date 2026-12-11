@@ -10,10 +10,13 @@ export default function SizeChartTable({
   variant = 'default',
   chart = cardiganSizeChart,
   showModels = true,
+  highlightSize,
 }: {
   variant?: 'default' | 'page' | 'tool';
   chart?: ProductSizeChart;
   showModels?: boolean;
+  /** Row to mark as the shopper's pick. */
+  highlightSize?: string | null;
 }) {
   const { t } = useI18n();
 
@@ -65,7 +68,13 @@ export default function SizeChartTable({
           </thead>
           <tbody>
             {chart.rows.map((row, i) => (
-              <tr key={row.size} className={styles.row(i)}>
+              <tr
+                key={row.size}
+                className={`${styles.row(i)}${
+                  row.size === highlightSize ? ' bg-mist font-semibold' : ''
+                }`}
+                aria-current={row.size === highlightSize ? 'true' : undefined}
+              >
                 <th scope="row" className={`${styles.sizeTd} text-start`}>
                   {row.size}
                 </th>

@@ -28,6 +28,8 @@ export interface ModelReference {
   heightCm: number;
   weightKg: number;
   wearing: Size;
+  /** Size-guide picture of this model wearing `wearing` (chart included). */
+  image?: string;
 }
 
 export interface ProductSizeChart {
@@ -59,9 +61,24 @@ export const cardiganSizeChart: ProductSizeChart = {
     { size: 'L', values: { length: 64, width: 62, sleeve: 45 } },
   ],
   models: [
-    { heightCm: 164, weightKg: 54, wearing: 'S' },
-    { heightCm: 172, weightKg: 60, wearing: 'M' },
-    { heightCm: 181, weightKg: 75, wearing: 'L' },
+    {
+      heightCm: 164,
+      weightKg: 54,
+      wearing: 'S',
+      image: '/assets/images/size-guide/cardigan-s.webp',
+    },
+    {
+      heightCm: 172,
+      weightKg: 60,
+      wearing: 'M',
+      image: '/assets/images/size-guide/cardigan-m.webp',
+    },
+    {
+      heightCm: 181,
+      weightKg: 75,
+      wearing: 'L',
+      image: '/assets/images/size-guide/cardigan-l.webp',
+    },
   ],
 };
 
@@ -87,10 +104,30 @@ export const pantsSizeChart: ProductSizeChart = {
     { size: '38', values: { length: 102, waist: 49, hip: 64 } },
   ],
   models: [
-    { heightCm: 167, weightKg: 47, wearing: '30' },
-    { heightCm: 150, weightKg: 50, wearing: '32' },
-    { heightCm: 183, weightKg: 81, wearing: '36' },
-    { heightCm: 172, weightKg: 60, wearing: '38' },
+    {
+      heightCm: 167,
+      weightKg: 47,
+      wearing: '30',
+      image: '/assets/images/size-guide/pants-30.webp',
+    },
+    {
+      heightCm: 150,
+      weightKg: 50,
+      wearing: '32',
+      image: '/assets/images/size-guide/pants-32.webp',
+    },
+    {
+      heightCm: 183,
+      weightKg: 81,
+      wearing: '36',
+      image: '/assets/images/size-guide/pants-36.webp',
+    },
+    {
+      heightCm: 172,
+      weightKg: 60,
+      wearing: '38',
+      image: '/assets/images/size-guide/pants-38.webp',
+    },
   ],
 };
 
@@ -117,6 +154,15 @@ export function getSizeChartForProduct(
   if (/cardigan|hoodie/.test(text)) return cardiganSizeChart;
   if (/denim|pant|jean/.test(text)) return pantsSizeChart;
   return null;
+}
+
+/** The chart's model wearing `size`, if one was photographed in it. */
+export function getModelForSize(
+  chart: ProductSizeChart | null | undefined,
+  size: Size | null | undefined,
+): ModelReference | null {
+  if (!chart || !size) return null;
+  return chart.models.find(m => m.wearing === size) ?? null;
 }
 
 /** Formats a cm value the way the chart prints it (42.5, not 42.50). */
