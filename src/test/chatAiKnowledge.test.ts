@@ -47,7 +47,8 @@ describe('chat-ai store knowledge', () => {
       expect(chat.rows.map(r => [r.size, ...r.values])).toEqual(
         site.rows.map(r => [r.size, ...site.columns.map(c => r.values[c.key])]),
       );
-      expect(chat.models).toEqual(site.models);
+      // The chat knows the models' facts; their pictures are storefront-only.
+      expect(chat.models).toEqual(site.models.map(({ image: _image, ...facts }) => facts));
     }
   });
 
