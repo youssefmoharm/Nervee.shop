@@ -377,6 +377,8 @@ Additional technical documentation is available in the `docs/` directory.
 
 Developer and creator of the NERVE e-commerce platform.
 
+I built the storefront, admin dashboard and Supabase backend on my own, working with AI coding assistants (mainly Claude, also Kiro). The co-author tags in the commit history show where.
+
 Interested in Artificial Intelligence, Software Engineering, Full-Stack Development, and building scalable digital products.
 
 GitHub: https://github.com/youssefmoharm
